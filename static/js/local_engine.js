@@ -1,0 +1,930 @@
+/**
+ * 100% Browser-Native Local Engine for GitHub Pages / Standalone iPhone PWA.
+ * Mirrors the Python backend API using localStorage + seed_data.json + direct Gemini REST API + PDF.js.
+ * Works completely offline (except live Gemini calls) with zero server required!
+ */
+
+const STORAGE_KEY = "pavlingo_static_db_v1";
+
+const EN_CONTRACTIONS = {
+  "i'm": "i am", "you're": "you are", "he's": "he is", "she's": "she is", "it's": "it is",
+  "we're": "we are", "they're": "they are", "i've": "i have", "you've": "you have",
+  "we've": "we have", "they've": "they have", "i'll": "i will", "you'll": "you will",
+  "he'll": "he will", "she'll": "she will", "we'll": "we will", "they'll": "they will",
+  "i'd": "i would", "you'd": "you would", "he'd": "he would", "she'd": "she would",
+  "we'd": "we would", "they'd": "they would", "don't": "do not", "doesn't": "does not",
+  "didn't": "did not", "isn't": "is not", "aren't": "are not", "wasn't": "was not",
+  "weren't": "were not", "haven't": "have not", "hasn't": "has not", "hadn't": "had not",
+  "won't": "will not", "wouldn't": "would not", "can't": "cannot", "couldn't": "could not",
+  "shouldn't": "should not", "mustn't": "must not", "let's": "let us",
+  "there's": "there is", "that's": "that is", "what's": "what is",
+};
+
+const UK_US_MAP = {
+  colour: "color", favour: "favor", behaviour: "behavior", neighbour: "neighbor",
+  organise: "organize", optimise: "optimize", analyse: "analyze", generalise: "generalize",
+  regularise: "regularize", minimise: "minimize", maximise: "maximize", centre: "center",
+  programme: "program", modelling: "modeling", labelled: "labeled", travelling: "traveling",
+};
+
+const ARTICLES = new Set(["a", "an", "the", "der", "die", "das", "ein", "eine", "einen", "einem", "einer"]);
+const PREPOSITIONS = new Set([
+  "in", "on", "at", "to", "for", "with", "of", "by", "from", "about", "into", "over", "after",
+  "under", "between", "through", "during", "without", "against", "upon", "within",
+  "mit", "zu", "auf", "aus", "bei", "nach", "von", "vor", "über", "unter",
+]);
+const AUXILIARIES = new Set([
+  "am", "is", "are", "was", "were", "be", "been", "being", "have", "has", "had",
+  "do", "does", "did", "will", "would", "shall", "should", "can", "could", "may", "might", "must",
+  "bin", "bist", "ist", "sind", "habe", "hast", "hat", "haben", "werde", "wird",
+]);
+
+const COMMON_EN_PATTERNS = [
+  [/\bi am agree\b/i, "I am agree", "I agree", "Времена", "«Agree» — обычный глагол, поэтому не нужен «am»."],
+  [/\bdepend of\b/i, "depend of", "depend on", "Предлоги", "Правильное управление: depend ON something."],
+  [/\binterested of\b/i, "interested of", "interested in", "Предлоги", "Правильный предлог: interested IN something."],
+  [/\bexplain me\b/i, "explain me", "explain to me", "Предлоги", "После глагола explain нужен предлог TO: explain something to me."],
+  [/\bdiscuss about\b/i, "discuss about", "discuss", "Предлоги", "Глагол discuss используется без предлога about."],
+  [/\binformations\b/i, "informations", "information", "Лексика", "Information — неисчисляемое существительное (без -s)."],
+  [/\badvices\b/i, "advices", "advice", "Лексика", "Advice — неисчисляемое существительное."],
+  [/\bnever was in\b/i, "never was in", "have never been to", "Времена", "Для жизненного опыта используем Present Perfect: have never been to."],
+];
+
+const EN_ACADEMIC_CONNECTORS = [
+  "however", "nevertheless", "nonetheless", "whereas", "although", "even though",
+  "despite", "in spite of", "furthermore", "moreover", "in addition", "consequently",
+  "therefore", "thus", "hence", "albeit", "provided that", "given that",
+  "in terms of", "on the other hand", "on the one hand", "in contrast",
+  "conversely", "specifically", "notably", "accordingly", "as a result", "in conclusion",
+];
+const DE_ACADEMIC_CONNECTORS = [
+  "jedoch", "dennoch", "allerdings", "darüber hinaus", "außerdem",
+  "im gegensatz dazu", "folglich", "deshalb", "daher", "obwohl", "während", "zusammenfassend",
+];
+const EN_HEDGING_WORDS = [
+  "suggest", "suggests", "indicate", "indicates", "appear", "appears",
+  "tend", "tends", "may", "might", "could", "potentially", "arguably", "likely", "primarily",
+];
+const INFORMAL_RULES = [
+  [/\b(don't|doesn't|didn't|isn't|aren't|wasn't|weren't|can't|couldn't|won't|wouldn't|haven't|hasn't|it's|that's|there's|they're|we're|i'm)\b/gi,
+    "Разговорное сокращение", "В академических текстах используйте полные формы (do not, is not, cannot, it is).", "Академический стиль"],
+  [/\ba lot of\b|\blots of\b/gi, "«a lot of» — слишком разговорно", "Замените на: numerous, substantial, considerable, significant.", "Академический стиль"],
+  [/\bvery good\b|\breally good\b/gi, "«very/really good» — разговорно", "Замените на: effective, robust, compelling, superior.", "Академический стиль"],
+  [/\bstuff\b|\bthings\b/gi, "«stuff / things» — слишком расплывчато", "Уточните термин: factors, aspects, components, elements.", "Лексика"],
+  [/\bin my opinion\b|\bi think\b/gi, "Слишком субъективно для научной работы", "Лучше: It can be argued that..., Evidence suggests that...", "Академический стиль"],
+];
+
+let seedCache = null;
+let dbState = null;
+
+function todayISO() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function addDaysISO(days) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+function defaultSettings() {
+  return {
+    brand_name: "Pavlingo",
+    brand_tagline: "Personal Language Studio",
+    theme: "system",
+    active_language: "en",
+    daily_goal_xp: "60",
+    daily_goal_minutes: "15",
+    ai_provider: "gemini",
+    gemini_api_key: "",
+    gemini_model: "gemini-3.5-flash-lite",
+    openai_api_key: "",
+    openai_model: "gpt-4o-mini",
+    ollama_url: "http://localhost:11434",
+    ollama_model: "llama3.1",
+    tts_accent_en: "en-US",
+    tts_accent_de: "de-DE",
+    tts_rate: "1.0",
+    auto_play_audio: "true",
+  };
+}
+
+async function ensureInit() {
+  if (!seedCache) {
+    const res = await fetch("./seed_data.json");
+    if (!res.ok) throw new Error("Не удалось загрузить seed_data.json");
+    seedCache = await res.json();
+  }
+  if (!dbState) {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      dbState = raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      dbState = null;
+    }
+    if (!dbState) {
+      dbState = {
+        nextId: 1000,
+        settings: defaultSettings(),
+        custom_topics: [],
+        custom_exercises: [],
+        exercise_progress: {},
+        vocabulary: seedCache.vocabulary.map((v, i) => ({
+          id: i + 1,
+          ...v,
+          is_custom: 0,
+          repetitions: 0,
+          ease_factor: 2.5,
+          interval_days: 0,
+          next_review_date: todayISO(),
+          last_reviewed_at: null,
+        })),
+        error_journal: [],
+        daily_activity: {},
+        chat_sessions: [],
+        chat_messages: {},
+        writing_submissions: [],
+      };
+      saveDB();
+    } else {
+      dbState.settings = { ...defaultSettings(), ...(dbState.settings || {}) };
+      if (dbState.settings.gemini_model === "gemini-2.5-flash") {
+        dbState.settings.gemini_model = "gemini-3.5-flash-lite";
+      }
+      dbState.writing_submissions = dbState.writing_submissions || [];
+    }
+  }
+  return dbState;
+}
+
+function saveDB() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(dbState));
+  } catch (e) {
+    console.warn("localStorage save failed:", e);
+  }
+}
+
+function nextId() {
+  dbState.nextId = (dbState.nextId || 1000) + 1;
+  return dbState.nextId;
+}
+
+function allTopics(lang) {
+  return [...seedCache.topics, ...(dbState.custom_topics || [])].filter((t) => t.language_code === lang);
+}
+
+function allExercises(lang) {
+  return [...seedCache.exercises, ...(dbState.custom_exercises || [])].filter((e) => !lang || e.language_code === lang);
+}
+
+function recordActivity(lang, { xp = 0, drills = 0, words = 0, speaking = 0, minutes = 0 }) {
+  const key = `${todayISO()}_${lang}`;
+  const cur = dbState.daily_activity[key] || {
+    activity_date: todayISO(), language_code: lang, xp: 0, drills_completed: 0, words_reviewed: 0, speaking_turns: 0, minutes_spent: 0,
+  };
+  cur.xp += xp;
+  cur.drills_completed += drills;
+  cur.words_reviewed += words;
+  cur.speaking_turns += speaking;
+  cur.minutes_spent = Math.round((cur.minutes_spent + minutes) * 10) / 10;
+  dbState.daily_activity[key] = cur;
+  saveDB();
+}
+
+function calcStreak(lang) {
+  const activeDates = new Set(
+    Object.values(dbState.daily_activity || {})
+      .filter((a) => a.language_code === lang && (a.xp > 0 || a.drills_completed > 0 || a.words_reviewed > 0))
+      .map((a) => a.activity_date)
+  );
+  let cursor = new Date();
+  if (!activeDates.has(cursor.toISOString().slice(0, 10))) {
+    cursor.setDate(cursor.getDate() - 1);
+    if (!activeDates.has(cursor.toISOString().slice(0, 10))) return 0;
+  }
+  let streak = 0;
+  while (activeDates.has(cursor.toISOString().slice(0, 10))) {
+    streak++;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
+}
+
+// ---- Smart Diff Evaluator ----
+function normalizeTokens(text, lang = "en") {
+  let s = (text || "").trim().toLowerCase().replace(/[’`]/g, "'").replace(/[—-]/g, " ");
+  s = s.replace(/[^a-zäöüß0-9'\s]/g, " ");
+  const out = [];
+  for (const tok of s.split(/\s+/).filter(Boolean)) {
+    if (lang === "en") {
+      if (EN_CONTRACTIONS[tok]) { out.push(...EN_CONTRACTIONS[tok].split(" ")); continue; }
+      if (UK_US_MAP[tok]) { out.push(UK_US_MAP[tok]); continue; }
+    }
+    out.push(tok);
+  }
+  return out;
+}
+
+function levenshtein(a, b) {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) dp[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+  }
+  return dp[a.length][b.length];
+}
+
+function computeDiff(uToks, tToks) {
+  // LCS-based word diff
+  const n = uToks.length, m = tToks.length;
+  const lcs = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      lcs[i][j] = uToks[i] === tToks[j] ? 1 + lcs[i + 1][j + 1] : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+    }
+  }
+  const ops = [];
+  let i = 0, j = 0, matches = 0;
+  while (i < n || j < m) {
+    if (i < n && j < m && uToks[i] === tToks[j]) {
+      ops.push({ type: "equal", text: tToks[j] });
+      i++; j++; matches++;
+    } else {
+      const uMiss = [], tMiss = [];
+      while (i < n && (j >= m || lcs[i + 1][j] >= lcs[i][j + 1]) && !(j < m && uToks[i] === tToks[j])) {
+        uMiss.push(uToks[i++]);
+      }
+      while (j < m && (i >= n || lcs[i][j + 1] > lcs[i + 1][j]) && !(i < n && uToks[i] === tToks[j])) {
+        tMiss.push(tToks[j++]);
+      }
+      if (uMiss.length && tMiss.length) ops.push({ type: "replace", user: uMiss.join(" "), expected: tMiss.join(" ") });
+      else if (uMiss.length) ops.push({ type: "extra", user: uMiss.join(" ") });
+      else if (tMiss.length) ops.push({ type: "missing", expected: tMiss.join(" ") });
+    }
+  }
+  const ratio = n + m === 0 ? 100 : Math.round(((2 * matches) / (n + m)) * 1000) / 10;
+  return { ops, ratio };
+}
+
+function evaluateAnswerLocal({ user_answer, target_text, alternatives = [], language_code = "en", error_category = "Грамматика", mode = "typing" }) {
+  const uToks = normalizeTokens(user_answer, language_code);
+  if (!uToks.length) {
+    return {
+      status: "incorrect", is_correct: false, score: 0, matched_target: target_text,
+      diff: [{ type: "missing", expected: target_text }], inferred_category: error_category,
+      feedback_short: "Ответ пуст — попробуйте ввести или произнести фразу.",
+    };
+  }
+  const cands = [target_text, ...(alternatives || []).filter(Boolean)];
+  let best = { score: -1, ops: [], target: target_text, tToks: [] };
+  for (const c of cands) {
+    const tToks = normalizeTokens(c, language_code);
+    const { ops, ratio } = computeDiff(uToks, tToks);
+    if (ratio > best.score) best = { score: ratio, ops, target: c, tToks };
+  }
+  if (best.score === 100) {
+    return { status: "correct", is_correct: true, score: 100, matched_target: best.target, diff: best.ops, inferred_category: error_category, feedback_short: "Отлично! Точное совпадение." };
+  }
+  // Typo & category detection
+  let onlyMinorTypo = true;
+  const changed = [];
+  for (const op of best.ops) {
+    if (op.type === "equal") continue;
+    if (op.type === "replace") {
+      const uw = op.user.split(" "), ew = op.expected.split(" ");
+      changed.push(...uw, ...ew);
+      if (!(uw.length === 1 && ew.length === 1 && levenshtein(uw[0], ew[0]) <= 1 && ew[0].length >= 4)) onlyMinorTypo = false;
+    } else {
+      changed.push(...(op.user || op.expected).split(" "));
+      onlyMinorTypo = false;
+    }
+  }
+  let cat = error_category || "Грамматика";
+  if (onlyMinorTypo) cat = "Орфография";
+  else if ([...uToks].sort().join(" ") === [...best.tToks].sort().join(" ")) cat = "Порядок слов";
+  else if (changed.length && changed.every((w) => ARTICLES.has(w))) cat = "Артикли";
+  else if (changed.length && changed.every((w) => PREPOSITIONS.has(w))) cat = "Предлоги";
+  else if (changed.some((w) => AUXILIARIES.has(w))) cat = "Времена";
+
+  if ((mode === "speaking" || mode === "shadowing") && best.score >= 90) {
+    return { status: "correct", is_correct: true, score: best.score, matched_target: best.target, diff: best.ops, inferred_category: cat, feedback_short: `Отличное произношение! Точность: ${Math.round(best.score)}%.` };
+  }
+  if (onlyMinorTypo) {
+    return { status: "typo", is_correct: true, score: best.score, matched_target: best.target, diff: best.ops, inferred_category: "Орфография", feedback_short: "Засчитано с небольшой опечаткой." };
+  }
+  return { status: "incorrect", is_correct: false, score: best.score, matched_target: best.target, diff: best.ops, inferred_category: cat, feedback_short: `Есть неточность (${cat}). Разберите отличие ниже.` };
+}
+
+// ---- Direct Browser Gemini REST API ----
+function extractJson(text) {
+  const s = (text || "").trim();
+  const fence = s.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/);
+  const candidate = fence ? fence[1] : (s.match(/\{[\s\S]*\}/)?.[0] || s);
+  try { return JSON.parse(candidate); } catch (_) { return null; }
+}
+
+async function callDirectLLM(settings, systemPrompt, userPrompt, { expectJson = false, pdfBase64 = "" } = {}) {
+  const provider = (settings.ai_provider || "gemini").toLowerCase();
+  if (provider === "offline") return { text: null, error: "offline_mode" };
+
+  try {
+    if (provider === "gemini") {
+      const key = (settings.gemini_api_key || "").trim();
+      if (!key) return { text: null, error: "missing_gemini_key" };
+      const model = (settings.gemini_model || "gemini-3.5-flash-lite").trim();
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+      const parts = [];
+      if (pdfBase64) parts.push({ inlineData: { mimeType: "application/pdf", data: pdfBase64 } });
+      parts.push({ text: userPrompt });
+      const body = {
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: "user", parts }],
+        generationConfig: { temperature: 0.6, ...(expectJson ? { responseMimeType: "application/json" } : {}) },
+      };
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return { text: null, error: `HTTP ${res.status}: ${data?.error?.message || JSON.stringify(data).slice(0, 220)}` };
+      const text = (data.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("").trim();
+      return { text, error: null };
+    }
+
+    if (provider === "openai") {
+      const key = (settings.openai_api_key || "").trim();
+      if (!key) return { text: null, error: "missing_openai_key" };
+      const res = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+        body: JSON.stringify({
+          model: settings.openai_model || "gpt-4o-mini",
+          messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }],
+          ...(expectJson ? { response_format: { type: "json_object" } } : {}),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return { text: null, error: `HTTP ${res.status}: ${data?.error?.message || ""}` };
+      return { text: data.choices?.[0]?.message?.content?.trim() || "", error: null };
+    }
+
+    return { text: null, error: "На GitHub Pages используйте Google Gemini API (работает напрямую из браузера)" };
+  } catch (e) {
+    return { text: null, error: String(e.message || e) };
+  }
+}
+
+function logErrorLocal({ language_code, user_answer, correct_answer, category, prompt_ru = "", explanation_ru = "", exercise_id = "", source = "drill" }) {
+  const existing = dbState.error_journal.find(
+    (e) => e.language_code === language_code && e.status === "active" && e.correct_answer.toLowerCase() === correct_answer.trim().toLowerCase()
+  );
+  const now = new Date().toISOString();
+  if (existing) {
+    existing.user_answer = user_answer.trim();
+    existing.mistake_count += 1;
+    existing.rehab_streak = 0;
+    existing.category = category;
+    existing.updated_at = now;
+    saveDB();
+    return existing;
+  }
+  const item = {
+    id: nextId(), language_code, exercise_id, source, prompt_ru,
+    user_answer: user_answer.trim(), correct_answer: correct_answer.trim(),
+    category, explanation_ru, mistake_count: 1, rehab_streak: 0, last_rehab_date: "",
+    status: "active", created_at: now, updated_at: now,
+  };
+  dbState.error_journal.unshift(item);
+  saveDB();
+  return item;
+}
+
+// ---- Browser PDF.js Loader ----
+let pdfjsLibPromise = null;
+async function loadPdfJs() {
+  if (!pdfjsLibPromise) {
+    pdfjsLibPromise = import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.min.mjs").then((lib) => {
+      lib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.worker.min.mjs";
+      return lib;
+    });
+  }
+  return pdfjsLibPromise;
+}
+
+export const localEngine = {
+  async health() {
+    await ensureInit();
+    return { ok: true, mode: "static_pwa", lan_ip: window.location.host };
+  },
+
+  async bootstrap(lang) {
+    await ensureInit();
+    const today = todayISO();
+    const todayAct = dbState.daily_activity[`${today}_${lang}`] || {
+      activity_date: today, language_code: lang, xp: 0, drills_completed: 0, words_reviewed: 0, speaking_turns: 0, minutes_spent: 0,
+    };
+
+    const dayNames = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
+    const weekly = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const iso = d.toISOString().slice(0, 10);
+      const a = dbState.daily_activity[`${iso}_${lang}`];
+      weekly.push({ date: iso, label: dayNames[d.getDay()], xp: a?.xp || 0, minutes: a?.minutes_spent || 0, drills: a?.drills_completed || 0 });
+    }
+
+    const vocab = dbState.vocabulary.filter((v) => v.language_code === lang);
+    const errors = dbState.error_journal.filter((e) => e.language_code === lang);
+    const activeErrs = errors.filter((e) => e.status === "active");
+    const progVals = Object.values(dbState.exercise_progress || {}).filter((p) => p.language_code === lang);
+    const totAtt = progVals.reduce((a, p) => a + p.attempts, 0);
+    const totCorr = progVals.reduce((a, p) => a + p.correct_count, 0);
+
+    const exList = allExercises(lang);
+    const topics = allTopics(lang).map((t) => {
+      const tEx = exList.filter((e) => e.topic_id === t.id);
+      const done = tEx.filter((e) => (dbState.exercise_progress[e.id]?.correct_count || 0) > 0).length;
+      return { ...t, exercise_count: tEx.length, completed_count: done, progress_pct: tEx.length ? Math.round((done / tEx.length) * 100) : 0 };
+    });
+
+    const s = { ...dbState.settings };
+    s.has_gemini_key = Boolean((s.gemini_api_key || "").trim());
+    s.has_openai_key = Boolean((s.openai_api_key || "").trim());
+
+    return {
+      language: lang,
+      settings: s,
+      streak: calcStreak(lang),
+      today: todayAct,
+      weekly,
+      stats: {
+        vocab_total: vocab.length,
+        vocab_due: vocab.filter((v) => v.next_review_date <= today).length,
+        vocab_mastered: vocab.filter((v) => v.repetitions >= 2).length,
+        active_errors: activeErrs.length,
+        resolved_errors: errors.filter((e) => e.status === "resolved").length,
+        writing_count: dbState.writing_submissions.filter((w) => w.language_code === lang).length,
+        accuracy: totAtt ? Math.round((totCorr / totAtt) * 100) : 100,
+        total_attempts: totAtt,
+      },
+      topics,
+      weak_spots: [],
+      scenarios: seedCache.scenarios.filter((sc) => sc.language_code === lang),
+    };
+  },
+
+  async getSettings() {
+    await ensureInit();
+    const s = { ...dbState.settings };
+    s.has_gemini_key = Boolean((s.gemini_api_key || "").trim());
+    s.has_openai_key = Boolean((s.openai_api_key || "").trim());
+    return s;
+  },
+
+  async saveSettings(updates) {
+    await ensureInit();
+    dbState.settings = { ...dbState.settings, ...updates };
+    saveDB();
+    return this.getSettings();
+  },
+
+  async testAI(cfg) {
+    await ensureInit();
+    const merged = { ...dbState.settings, ...cfg };
+    const { text, error } = await callDirectLLM(merged, "You are a concise health-check responder.", "Reply with exactly: OK");
+    if (error) return { ok: false, error, provider: merged.ai_provider };
+    return { ok: true, reply: text, provider: merged.ai_provider };
+  },
+
+  async getTopics(lang, track = "all") {
+    const b = await this.bootstrap(lang);
+    return { topics: track === "all" ? b.topics : b.topics.filter((t) => t.track === track) };
+  },
+
+  async getTopicDetail(id) {
+    await ensureInit();
+    const topic = [...seedCache.topics, ...(dbState.custom_topics || [])].find((t) => t.id === id);
+    if (!topic) throw new Error("Topic not found");
+    const exercises = allExercises(null)
+      .filter((e) => e.topic_id === id)
+      .map((e) => ({ ...e, ...(dbState.exercise_progress[e.id] || { attempts: 0, correct_count: 0 }) }));
+    return { ...topic, exercises };
+  },
+
+  async deleteTopic(id) {
+    await ensureInit();
+    dbState.custom_topics = (dbState.custom_topics || []).filter((t) => t.id !== id);
+    dbState.custom_exercises = (dbState.custom_exercises || []).filter((e) => e.topic_id !== id);
+    saveDB();
+    return { ok: true };
+  },
+
+  async getPracticeQueue({ lang, topicId = "", mode = "topic", limit = 15 }) {
+    await ensureInit();
+    if (mode === "weak_spots") {
+      const items = dbState.error_journal
+        .filter((e) => e.language_code === lang && e.status === "active")
+        .slice(0, limit)
+        .map((er) => ({
+          id: er.exercise_id || `err_${er.id}`, error_id: er.id, topic_id: "weak_spots",
+          topic_title: `Работа над ошибками • ${er.category}`, language_code: er.language_code,
+          prompt_ru: er.prompt_ru || `Исправьте фразу (было: «${er.user_answer}»)`,
+          target_text: er.correct_answer, alternatives: [], native_variant: er.correct_answer,
+          hint: `Категория: ${er.category} • Реабилитация: ${er.rehab_streak}/3`,
+          explanation_ru: er.explanation_ru, error_category: er.category, cloze_sentence: "", cloze_answer: "",
+        }));
+      return { items, count: items.length };
+    }
+    const topicsById = Object.fromEntries(allTopics(lang).map((t) => [t.id, t]));
+    let pool = allExercises(lang).map((e) => ({ ...e, topic_title: topicsById[e.topic_id]?.title || "" }));
+    if (topicId) pool = pool.filter((e) => e.topic_id === topicId);
+    else if (mode === "jku") pool = pool.filter((e) => topicsById[e.topic_id]?.track === "jku_ai");
+    if (!topicId) pool.sort(() => Math.random() - 0.5);
+    const items = pool.slice(0, limit);
+    return { items, count: items.length };
+  },
+
+  async checkAnswer(payload) {
+    await ensureInit();
+    const res = evaluateAnswerLocal(payload);
+    if (!res.is_correct && payload.use_ai_check && payload.user_answer?.trim()) {
+      const { text } = await callDirectLLM(
+        dbState.settings,
+        `Evaluate Russian-to-${payload.language_code === "de" ? "German" : "English"} translation. Return JSON {"is_correct":bool,"score":0-100,"explanation_ru":"..."}`,
+        `Prompt: ${payload.prompt_ru}\nRef: ${payload.target_text}\nStudent: ${payload.user_answer}`,
+        { expectJson: true }
+      );
+      const ai = extractJson(text);
+      if (ai?.is_correct) {
+        res.is_correct = true; res.status = "correct"; res.score = Math.max(res.score, ai.score || 92);
+        res.feedback_short = "AI подтвердил: ваш вариант верен!";
+        if (ai.explanation_ru) payload.explanation_ru = ai.explanation_ru;
+      }
+    }
+
+    if (payload.exercise_id && !String(payload.exercise_id).startsWith("err_")) {
+      const p = dbState.exercise_progress[payload.exercise_id] || { exercise_id: payload.exercise_id, language_code: payload.language_code, attempts: 0, correct_count: 0 };
+      p.attempts += 1;
+      if (res.is_correct) p.correct_count += 1;
+      dbState.exercise_progress[payload.exercise_id] = p;
+    }
+
+    let logged_error = null, rehab_result = null;
+    if (!res.is_correct && payload.user_answer?.trim()) {
+      logged_error = logErrorLocal({
+        language_code: payload.language_code, user_answer: payload.user_answer,
+        correct_answer: res.matched_target, category: res.inferred_category,
+        prompt_ru: payload.prompt_ru, explanation_ru: payload.explanation_ru,
+        exercise_id: payload.exercise_id, source: payload.mode,
+      });
+    } else if (res.is_correct && payload.error_id) {
+      rehab_result = (await this.rehabError(payload.error_id, { is_correct: true })).item;
+    }
+
+    recordActivity(payload.language_code, { xp: res.is_correct ? 8 : 2, drills: 1, speaking: ["speaking", "shadowing"].includes(payload.mode) ? 1 : 0, minutes: 0.5 });
+    saveDB();
+    return { ...res, logged_error, rehab_result, explanation_ru: payload.explanation_ru };
+  },
+
+  async getVocab({ lang, filter = "all", tag = "", q = "" }) {
+    await ensureInit();
+    const today = todayISO();
+    const all = dbState.vocabulary.filter((v) => v.language_code === lang);
+    const tagMap = {};
+    for (const v of all) tagMap[v.topic_tag] = (tagMap[v.topic_tag] || 0) + 1;
+    const tags = Object.entries(tagMap).map(([t, count]) => ({ tag: t, count })).sort((a, b) => b.count - a.count);
+
+    let items = all;
+    if (filter === "due") items = items.filter((v) => v.next_review_date <= today);
+    else if (filter === "mastered") items = items.filter((v) => v.repetitions >= 2);
+    if (tag) items = items.filter((v) => v.topic_tag === tag);
+    if (q) {
+      const ql = q.toLowerCase();
+      items = items.filter((v) => v.term.toLowerCase().includes(ql) || v.translation_ru.toLowerCase().includes(ql) || v.topic_tag.toLowerCase().includes(ql));
+    }
+    return { items, tags, due_count: all.filter((v) => v.next_review_date <= today).length };
+  },
+
+  async addVocab(payload) {
+    await ensureInit();
+    const existing = dbState.vocabulary.find((v) => v.language_code === payload.language_code && v.term.toLowerCase() === payload.term.trim().toLowerCase());
+    if (existing) {
+      Object.assign(existing, { translation_ru: payload.translation_ru, topic_tag: payload.topic_tag || existing.topic_tag, example_target: payload.example_target || existing.example_target });
+      saveDB();
+      return { item: existing };
+    }
+    const item = {
+      id: nextId(), ...payload, term: payload.term.trim(), translation_ru: payload.translation_ru.trim(),
+      is_custom: 1, repetitions: 0, ease_factor: 2.5, interval_days: 0, next_review_date: todayISO(),
+    };
+    dbState.vocabulary.unshift(item);
+    saveDB();
+    return { item };
+  },
+
+  async deleteVocab(id) {
+    await ensureInit();
+    dbState.vocabulary = dbState.vocabulary.filter((v) => v.id !== id);
+    saveDB();
+    return { ok: true };
+  },
+
+  async reviewVocab(id, quality) {
+    await ensureInit();
+    const item = dbState.vocabulary.find((v) => v.id === id);
+    if (!item) throw new Error("Word not found");
+    const q = ({ 1: 1, 2: 3, 3: 4, 4: 5 })[quality] || 4;
+    if (q < 3) { item.repetitions = 0; item.interval_days = 0; }
+    else {
+      if (item.repetitions === 0) item.interval_days = quality === 4 ? 4 : 1;
+      else if (item.repetitions === 1) item.interval_days = quality === 3 ? 4 : quality === 2 ? 2 : 7;
+      else item.interval_days = Math.max(1, Math.round(item.interval_days * item.ease_factor * (quality === 4 ? 1.3 : 1)));
+      item.repetitions += 1;
+    }
+    item.ease_factor = Math.max(1.3, Math.round((item.ease_factor + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02))) * 100) / 100);
+    item.next_review_date = addDaysISO(item.interval_days);
+    recordActivity(item.language_code, { xp: quality >= 3 ? 4 : 2, words: 1, minutes: 0.3 });
+    saveDB();
+    return { item };
+  },
+
+  async getErrors(lang, status = "active") {
+    await ensureInit();
+    const all = dbState.error_journal.filter((e) => e.language_code === lang);
+    const items = status === "all" ? all : all.filter((e) => e.status === status);
+    const map = {};
+    for (const e of all.filter((x) => x.status === "active")) map[e.category] = (map[e.category] || 0) + e.mistake_count;
+    const breakdown = Object.entries(map).map(([category, count]) => ({ category, count })).sort((a, b) => b.count - a.count);
+    return { items, breakdown };
+  },
+
+  async rehabError(id, payload) {
+    await ensureInit();
+    const e = dbState.error_journal.find((x) => x.id === id);
+    if (!e) return { item: null };
+    if (payload.resolve) { e.status = "resolved"; e.rehab_streak = 3; }
+    else if (payload.is_correct) {
+      if (e.last_rehab_date !== todayISO()) { e.rehab_streak += 1; e.last_rehab_date = todayISO(); }
+      if (e.rehab_streak >= 3) e.status = "resolved";
+    } else { e.rehab_streak = 0; e.status = "active"; }
+    saveDB();
+    return { item: e };
+  },
+
+  async deleteError(id) {
+    await ensureInit();
+    dbState.error_journal = dbState.error_journal.filter((x) => x.id !== id);
+    saveDB();
+    return { ok: true };
+  },
+
+  async createChatSession({ language_code, scenario_id, level }) {
+    await ensureInit();
+    const sc = seedCache.scenarios.find((s) => s.id === scenario_id) || seedCache.scenarios[0];
+    const sid = nextId();
+    const session = { id: sid, language_code, scenario_id: sc.id, scenario_title: sc.title, level: level || sc.default_level };
+    const opening = { id: nextId(), role: "assistant", content: sc.opening, translation_ru: sc.opening_ru, feedback: { hint_for_next_turn: sc.starter_hint || "" } };
+    dbState.chat_sessions.unshift(session);
+    dbState.chat_messages[sid] = [opening];
+    saveDB();
+    return { session, messages: [opening], scenario: sc };
+  },
+
+  async sendChatMessage(sid, content) {
+    await ensureInit();
+    const sess = dbState.chat_sessions.find((s) => s.id === sid);
+    const sc = seedCache.scenarios.find((s) => s.id === sess?.scenario_id) || seedCache.scenarios[0];
+    const hist = dbState.chat_messages[sid] || [];
+    const langName = sess.language_code === "de" ? "German" : "English";
+
+    const sysPrompt = `You are a friendly ${langName} tutor. Scenario: ${sc.title} (${sc.context}). Student level: ${sess.level}, native: Russian.
+Return STRICT JSON: {"reply":"...","reply_translation_ru":"...","feedback":{"score":88,"has_errors":false,"corrections":[{"wrong":"","correct":"","category":"Грамматика","explanation_ru":""}],"native_alternative":"...","praise_ru":"...","suggested_vocab":[{"term":"","translation_ru":""}]},"hint_for_next_turn":"..."}`;
+    const convo = hist.slice(-8).map((m) => `${m.role === "assistant" ? "Tutor" : "Student"}: ${m.content}`).join("\n");
+    const { text, error } = await callDirectLLM(dbState.settings, sysPrompt, `${convo}\nStudent: ${content}`, { expectJson: true });
+    let aiRes = !error && text ? extractJson(text) : null;
+
+    if (!aiRes?.reply) {
+      const corrs = [];
+      for (const [pat, w, c, cat, tip] of COMMON_EN_PATTERNS) {
+        if (pat.test(content)) corrs.push({ wrong: w, correct: c, category: cat, explanation_ru: tip });
+      }
+      const turns = sc.fallback_turns || [];
+      const uCount = hist.filter((m) => m.role === "user").length;
+      const chosen = turns[uCount % Math.max(1, turns.length)] || { reply: "Interesting point! Could you tell me more?", translation_ru: "Интересная мысль! Расскажете подробнее?", hint: "", vocab: [] };
+      aiRes = {
+        reply: chosen.reply, reply_translation_ru: chosen.translation_ru, hint_for_next_turn: chosen.hint || "",
+        feedback: {
+          score: Math.max(70, 95 - corrs.length * 10), has_errors: corrs.length > 0, corrections: corrs,
+          native_alternative: content, praise_ru: corrs.length ? "Хорошая мысль! Ниже — пара правок." : "Отличная реплика!",
+          suggested_vocab: chosen.vocab || [],
+        },
+      };
+    }
+
+    const uMsg = { id: nextId(), role: "user", content, feedback: aiRes.feedback || {} };
+    const aMsg = { id: nextId(), role: "assistant", content: aiRes.reply, translation_ru: aiRes.reply_translation_ru || "", feedback: { hint_for_next_turn: aiRes.hint_for_next_turn || "", suggested_vocab: aiRes.feedback?.suggested_vocab || [] } };
+    hist.push(uMsg, aMsg);
+    dbState.chat_messages[sid] = hist;
+    for (const c of aiRes.feedback?.corrections || []) {
+      if (c.wrong && c.correct) logErrorLocal({ language_code: sess.language_code, user_answer: c.wrong, correct_answer: c.correct, category: c.category || "Грамматика", prompt_ru: `Диалог: ${sess.scenario_title}`, explanation_ru: c.explanation_ru || "", source: "chat" });
+    }
+    recordActivity(sess.language_code, { xp: 10, speaking: 1, minutes: 1.0 });
+    saveDB();
+    return { user_message: uMsg, assistant_message: aMsg };
+  },
+
+  async extractPdf({ pdf_base64, page_from = 1, page_to = 0 }) {
+    const b64 = (pdf_base64 || "").includes(",") ? pdf_base64.split(",")[1] : pdf_base64;
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const pdfjs = await loadPdfJs();
+    const doc = await pdfjs.getDocument({ data: bytes }).promise;
+    const total = doc.numPages;
+    const pf = Math.max(1, Number(page_from || 1));
+    const pt = (!page_to || page_to > total) ? total : Math.max(pf, Number(page_to));
+    const chunks = [];
+    for (let p = pf; p <= pt; p++) {
+      const page = await doc.getPage(p);
+      const tc = await page.getTextContent();
+      const txt = tc.items.map((it) => it.str).join(" ").replace(/\s+/g, " ").trim();
+      if (txt) chunks.push(`--- Слайд ${p} ---\n${txt}`);
+    }
+    const text = chunks.join("\n\n");
+    return { ok: true, engine: "pdfjs_browser", page_count: total, extracted_from: pf, extracted_to: pt, text, char_count: text.length, is_likely_scan: text.length < 60 };
+  },
+
+  async importNotes({ language_code, title, track = "jku_ai", level = "Uni", category = "JKU • PDF / Конспекты", notes = "", pdf_base64 = "" }) {
+    await ensureInit();
+    const cleanB64 = (pdf_base64 || "").includes(",") ? pdf_base64.split(",")[1] : (pdf_base64 || "");
+    const langName = language_code === "de" ? "German" : "English";
+    const sysPrompt = `You are a university language coach. Target: ${langName}, native: Russian, level: ${level}. Return STRICT JSON: {"summary_md":"...","vocabulary":[{"term":"","translation_ru":"","ipa":"","part_of_speech":"noun","example_target":"","example_ru":""}],"exercises":[{"prompt_ru":"","target_text":"","alternatives":[],"native_variant":"","hint":"","explanation_ru":"","error_category":"Лексика"}]}. Produce 8-12 vocab items and 6-8 exercises.`;
+    const { text, error } = await callDirectLLM(
+      dbState.settings, sysPrompt, `Topic: ${title}\n\nNotes:\n${notes.slice(0, 12000)}`,
+      { expectJson: true, pdfBase64: cleanB64 }
+    );
+    let gen = !error && text ? extractJson(text) : null;
+
+    if (!gen || (!gen.vocabulary?.length && !gen.exercises?.length)) {
+      const vocab = [], exercises = [];
+      for (const ln of notes.split(/\r?\n/).map((x) => x.trim()).filter(Boolean)) {
+        const m = ln.match(/^([^;\t|—–-]{2,80}?)\s*(?:\s[-—–]\s|[;\t|])\s*(.{2,200})$/);
+        if (m) {
+          const left = m[1].trim(), right = m[2].trim();
+          const [term, trans] = /[а-яА-ЯёЁ]/.test(left) && !/[а-яА-ЯёЁ]/.test(right) ? [right, left] : [left, right];
+          if (term.split(/\s+/).length >= 5) exercises.push({ prompt_ru: trans, target_text: term, alternatives: [], native_variant: term, hint: term.split(/\s+/).slice(0, 2).join(" "), explanation_ru: `Из «${title}»`, error_category: "Лексика" });
+          else { vocab.push({ term, translation_ru: trans, topic_tag: title, level }); exercises.push({ prompt_ru: `Переведите: ${trans}`, target_text: term, alternatives: [], native_variant: term, hint: term.slice(0, 3), explanation_ru: `Из «${title}»`, error_category: "Лексика" }); }
+        } else {
+          const clean = ln.replace(/^[■▪•\-*0-9.)\s]+/, "");
+          const dm = clean.match(/^([A-Za-z][A-Za-z0-9\s\-/()]{2,42}):\s+(.{8,180})$/);
+          if (dm && vocab.length < 12) {
+            vocab.push({ term: dm[1].trim(), translation_ru: dm[2].trim(), example_target: `${dm[1].trim()}: ${dm[2].trim()}`, topic_tag: title, level });
+            exercises.push({ prompt_ru: `Определение «${dm[1].trim()}» (диктант/закрепление)`, target_text: `${dm[1].trim()}: ${dm[2].trim()}`, alternatives: [dm[2].trim()], native_variant: dm[2].trim(), hint: dm[1].trim(), explanation_ru: "Из слайдов PDF.", error_category: "Лексика" });
+          }
+        }
+      }
+      gen = { summary_md: `Материал **«${title}»** обработан локально.`, vocabulary: vocab, exercises };
+    }
+
+    const topicId = `custom_${Date.now().toString(36)}`;
+    dbState.custom_topics.push({
+      id: topicId, language_code, track, level, category, title,
+      subtitle: `Загруженный материал (${gen.exercises?.length || 0} упр., ${gen.vocabulary?.length || 0} слов)`,
+      icon: "sparkles", theory_md: gen.summary_md || "", key_patterns: [], sort_order: 99, is_custom: 1,
+    });
+    for (const v of gen.vocabulary || []) {
+      if (v.term) await this.addVocab({ language_code, ...v, topic_tag: title, level });
+    }
+    (gen.exercises || []).forEach((ex, i) => {
+      if (ex.target_text) dbState.custom_exercises.push({ id: `${topicId}_ex_${i + 1}`, topic_id: topicId, language_code, ...ex, is_custom: 1 });
+    });
+    saveDB();
+    return { ok: true, topic_id: topicId, title, vocab_added: gen.vocabulary?.length || 0, exercises_added: gen.exercises?.length || 0 };
+  },
+
+  async getWritingTasks(lang) {
+    await ensureInit();
+    const subs = dbState.writing_submissions.filter((w) => w.language_code === lang);
+    const best = {};
+    for (const s of subs) best[s.task_id] = Math.max(best[s.task_id] || 0, s.overall_score || 0);
+    return {
+      tasks: seedCache.writing_tasks.filter((t) => t.language_code === lang).map((t) => ({ ...t, best_score: best[t.id] || 0 })),
+      phrasebank: seedCache.academic_phrasebank[lang] || seedCache.academic_phrasebank.en,
+      submissions: subs,
+    };
+  },
+
+  async evaluateWriting({ language_code, task_id, custom_topic = "", text }) {
+    await ensureInit();
+    const task = seedCache.writing_tasks.find((t) => t.id === task_id) || { id: task_id, title: custom_topic || "Academic Essay", stage: 6, level: "B2–C1", min_words: 100, max_words: 600 };
+    const words = (text.trim().match(/[A-Za-zÄÖÜäöüß0-9'-]+/g) || []);
+    const wc = words.length;
+    const paras = text.trim().split(/\n\s*\n+/).filter((p) => p.trim());
+    const sents = text.trim().split(/(?<=[.!?])\s+/).filter((s) => s.trim().length > 2);
+    const avgLen = Math.round((wc / Math.max(1, sents.length)) * 10) / 10;
+    const lexDiv = Math.round((new Set(words.map((w) => w.toLowerCase()).filter((w) => w.length > 2)).size / Math.max(1, wc)) * 100);
+    const low = text.toLowerCase();
+    const connPool = language_code === "de" ? DE_ACADEMIC_CONNECTORS : EN_ACADEMIC_CONNECTORS;
+    const conns = connPool.filter((c) => new RegExp(`\\b${c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(low));
+    const hedg = language_code === "en" ? EN_HEDGING_WORDS.filter((h) => new RegExp(`\\b${h}\\b`, "i").test(low)) : [];
+
+    const issues = [];
+    if (language_code === "en") {
+      for (const [pat, label, tip, cat] of INFORMAL_RULES) {
+        const m = text.match(pat);
+        if (m) issues.push({ wrong: m[0], correct: label, category: cat, explanation_ru: tip });
+      }
+      for (const [pat, w, c, cat, tip] of COMMON_EN_PATTERNS) {
+        if (pat.test(text)) issues.push({ wrong: w, correct: c, category: cat, explanation_ru: tip });
+      }
+    }
+
+    const metrics = { word_count: wc, sentence_count: sents.length, paragraph_count: paras.length, avg_sentence_len: avgLen, lexical_diversity: lexDiv, connectors_used: conns, hedging_used: hedg };
+    const sScore = wc < task.min_words ? Math.max(35, Math.round((wc / task.min_words) * 85)) : 92;
+    const cScore = Math.min(100, 58 + conns.length * 11);
+    const stScore = Math.max(35, Math.min(100, 72 + Math.min(16, hedg.length * 6) + (lexDiv >= 55 ? 8 : 0) - issues.filter((i) => i.category === "Академический стиль").length * 9));
+    const gScore = Math.max(40, Math.min(98, 94 - issues.filter((i) => i.category !== "Академический стиль").length * 12));
+    const overall = Math.round((sScore + cScore + stScore + gScore) / 4);
+
+    let evaluation = {
+      overall_score: overall, estimated_cefr: overall >= 88 ? "C1" : overall >= 78 ? "B2+" : "B2",
+      rubric: { structure: sScore, cohesion: cScore, academic_style: stScore, grammar: gScore },
+      metrics,
+      strengths_ru: [
+        wc >= task.min_words ? `Хороший объём (${wc} слов).` : "",
+        conns.length >= 2 ? `Использованы связки: ${conns.slice(0, 5).join(", ")}.` : "",
+        hedg.length ? `Есть академический hedging: ${hedg.slice(0, 4).join(", ")}.` : "",
+      ].filter(Boolean),
+      improvements_ru: [
+        wc < task.min_words ? `Разверните текст хотя бы до ${task.min_words} слов.` : "",
+        conns.length < 2 ? "Добавьте академические связки (however, whereas, consequently, furthermore)." : "",
+        issues.length ? "Замените разговорные формы и исправьте отмеченные неточности ниже." : "",
+      ].filter(Boolean),
+      corrections: issues, upgraded_excerpt: "", ai_mode: "offline_academic",
+    };
+
+    if (wc >= 12) {
+      const { text: aiRaw, error } = await callDirectLLM(
+        dbState.settings,
+        `You are a JKU Linz academic writing supervisor. Evaluate student's essay (level ${task.level}) and return STRICT JSON: {"overall_score":85,"estimated_cefr":"B2+","rubric":{"structure":85,"cohesion":82,"academic_style":80,"grammar":88},"strengths_ru":["..."],"improvements_ru":["..."],"corrections":[{"wrong":"","correct":"","category":"Грамматика","explanation_ru":""}],"upgraded_excerpt":"Polished C1 rewrite of key paragraph"}`,
+        `Topic: ${custom_topic || task.title}\n\n${text.slice(0, 7000)}`,
+        { expectJson: true }
+      );
+      const parsed = !error && aiRaw ? extractJson(aiRaw) : null;
+      if (parsed?.overall_score) evaluation = { ...parsed, metrics, ai_mode: dbState.settings.ai_provider };
+    }
+
+    const sub = {
+      id: nextId(), language_code, task_id: task.id, task_title: custom_topic || task.title,
+      stage: task.stage, level: task.level, text_content: text, word_count: wc,
+      overall_score: evaluation.overall_score, rubric: evaluation.rubric, feedback: evaluation,
+      created_at: new Date().toISOString(),
+    };
+    dbState.writing_submissions.unshift(sub);
+    recordActivity(language_code, { xp: Math.max(15, Math.min(35, Math.round(wc / 6))), drills: 1, minutes: Math.max(2, Math.round(wc / 25)) });
+    saveDB();
+    return { submission_id: sub.id, evaluation };
+  },
+
+  async deleteWritingSubmission(id) {
+    await ensureInit();
+    dbState.writing_submissions = dbState.writing_submissions.filter((w) => w.id !== id);
+    saveDB();
+    return { ok: true };
+  },
+
+  async exportBackup() {
+    await ensureInit();
+    return {
+      exported_at: new Date().toISOString(),
+      settings: { ...dbState.settings, gemini_api_key: "", openai_api_key: "" },
+      custom_topics: dbState.custom_topics,
+      custom_exercises: dbState.custom_exercises,
+      vocabulary: dbState.vocabulary,
+      error_journal: dbState.error_journal,
+      writing_submissions: dbState.writing_submissions,
+    };
+  },
+
+  async importBackup(data) {
+    await ensureInit();
+    let imported = 0;
+    for (const v of data.vocabulary || []) {
+      if (!v.term) continue;
+      if (!dbState.vocabulary.some((x) => x.language_code === v.language_code && x.term.toLowerCase() === v.term.toLowerCase())) {
+        dbState.vocabulary.push({ ...v, id: nextId() });
+        imported++;
+      }
+    }
+    saveDB();
+    return { ok: true, imported_vocab: imported };
+  },
+};

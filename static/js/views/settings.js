@@ -1,0 +1,268 @@
+import { api } from "../api.js";
+
+function escapeHtml(s = "") {
+  return String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+}
+
+export async function renderSettings(root, ctx) {
+  const { data, applySettings, toast, refresh } = ctx;
+  const s = data.settings;
+  let lanIp = "127.0.0.1";
+  let isStatic = false;
+  try {
+    const h = await api.health();
+    lanIp = h.lan_ip || "127.0.0.1";
+    isStatic = h.mode === "static_pwa";
+  } catch (_) {}
+  const port = window.location.port || "8765";
+  const mobileUrl = isStatic ? window.location.href.split("#")[0] : `http://${lanIp}:${port}`;
+
+  root.innerHTML = `
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Настройки студии</h1>
+        <p class="page-subtitle">Название приложения, светлая/тёмная тема Apple, подключение Gemini API и установка на iPhone</p>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Персонализация, Название и Тема -->
+      <form class="card form-stack" id="brand-theme-form">
+        <div class="section-title"><span>Бренд и внешний вид</span></div>
+
+        <label class="field">
+          <span>Название приложения (можно поменять в любой момент)</span>
+          <input type="text" id="set-brand" value="${escapeHtml(s.brand_name || "Pavlingo")}" placeholder="Pavlingo / Pavenglish / PavFlow..." />
+        </label>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:-6px;">
+          ${["Pavlingo", "Pavenglish", "PavFlow", "PavLex", "LinguaOS"]
+            .map((name) => `<button type="button" class="chip-btn" data-brand-preset="${name}">${name}</button>`)
+            .join("")}
+        </div>
+
+        <label class="field">
+          <span>Тема оформления (macOS / iOS)</span>
+          <div class="segmented" id="theme-seg">
+            <button type="button" class="seg-btn ${s.theme === "light" ? "active" : ""}" data-th="light">☀️ Светлая</button>
+            <button type="button" class="seg-btn ${s.theme === "dark" ? "active" : ""}" data-th="dark">🌙 Тёмная</button>
+            <button type="button" class="seg-btn ${s.theme === "system" || !s.theme ? "active" : ""}" data-th="system">💻 Как в системе</button>
+          </div>
+        </label>
+
+        <div class="form-row-2">
+          <label class="field">
+            <span>Дневная цель XP</span>
+            <input type="number" id="set-goal-xp" min="10" max="500" value="${escapeHtml(s.daily_goal_xp || "60")}" />
+          </label>
+          <label class="field">
+            <span>Акцент English (TTS)</span>
+            <select id="set-accent-en">
+              <option value="en-US" ${s.tts_accent_en === "en-US" ? "selected" : ""}>🇺🇸 American (en-US)</option>
+              <option value="en-GB" ${s.tts_accent_en === "en-GB" ? "selected" : ""}>🇬🇧 British (en-GB)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="form-row-2">
+          <label class="field">
+            <span>Скорость речи по умолчанию</span>
+            <select id="set-rate">
+              <option value="0.75" ${s.tts_rate === "0.75" ? "selected" : ""}>0.75x (медленно)</option>
+              <option value="0.9" ${s.tts_rate === "0.9" ? "selected" : ""}>0.9x</option>
+              <option value="1.0" ${s.tts_rate === "1.0" || !s.tts_rate ? "selected" : ""}>1.0x (обычно)</option>
+              <option value="1.15" ${s.tts_rate === "1.15" ? "selected" : ""}>1.15x (быстро)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Автоозвучка ответов</span>
+            <select id="set-autoplay">
+              <option value="true" ${s.auto_play_audio !== "false" ? "selected" : ""}>Включена</option>
+              <option value="false" ${s.auto_play_audio === "false" ? "selected" : ""}>Выключена</option>
+            </select>
+          </label>
+        </div>
+
+        <button type="submit" class="btn primary">Сохранить внешний вид</button>
+      </form>
+
+      <!-- Подключение Gemini API / OpenAI / Ollama -->
+      <form class="card form-stack" id="ai-form">
+        <div class="section-title">
+          <span>Гибридный AI (Gemini / Ollama)</span>
+          <span class="pill ${s.has_gemini_key ? "green" : "orange"}">${s.has_gemini_key ? "Ключ задан" : "Offline Smart"}</span>
+        </div>
+
+        <div style="font-size:13px; color:var(--text-secondary); background:var(--bg-canvas); padding:11px 13px; border-radius:13px; border:1px solid var(--border-hairline);">
+          Подписка <strong>Google AI Pro</strong> даёт расширенный веб-Gemini, а для приложений нужен API-ключ из <strong>Google AI Studio (aistudio.google.com)</strong> — для <code>gemini-3.5-flash-lite</code> есть бесплатный лимит и поддержка PDF! Без ключа приложение также полностью работает в автономном режиме.
+        </div>
+
+        <label class="field">
+          <span>AI-провайдер</span>
+          <select id="set-provider">
+            <option value="gemini" ${s.ai_provider === "gemini" ? "selected" : ""}>Google Gemini API (Рекомендую)</option>
+            <option value="ollama" ${s.ai_provider === "ollama" ? "selected" : ""}>Локальная Ollama на Mac (100% бесплатно)</option>
+            <option value="openai" ${s.ai_provider === "openai" ? "selected" : ""}>OpenAI API</option>
+            <option value="offline" ${s.ai_provider === "offline" ? "selected" : ""}>Только автономный режим (без AI)</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Gemini API Key</span>
+          <input type="password" id="set-gemini-key" value="${escapeHtml(s.gemini_api_key || "")}" placeholder="AQ.Ab... или AIzaSy..." autocomplete="off" />
+        </label>
+
+        <div class="form-row-2">
+          <label class="field">
+            <span>Модель Gemini</span>
+            <select id="set-gemini-model">
+              <option value="gemini-3.5-flash-lite" ${s.gemini_model === "gemini-3.5-flash-lite" || !s.gemini_model ? "selected" : ""}>gemini-3.5-flash-lite (Рекомендую, PDF + быстрая)</option>
+              <option value="gemini-3.1-flash-lite" ${s.gemini_model === "gemini-3.1-flash-lite" ? "selected" : ""}>gemini-3.1-flash-lite</option>
+              <option value="gemini-3.1-pro-preview" ${s.gemini_model === "gemini-3.1-pro-preview" ? "selected" : ""}>gemini-3.1-pro-preview (глубокий разбор)</option>
+              <option value="gemini-2.5-pro" ${s.gemini_model === "gemini-2.5-pro" ? "selected" : ""}>gemini-2.5-pro</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Ollama модель (если выбрана Ollama)</span>
+            <input type="text" id="set-ollama-model" value="${escapeHtml(s.ollama_model || "llama3.1")}" />
+          </label>
+        </div>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="submit" class="btn primary">Сохранить AI</button>
+          <button type="button" class="btn secondary" id="test-ai-btn">Проверить соединение</button>
+        </div>
+        <div id="ai-test-out" style="font-size:13px;"></div>
+      </form>
+
+      <!-- Установка на iPhone как приложение (PWA) -->
+      <div class="card form-stack">
+        <div class="section-title"><span>📱 Как заниматься на iPhone как в приложении</span></div>
+        <p style="margin:0; font-size:14px; color:var(--text-secondary);">
+          Пока сервер запущен на вашем Mac в той же Wi-Fi сети, откройте этот адрес в <strong>Safari на iPhone</strong>:
+        </p>
+        <div style="padding:12px 14px; border-radius:14px; background:var(--bg-canvas); border:1px solid var(--border-strong); font-family:var(--font-mono); font-size:15px; font-weight:700; color:var(--accent); display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <span>${escapeHtml(mobileUrl)}</span>
+          <button class="chip-btn" id="copy-lan-btn">Копировать</button>
+        </div>
+        <ol style="margin:0; padding-left:18px; font-size:13.5px; color:var(--text-secondary); display:flex; flex-direction:column; gap:5px;">
+          <li>Откройте ссылку выше в <strong>Safari</strong> на iPhone.</li>
+          <li>Нажмите кнопку <strong>«Поделиться»</strong> (квадрат со стрелкой вверх).</li>
+          <li>Выберите <strong>«На экран „Домой“»</strong> — появится иконка, и приложение откроется на весь экран без панели браузера!</li>
+        </ol>
+      </div>
+
+      <!-- Бэкап и импорт прогресса -->
+      <div class="card form-stack">
+        <div class="section-title"><span>💾 Бэкап прогресса и словаря</span></div>
+        <p style="margin:0; font-size:14px; color:var(--text-secondary);">
+          Все данные хранятся локально в базе <code>data/app.db</code>. Вы можете в любой момент скачать резервную копию в JSON или восстановить словарь.
+        </p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn secondary" id="export-json-btn">Скачать бэкап (.json)</button>
+          <label class="btn secondary" style="cursor:pointer;">
+            Импортировать бэкап
+            <input type="file" id="import-json-file" accept=".json" hidden />
+          </label>
+        </div>
+      </div>
+    </div>
+  `;
+
+  let selectedTheme = s.theme || "system";
+
+  root.querySelectorAll("[data-brand-preset]").forEach((b) => {
+    b.addEventListener("click", () => {
+      root.querySelector("#set-brand").value = b.getAttribute("data-brand-preset");
+    });
+  });
+
+  root.querySelectorAll("#theme-seg .seg-btn").forEach((b) => {
+    b.addEventListener("click", () => {
+      selectedTheme = b.getAttribute("data-th");
+      root.querySelectorAll("#theme-seg .seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+      applySettings({ ...s, theme: selectedTheme });
+    });
+  });
+
+  root.querySelector("#brand-theme-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const updated = await api.saveSettings({
+      brand_name: root.querySelector("#set-brand").value.trim() || "Pavlingo",
+      theme: selectedTheme,
+      daily_goal_xp: root.querySelector("#set-goal-xp").value,
+      tts_accent_en: root.querySelector("#set-accent-en").value,
+      tts_rate: root.querySelector("#set-rate").value,
+      auto_play_audio: root.querySelector("#set-autoplay").value,
+    });
+    applySettings(updated);
+    toast("Настройки внешнего вида сохранены");
+    await refresh({ silent: true });
+  });
+
+  root.querySelector("#ai-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const updated = await api.saveSettings({
+      ai_provider: root.querySelector("#set-provider").value,
+      gemini_api_key: root.querySelector("#set-gemini-key").value.trim(),
+      gemini_model: root.querySelector("#set-gemini-model").value,
+      ollama_model: root.querySelector("#set-ollama-model").value.trim(),
+    });
+    applySettings(updated);
+    toast("Настройки AI сохранены");
+    await refresh({ silent: true });
+  });
+
+  root.querySelector("#test-ai-btn").addEventListener("click", async () => {
+    const out = root.querySelector("#ai-test-out");
+    out.textContent = "Проверяем подключение...";
+    out.style.color = "var(--text-secondary)";
+    const res = await api.testAI({
+      ai_provider: root.querySelector("#set-provider").value,
+      gemini_api_key: root.querySelector("#set-gemini-key").value.trim(),
+      gemini_model: root.querySelector("#set-gemini-model").value,
+      ollama_model: root.querySelector("#set-ollama-model").value.trim(),
+    });
+    if (res.ok) {
+      out.textContent = `✅ Успешно подключено (${res.provider}): ${res.reply}`;
+      out.style.color = "var(--green)";
+    } else {
+      out.textContent = `⚠️ Не удалось подключиться: ${res.error}`;
+      out.style.color = "var(--red)";
+    }
+  });
+
+  root.querySelector("#copy-lan-btn")?.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(mobileUrl);
+      toast("Ссылка скопирована!");
+    } catch (_) {
+      toast(mobileUrl);
+    }
+  });
+
+  root.querySelector("#export-json-btn")?.addEventListener("click", async () => {
+    const dump = await api.exportBackup();
+    const blob = new Blob([JSON.stringify(dump, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `language-studio-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast("Бэкап скачан");
+  });
+
+  root.querySelector("#import-json-file")?.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const res = await api.importBackup(parsed);
+      toast(`Импортировано слов: ${res.imported_vocab}`);
+      await refresh({ silent: true });
+    } catch (err) {
+      toast(`Ошибка импорта: ${err.message}`);
+    }
+  });
+}

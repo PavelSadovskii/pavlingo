@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Pavlingo" />
+  <meta name="theme-color" content="#F5F5F7" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <title>Pavlingo — Personal Language Studio</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Desktop macOS Frosted Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand" id="brand-header" title="Изменить название можно в Настройках">
+        <div class="brand-squircle">
+          <img src="./icon.svg" alt="Logo" />
+        </div>
+        <div class="brand-text">
+          <div class="brand-name" id="sidebar-brand-name">Pavlingo</div>
+          <div class="brand-sub" id="sidebar-brand-sub">Language Studio</div>
+        </div>
+      </div>
+
+      <!-- Language Segmented Switcher (EN / DE) -->
+      <div class="lang-switcher" id="lang-switcher">
+        <button class="lang-pill active" data-lang="en">
+          <span class="lang-flag">🇬🇧</span>
+          <span>English</span>
+        </button>
+        <button class="lang-pill" data-lang="de">
+          <span class="lang-flag">🇩🇪</span>
+          <span>Deutsch</span>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebar-nav">
+        <button class="nav-item active" data-route="dashboard">
+          <span class="nav-icon" data-icon="home"></span>
+          <span>Главная</span>
+        </button>
+        <button class="nav-item" data-route="courses">
+          <span class="nav-icon" data-icon="book"></span>
+          <span>Курсы и JKU AI</span>
+        </button>
+        <button class="nav-item" data-route="practice">
+          <span class="nav-icon" data-icon="keyboard"></span>
+          <span>Тренажёр фраз</span>
+        </button>
+        <button class="nav-item" data-route="writing">
+          <span class="nav-icon" data-icon="pen"></span>
+          <span>Эссе и Thesis B2–C1</span>
+        </button>
+        <button class="nav-item" data-route="chat">
+          <span class="nav-icon" data-icon="mic"></span>
+          <span>AI Разговор</span>
+        </button>
+        <button class="nav-item" data-route="vocabulary">
+          <span class="nav-icon" data-icon="cards"></span>
+          <span>Словарь (SRS)</span>
+          <span class="nav-badge" id="nav-badge-srs" hidden>0</span>
+        </button>
+        <button class="nav-item" data-route="errors">
+          <span class="nav-icon" data-icon="alert"></span>
+          <span>Журнал ошибок</span>
+          <span class="nav-badge danger" id="nav-badge-errors" hidden>0</span>
+        </button>
+        <div class="nav-divider"></div>
+        <button class="nav-item" data-route="studio">
+          <span class="nav-icon" data-icon="upload"></span>
+          <span>Загрузить темы</span>
+        </button>
+        <button class="nav-item" data-route="settings">
+          <span class="nav-icon" data-icon="settings"></span>
+          <span>Настройки</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="mini-status-card" id="sidebar-ai-pill">
+          <span class="status-dot" id="ai-status-dot"></span>
+          <span id="ai-status-label">Offline + Smart</span>
+        </div>
+        <button class="icon-btn" id="theme-quick-toggle" title="Переключить светлую / тёмную тему">
+          <span data-icon="moon" id="theme-quick-icon"></span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Viewport -->
+    <div class="main-wrapper">
+      <!-- Mobile Compact iOS Header -->
+      <header class="mobile-header">
+        <div class="mobile-brand">
+          <img src="./icon.svg" alt="" class="mobile-logo-img" />
+          <span class="mobile-brand-name" id="mobile-brand-name">Pavlingo</span>
+        </div>
+        <div class="mobile-header-actions">
+          <button class="chip-btn" id="mobile-lang-toggle" title="Сменить язык">🇬🇧 EN</button>
+          <button class="icon-btn" id="mobile-writing-btn" data-route="writing" title="Академическое письмо и эссе">
+            <span data-icon="pen"></span>
+          </button>
+          <button class="icon-btn" id="mobile-studio-btn" data-route="studio" title="Загрузить конспект">
+            <span data-icon="upload"></span>
+          </button>
+          <button class="icon-btn" id="mobile-settings-btn" data-route="settings" title="Настройки">
+            <span data-icon="settings"></span>
+          </button>
+        </div>
+      </header>
+
+      <main class="main-content" id="view-root">
+        <div class="loading-state">
+          <div class="spinner"></div>
+          <p>Загрузка студии...</p>
+        </div>
+      </main>
+    </div>
+
+    <!-- iPhone Floating Bottom Tab Bar -->
+    <nav class="mobile-tabbar" id="mobile-tabbar">
+      <button class="tab-item active" data-route="dashboard">
+        <span data-icon="home"></span>
+        <span>Главная</span>
+      </button>
+      <button class="tab-item" data-route="courses">
+        <span data-icon="book"></span>
+        <span>Темы</span>
+      </button>
+      <button class="tab-item" data-route="practice">
+        <span data-icon="keyboard"></span>
+        <span>Практика</span>
+      </button>
+      <button class="tab-item" data-route="chat">
+        <span data-icon="mic"></span>
+        <span>Голос</span>
+      </button>
+      <button class="tab-item" data-route="vocabulary">
+        <span data-icon="cards"></span>
+        <span>Словарь</span>
+      </button>
+      <button class="tab-item" data-route="errors">
+        <span data-icon="alert"></span>
+        <span>Ошибки</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-root" class="toast-root"></div>
+
+  <!-- Quick Word Lookup / Add Modal -->
+  <div id="word-modal" class="modal-backdrop" hidden>
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 id="word-modal-title">Добавить слово в словарь</h3>
+        <button class="icon-btn" id="word-modal-close">✕</button>
+      </div>
+      <form id="word-modal-form" class="form-stack">
+        <label class="field">
+          <span>Слово или фраза</span>
+          <input type="text" id="wm-term" required placeholder="e.g. inductive bias" />
+        </label>
+        <label class="field">
+          <span>Перевод на русский</span>
+          <input type="text" id="wm-trans" required placeholder="индуктивное смещение" />
+        </label>
+        <div class="form-row-2">
+          <label class="field">
+            <span>Тег / Тема</span>
+            <input type="text" id="wm-tag" placeholder="JKU: AI & ML" />
+          </label>
+          <label class="field">
+            <span>Артикль (для DE) / Часть речи</span>
+            <input type="text" id="wm-meta" placeholder="noun / der / die / das" />
+          </label>
+        </div>
+        <label class="field">
+          <span>Пример предложения (опционально)</span>
+          <input type="text" id="wm-example" placeholder="Natural sentence in context..." />
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn secondary" id="wm-speak-btn">🔊 Озвучить</button>
+          <button type="submit" class="btn primary">Сохранить в SRS</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

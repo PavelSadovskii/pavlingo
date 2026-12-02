@@ -1,0 +1,2394 @@
+{
+  "topics": [
+    {
+      "id": "en_a1_foundations",
+      "language_code": "en",
+      "track": "cefr",
+      "level": "A1",
+      "category": "База A0–A1",
+      "title": "Основы речи: порядок слов и Present Simple",
+      "subtitle": "Базовые утверждения, вопросы и повседневные привычки до автоматизма",
+      "icon": "sparkles",
+      "sort_order": 1,
+      "theory_md": "### Главное правило порядка слов (SVO)\nВ английском предложении почти всегда жёсткий порядок: **Подлежащее → Глагол → Дополнение → Место → Время**.\n\n* Для фактов и привычек используем **Present Simple** (`I study`, `he/she/it studies`).\n* В вопросах и отрицаниях появляется вспомогательный глагол **do / does**: *Do you live in Linz? / He doesn't drink coffee.*\n* **Частая ошибка**: не добавляйте `am/is/are` перед обычным глаголом (*I agree*, НЕ *I am agree*).",
+      "key_patterns": [
+        "Subject + Verb(+s) + Object",
+        "Do / Does + Subject + V1?",
+        "Subject + don't / doesn't + V1"
+      ]
+    },
+    {
+      "id": "en_a2_past_future",
+      "language_code": "en",
+      "track": "cefr",
+      "level": "A2",
+      "category": "Повседневный A2",
+      "title": "Прошедшее и будущее: Past Simple vs Going to / Will",
+      "subtitle": "Рассказы о событиях, планах и спонтанных решениях",
+      "icon": "clock",
+      "sort_order": 2,
+      "theory_md": "### Как не путать прошлое и будущее\n* **Past Simple** — завершённое действие в конкретный момент прошлого (*yesterday, last week, in 2024*): `I finished the assignment yesterday.`\n* **be going to** — заранее продуманный план: `I'm going to review linear algebra tonight.`\n* **will** — спонтанное решение в момент речи, обещание или прогноз: `I'll send you the notes right now.`",
+      "key_patterns": [
+        "Did + Subject + V1?",
+        "be going to + V1 (план)",
+        "will + V1 (спонтанное решение / прогноз)"
+      ]
+    },
+    {
+      "id": "en_b1_perfect_vs_past",
+      "language_code": "en",
+      "track": "cefr",
+      "level": "B1",
+      "category": "Времена B1",
+      "title": "Present Perfect vs Past Simple",
+      "subtitle": "Жизненный опыт и результат сейчас против факта в прошлом",
+      "icon": "layers",
+      "sort_order": 3,
+      "theory_md": "### Главный контраст английских времён\n* **Present Perfect (`have/has + V3`)** — важен **результат сейчас** или **жизненный опыт** без точного указания времени (*ever, never, already, yet, just, since, for*): `I have never been to Berlin.`\n* **Past Simple (`V2`)** — указано **когда именно** это произошло (*yesterday, two days ago, in 2023*): `I went to Vienna last weekend.`\n* **Совет**: если в фразе есть «когда?» в прошлом — всегда Past Simple.",
+      "key_patterns": [
+        "have / has + V3 (опыт, результат сейчас)",
+        "have never been to + место",
+        "for + длительность / since + точка старта"
+      ]
+    },
+    {
+      "id": "en_b2_conditionals",
+      "language_code": "en",
+      "track": "grammar",
+      "level": "B2",
+      "category": "Conditionals",
+      "title": "Conditionals: 0, 1st, 2nd, 3rd и Mixed",
+      "subtitle": "Реальные, гипотетические, упущенные и смешанные условия",
+      "icon": "git-branch",
+      "sort_order": 10,
+      "theory_md": "### Все 5 типов условных предложений\n1. **Zero Conditional** (факты, законы): `If + Present Simple, Present Simple.` — *If you heat ice, it melts.*\n2. **First Conditional** (реальное будущее): `If + Present Simple, will + V1.` — *If the model converges, we will deploy it.*\n3. **Second Conditional** (нереальное настоящее/будущее): `If + Past Simple, would + V1.` — *If I had more GPUs, I would train a larger model.*\n4. **Third Conditional** (сожаление о прошлом): `If + Past Perfect, would have + V3.` — *If we had normalized the data, the loss wouldn't have exploded.*\n5. **Mixed Conditional** (прошлое условие → результат сейчас): `If + Past Perfect, would + V1.` — *If I had started earlier, I would be free now.*\n\n**Важно**: после `if` в стандартных условных **не ставим** `will` или `would`!",
+      "key_patterns": [
+        "If + V2 (were), would + V1",
+        "If + had + V3, would have + V3",
+        "Mixed: If + had + V3, would + V1 (now)",
+        "Unless = if ... not"
+      ]
+    },
+    {
+      "id": "en_c1_inversion",
+      "language_code": "en",
+      "track": "grammar",
+      "level": "C1",
+      "category": "Inversion",
+      "title": "Inversion: эмфатическая и условная инверсия",
+      "subtitle": "Красивый продвинутый английский для эссе, презентаций и речи C1",
+      "icon": "shuffle",
+      "sort_order": 11,
+      "theory_md": "### Зачем и как работает инверсия\nКогда отрицательное или ограничительное наречие выносится в **начало предложения** для акцента, порядок слов становится как в вопросе: **Наречие + Вспомогательный глагол + Подлежащее + Глагол**.\n\n* **Never / Rarely / Seldom / Hardly**: *Never have I seen such a clean proof.*\n* **Not only ... but also**: *Not only did the algorithm run faster, but it also used less memory.*\n* **Little**: *Little did we know that the dataset contained duplicates.*\n* **Only after / Only when** *(инверсия во второй части!)*: *Only after tuning the learning rate did the model converge.*\n* **Условная инверсия (без if)**:\n  * `Should you need help...` (= If you should need...)\n  * `Were I in your position...` (= If I were...)\n  * `Had we checked the logs...` (= If we had checked...)",
+      "key_patterns": [
+        "Never / Seldom / Rarely + aux + Subject + Verb",
+        "Not only + did/does/have + Subject + V, but also...",
+        "Had + Subject + V3, Subject + would have + V3",
+        "Were + Subject + to V1, Subject + would + V1"
+      ]
+    },
+    {
+      "id": "en_b2_connectors",
+      "language_code": "en",
+      "track": "grammar",
+      "level": "B2",
+      "category": "Связки (Connectors)",
+      "title": "Популярные связки и Discourse Markers",
+      "subtitle": "Логичные переходы в речи, письме и академических текстах",
+      "icon": "link",
+      "sort_order": 12,
+      "theory_md": "### Связки, которые сразу поднимают речь на B2–C1\n* **Контраст**: `whereas` (в то время как), `nevertheless / nonetheless` (тем не менее), `albeit` (хотя и + прил./фраза), `despite + noun/V-ing` (несмотря на), `even though + clause`.\n* **Причина и следствие**: `consequently` (следовательно), `therefore` (поэтому), `due to + noun` (из-за), `given that` (учитывая, что).\n* **Уточнение и условие**: `provided that` (при условии, что), `in terms of` (с точки зрения / в плане), `as far as ... is concerned` (что касается...), `on the other hand` (с другой стороны).",
+      "key_patterns": [
+        "Despite + Noun/V-ing vs Although + Subject + Verb",
+        "Provided that + clause (при условии, что)",
+        "In terms of + Noun (в плане / с точки зрения)",
+        "Nevertheless / Consequently / Whereas"
+      ]
+    },
+    {
+      "id": "en_b2_idioms",
+      "language_code": "en",
+      "track": "grammar",
+      "level": "B2",
+      "category": "Идиомы и фразовые",
+      "title": "Живые идиомы и фразовые глаголы",
+      "subtitle": "Выражения, которыми реально пользуются носители каждый день",
+      "icon": "flame",
+      "sort_order": 13,
+      "theory_md": "### Как звучать как носитель, а не как учебник\n* **hit the nail on the head** — попасть в самую точку\n* **wrap one's head around** — уложить в голове, до конца понять сложную вещь\n* **back to the drawing board** — начать всё с нуля после неудачи\n* **cut corners** — срезать углы, схалтурить ради экономии времени\n* **break the ice** — разрядить обстановку, начать разговор\n* **figure out** — разобраться, вычислить; **come up with** — придумать идею; **narrow down** — сузить выбор; **rule out** — исключить вариант.",
+      "key_patterns": [
+        "wrap my head around + something",
+        "come up with + an idea / a solution",
+        "rule out + a possibility / hypothesis",
+        "narrow down + the options"
+      ]
+    },
+    {
+      "id": "en_b1_articles_preps",
+      "language_code": "en",
+      "track": "grammar",
+      "level": "B1",
+      "category": "Артикли и предлоги",
+      "title": "Ловушки артиклей и предлогов для русскоязычных",
+      "subtitle": "Самые частые ошибки: a/the/zero, depend on, explain to, in/on/at",
+      "icon": "target",
+      "sort_order": 14,
+      "theory_md": "### Типичные ловушки и как их закрыть навсегда\n* **Без лишних предлогов**: `discuss something` (НЕ *discuss about*), `answer a question` (НЕ *answer on*).\n* **Обязательные предлоги**: `depend ON`, `interested IN`, `explain something TO someone`, `listen TO`, `wait FOR`.\n* **Артикли**:\n  * Неисчисляемые (`information, advice, research, feedback, software`) **без** `a/an` и без `-s`.\n  * Первое упоминание или «один из» → `a/an`; конкретный, уже известный или единственный → `the`.",
+      "key_patterns": [
+        "depend on / insist on / focus on",
+        "explain + something + to + someone",
+        "Uncountable: advice, research, feedback (no 'a', no '-s')"
+      ]
+    },
+    {
+      "id": "jku_ai_ml",
+      "language_code": "en",
+      "track": "jku_ai",
+      "level": "Uni",
+      "category": "JKU • AI & ML",
+      "title": "Artificial Intelligence & Machine Learning",
+      "subtitle": "Нейросети, градиентный спуск, переобучение, трансформеры и метрики",
+      "icon": "cpu",
+      "sort_order": 20,
+      "theory_md": "### Ключевая терминология и глаголы в AI / ML (JKU)\nВ академическом и инженерном английском важно знать **точные коллокации**:\n* **train / fine-tune / evaluate / deploy** a model (обучать / дообучать / оценивать / разворачивать модель)\n* **minimize** the loss function, **update** weights via **gradient descent** & **backpropagation**\n* **overfitting** (переобучение) vs **underfitting** (недообучение) vs **generalization** (обобщающая способность)\n* **regularization** (L1/L2, dropout, weight decay), **inductive bias**, **self-attention**, **embeddings**, **inference latency**.",
+      "key_patterns": [
+        "generalize to unseen data",
+        "mitigate overfitting via regularization",
+        "backpropagate gradients through layers",
+        "trade-off between bias and variance"
+      ]
+    },
+    {
+      "id": "jku_math",
+      "language_code": "en",
+      "track": "jku_ai",
+      "level": "Uni",
+      "category": "JKU • Math",
+      "title": "Mathematics for AI: Linear Algebra & Calculus",
+      "subtitle": "Собственные векторы, производные, выпуклость и математические доказательства",
+      "icon": "sigma",
+      "sort_order": 21,
+      "theory_md": "### Как говорить и писать о математике по-английски\n* **Linear Algebra**: `eigenvalue / eigenvector` (собственное значение/вектор), `dot product` (скалярное произведение), `orthogonal`, `linearly independent`, `matrix decomposition (SVD)`, `positive semi-definite`.\n* **Calculus**: `partial derivative` (частная производная), `chain rule` (правило цепочки), `gradient vector`, `convex function` (выпуклая функция), `local vs global minimum`.\n* **Proofs & Logic**: `without loss of generality (WLOG)`, `proof by induction / contradiction`, `if and only if (iff)`, `bijection`, `converges to a limit`.",
+      "key_patterns": [
+        "differentiate with respect to x",
+        "by the chain rule / by induction",
+        "converges to a global minimum",
+        "linearly independent vectors"
+      ]
+    },
+    {
+      "id": "jku_stats",
+      "language_code": "en",
+      "track": "jku_ai",
+      "level": "Uni",
+      "category": "JKU • Probability & Stats",
+      "title": "Probability Theory & Statistics",
+      "subtitle": "Теорема Байеса, распределения, MLE, дисперсия и проверка гипотез",
+      "icon": "bar-chart",
+      "sort_order": 22,
+      "theory_md": "### Лексика курса Probability & Statistics\n* **Random Variables**: `i.i.d.` (independent and identically distributed), `expected value` (мат. ожидание), `variance` (дисперсия), `standard deviation` (стандартное отклонение), `covariance`.\n* **Bayesian & Frequentist**: `prior / posterior distribution` (априорное/апостериорное распределение), `likelihood` (правдоподобие), `Maximum Likelihood Estimation (MLE)`.\n* **Hypothesis Testing**: `null hypothesis`, `statistically significant`, `p-value`, `confidence interval` (доверительный интервал), `reject / fail to reject`.",
+      "key_patterns": [
+        "conditioned on the observed data",
+        "reject the null hypothesis",
+        "maximize the log-likelihood",
+        "independent and identically distributed (i.i.d.)"
+      ]
+    },
+    {
+      "id": "jku_algo_ds",
+      "language_code": "en",
+      "track": "jku_ai",
+      "level": "Uni",
+      "category": "JKU • Algorithms & DS",
+      "title": "Algorithms & Data Structures",
+      "subtitle": "Сложность Big-O, графы, динамическое программирование и структуры данных",
+      "icon": "code",
+      "sort_order": 23,
+      "theory_md": "### Английский для курсов Algorithms & Data Structures\n* **Complexity**: `time / space complexity`, `asymptotic upper bound (Big-O)`, `worst-case / average-case / amortized time`.\n* **Structures**: `hash table` (and `hash collisions`), `balanced binary search tree`, `priority queue / binary heap`, `adjacency list` (список смежности).\n* **Paradigms**: `divide and conquer`, `dynamic programming` (`overlapping subproblems`, `memoization`), `greedy algorithm`, `breadth-first search (BFS)` vs `depth-first search (DFS)`, `shortest path`.",
+      "key_patterns": [
+        "runs in O(n log n) worst-case time",
+        "traverse the graph using BFS / DFS",
+        "handle hash collisions via chaining",
+        "cache intermediate results (memoization)"
+      ]
+    },
+    {
+      "id": "jku_academic",
+      "language_code": "en",
+      "track": "jku_ai",
+      "level": "Uni",
+      "category": "JKU • Academic & Papers",
+      "title": "Academic English: лекции, статьи и общение в JKU",
+      "subtitle": "Вопросы профессору, обсуждение статей, защита лабораторных и презентации",
+      "icon": "graduation-cap",
+      "sort_order": 24,
+      "theory_md": "### Полезные академические фразы для университета\n* **На лекции / Office Hours**: *Could you clarify the intuition behind...?*, *Does this assumption hold when...?*, *I got stuck on step three of the derivation.*\n* **Обсуждение статей (Papers)**: *The authors propose a novel architecture that outperforms the baseline...*, *A key limitation of this study is...*, *Our empirical findings align with prior work.*\n* **Защита проекта**: *To ensure reproducibility, we fixed the random seed and ran five trials.*",
+      "key_patterns": [
+        "outperform the baseline on benchmark datasets",
+        "Does this assumption still hold if...?",
+        "To ensure reproducibility...",
+        "clarify the intuition behind..."
+      ]
+    },
+    {
+      "id": "de_a1_start",
+      "language_code": "de",
+      "track": "cefr",
+      "level": "A1",
+      "category": "Deutsch • Старт A1",
+      "title": "Знакомство, учёба в Линце и порядок слов (V2)",
+      "subtitle": "Стартовый модуль немецкого — глагол всегда на 2-м месте!",
+      "icon": "sparkles",
+      "sort_order": 1,
+      "theory_md": "### Главное правило немецкого предложения (V2)\nВ немецком утвердительном предложении **спрягаемый глагол всегда стоит на 2-м месте**:\n* `Ich **studiere** Künstliche Intelligenz in Linz.`\n* `Heute **habe** ich zwei Vorlesungen.` *(На 1-м месте «Heute», значит глагол «habe» сразу на 2-м!)*\n\n### Умлауты и ß\nВ тренажёре ниже под полем ввода автоматически появляется панель быстрого ввода **`ä ö ü ß`**.",
+      "key_patterns": [
+        "Position 2 = Verb (immer!)",
+        "Ich studiere ... an der JKU",
+        "der (муж.) / die (жен.) / das (сред.)"
+      ]
+    }
+  ],
+  "exercises": [
+    {
+      "id": "en_a1_1",
+      "topic_id": "en_a1_foundations",
+      "language_code": "en",
+      "prompt_ru": "Я полностью с тобой согласен.",
+      "target_text": "I completely agree with you.",
+      "alternatives": [
+        "I totally agree with you.",
+        "I agree with you completely."
+      ],
+      "native_variant": "I totally agree with you.",
+      "hint": "agree — обычный глагол, без 'am'",
+      "explanation_ru": "«Agree» — самостоятельный глагол, поэтому не говорим «I am agree».",
+      "error_category": "Времена",
+      "cloze_sentence": "I completely ___ with you.",
+      "cloze_answer": "agree",
+      "difficulty": "A1"
+    },
+    {
+      "id": "en_a1_2",
+      "topic_id": "en_a1_foundations",
+      "language_code": "en",
+      "prompt_ru": "Он обычно учится в библиотеке после лекций.",
+      "target_text": "He usually studies in the library after lectures.",
+      "alternatives": [
+        "He usually studies at the library after lectures.",
+        "He usually studies in the library after classes."
+      ],
+      "native_variant": "He usually studies at the library after class.",
+      "hint": "he + studies (y -> ies)",
+      "explanation_ru": "В 3-м лице ед. ч. Present Simple у глаголов на согласную + y окончание меняется на -ies: study → studies.",
+      "error_category": "Времена",
+      "cloze_sentence": "He usually ___ in the library after lectures.",
+      "cloze_answer": "studies",
+      "difficulty": "A1"
+    },
+    {
+      "id": "en_a1_3",
+      "topic_id": "en_a1_foundations",
+      "language_code": "en",
+      "prompt_ru": "Сколько времени занимает дорога до университета?",
+      "target_text": "How long does it take to get to the university?",
+      "alternatives": [
+        "How long does it take to get to university?",
+        "How much time does it take to get to the university?"
+      ],
+      "native_variant": "How long does it take to get to campus?",
+      "hint": "How long does it take to...",
+      "explanation_ru": "Устойчивая конструкция: How long does it take to + V1?",
+      "error_category": "Конструкции",
+      "cloze_sentence": "How long ___ it take to get to the university?",
+      "cloze_answer": "does",
+      "difficulty": "A1"
+    },
+    {
+      "id": "en_a1_4",
+      "topic_id": "en_a1_foundations",
+      "language_code": "en",
+      "prompt_ru": "Мне нравится практиковать английский каждый вечер.",
+      "target_text": "I like practicing English every evening.",
+      "alternatives": [
+        "I like to practice English every evening.",
+        "I enjoy practicing English every evening."
+      ],
+      "native_variant": "I enjoy practicing my English every evening.",
+      "hint": "like + V-ing / to V1",
+      "explanation_ru": "После like допустимы и герундий (practicing), и инфинитив (to practice). Наречие времени ставим в конец.",
+      "error_category": "Порядок слов",
+      "cloze_sentence": "I like ___ English every evening.",
+      "cloze_answer": "practicing",
+      "difficulty": "A1"
+    },
+    {
+      "id": "en_a2_1",
+      "topic_id": "en_a2_past_future",
+      "language_code": "en",
+      "prompt_ru": "Я собираюсь повторить конспект по математике сегодня вечером.",
+      "target_text": "I am going to review my math notes tonight.",
+      "alternatives": [
+        "I'm going to review the math notes tonight.",
+        "I am going to review my maths notes this evening."
+      ],
+      "native_variant": "I'm going to go over my math notes tonight.",
+      "hint": "be going to + review",
+      "explanation_ru": "Для запланированного намерения на вечер используем be going to + V1.",
+      "error_category": "Времена",
+      "cloze_sentence": "I am ___ to review my math notes tonight.",
+      "cloze_answer": "going",
+      "difficulty": "A2"
+    },
+    {
+      "id": "en_a2_2",
+      "topic_id": "en_a2_past_future",
+      "language_code": "en",
+      "prompt_ru": "Ты вчера отправил лабораторную работу?",
+      "target_text": "Did you submit the lab assignment yesterday?",
+      "alternatives": [
+        "Did you send the lab work yesterday?",
+        "Did you submit the lab work yesterday?"
+      ],
+      "native_variant": "Did you hand in the lab assignment yesterday?",
+      "hint": "Did + you + V1 (не V2!)",
+      "explanation_ru": "В вопросе Past Simple прошедшее время забирает Did, поэтому основной глагол остаётся в первой форме (submit).",
+      "error_category": "Времена",
+      "cloze_sentence": "___ you submit the lab assignment yesterday?",
+      "cloze_answer": "Did",
+      "difficulty": "A2"
+    },
+    {
+      "id": "en_a2_3",
+      "topic_id": "en_a2_past_future",
+      "language_code": "en",
+      "prompt_ru": "Не волнуйся, я пришлю тебе ссылку через минуту.",
+      "target_text": "Do not worry, I will send you the link in a minute.",
+      "alternatives": [
+        "Don't worry, I'll send you the link in a minute.",
+        "Don't worry, I will send the link to you in a minute."
+      ],
+      "native_variant": "No worries, I'll drop you the link in a sec.",
+      "hint": "will (обещание) + in a minute",
+      "explanation_ru": "«Через минуту» в будущем времени — предлог IN (in a minute), а обещание выражаем через will.",
+      "error_category": "Предлоги",
+      "cloze_sentence": "Don't worry, I will send you the link ___ a minute.",
+      "cloze_answer": "in",
+      "difficulty": "A2"
+    },
+    {
+      "id": "en_b1_1",
+      "topic_id": "en_b1_perfect_vs_past",
+      "language_code": "en",
+      "prompt_ru": "Я никогда не был в Германии, но очень хочу поехать туда в следующем году.",
+      "target_text": "I have never been to Germany, but I really want to go there next year.",
+      "alternatives": [
+        "I've never been to Germany, but I really want to go there next year.",
+        "I have never been in Germany, but I really want to go there next year."
+      ],
+      "native_variant": "I've never been to Germany, though I'd love to go next year.",
+      "hint": "have never been TO (опыт)",
+      "explanation_ru": "Для жизненного опыта без точного времени используем Present Perfect: have never been TO (не in!).",
+      "error_category": "Времена",
+      "cloze_sentence": "I ___ never been to Germany, but I really want to go there next year.",
+      "cloze_answer": "have",
+      "difficulty": "B1"
+    },
+    {
+      "id": "en_b1_2",
+      "topic_id": "en_b1_perfect_vs_past",
+      "language_code": "en",
+      "prompt_ru": "Мы уже исправили эту ошибку, но вчера она снова появилась.",
+      "target_text": "We have already fixed this bug, but yesterday it appeared again.",
+      "alternatives": [
+        "We've already fixed this error, but it appeared again yesterday.",
+        "We have already fixed this bug, but it appeared again yesterday."
+      ],
+      "native_variant": "We've already fixed that bug, yet it popped up again yesterday.",
+      "hint": "have already fixed ... yesterday -> V2",
+      "explanation_ru": "В первой части важен результат (already → Present Perfect), во второй есть маркер yesterday → Past Simple.",
+      "error_category": "Времена",
+      "cloze_sentence": "We have already ___ this bug, but yesterday it appeared again.",
+      "cloze_answer": "fixed",
+      "difficulty": "B1"
+    },
+    {
+      "id": "en_b1_3",
+      "topic_id": "en_b1_perfect_vs_past",
+      "language_code": "en",
+      "prompt_ru": "Я живу в Линце уже два года.",
+      "target_text": "I have lived in Linz for two years.",
+      "alternatives": [
+        "I have been living in Linz for two years.",
+        "I've lived in Linz for two years."
+      ],
+      "native_variant": "I've been living in Linz for two years now.",
+      "hint": "have lived / have been living + for",
+      "explanation_ru": "Действие началось в прошлом и продолжается сейчас — Present Perfect (Simple или Continuous) + for + период.",
+      "error_category": "Времена",
+      "cloze_sentence": "I have lived in Linz ___ two years.",
+      "cloze_answer": "for",
+      "difficulty": "B1"
+    },
+    {
+      "id": "en_b1_4",
+      "topic_id": "en_b1_perfect_vs_past",
+      "language_code": "en",
+      "prompt_ru": "Ты когда-нибудь выступал с докладом на английском?",
+      "target_text": "Have you ever given a presentation in English?",
+      "alternatives": [
+        "Have you ever made a presentation in English?"
+      ],
+      "native_variant": "Have you ever given a talk in English?",
+      "hint": "Have you ever + V3 (give -> given)",
+      "explanation_ru": "Вопрос о жизненном опыте: Have you ever + V3. Коллокация: give a presentation.",
+      "error_category": "Времена",
+      "cloze_sentence": "Have you ever ___ a presentation in English?",
+      "cloze_answer": "given",
+      "difficulty": "B1"
+    },
+    {
+      "id": "en_cond_1",
+      "topic_id": "en_b2_conditionals",
+      "language_code": "en",
+      "prompt_ru": "Если у меня будет больше свободного времени, я начну учить немецкий.",
+      "target_text": "If I have more free time, I will start learning German.",
+      "alternatives": [
+        "If I have more spare time, I will start learning German.",
+        "I will start learning German if I have more free time."
+      ],
+      "native_variant": "If I get more free time, I'll pick up German.",
+      "hint": "1st Conditional: If + Present Simple, will + V1",
+      "explanation_ru": "В 1-м типе условных после if используется Present Simple (If I have), а не will.",
+      "error_category": "Конструкции",
+      "cloze_sentence": "If I ___ more free time, I will start learning German.",
+      "cloze_answer": "have",
+      "difficulty": "B1"
+    },
+    {
+      "id": "en_cond_2",
+      "topic_id": "en_b2_conditionals",
+      "language_code": "en",
+      "prompt_ru": "Если бы у меня было больше вычислительных ресурсов, я бы обучил более крупную модель.",
+      "target_text": "If I had more computing resources, I would train a larger model.",
+      "alternatives": [
+        "If I had more computational resources, I would train a bigger model.",
+        "If I had more compute resources, I would train a larger model."
+      ],
+      "native_variant": "If I had more compute, I'd train a much larger model.",
+      "hint": "2nd Conditional: If + had, would + train",
+      "explanation_ru": "2nd Conditional описывает гипотетическую ситуацию в настоящем: If + Past Simple, would + V1.",
+      "error_category": "Конструкции",
+      "cloze_sentence": "If I ___ more computing resources, I would train a larger model.",
+      "cloze_answer": "had",
+      "difficulty": "B2"
+    },
+    {
+      "id": "en_cond_3",
+      "topic_id": "en_b2_conditionals",
+      "language_code": "en",
+      "prompt_ru": "На твоём месте я бы проверил крайние случаи перед отправкой кода.",
+      "target_text": "If I were you, I would check the edge cases before submitting the code.",
+      "alternatives": [
+        "If I were in your shoes, I would check the edge cases before submitting the code."
+      ],
+      "native_variant": "If I were you, I'd double-check the edge cases before pushing the code.",
+      "hint": "If I were you, I would...",
+      "explanation_ru": "В 2nd Conditional для совета используется формальный и устойчивый оборот «If I were you».",
+      "error_category": "Конструкции",
+      "cloze_sentence": "If I ___ you, I would check the edge cases before submitting the code.",
+      "cloze_answer": "were",
+      "difficulty": "B2"
+    },
+    {
+      "id": "en_cond_4",
+      "topic_id": "en_b2_conditionals",
+      "language_code": "en",
+      "prompt_ru": "Если бы мы нормализовали данные заранее, модель показала бы гораздо лучшую точность.",
+      "target_text": "If we had normalized the data beforehand, the model would have achieved much better accuracy.",
+      "alternatives": [
+        "If we had normalized the data in advance, the model would have shown much better accuracy.",
+        "If we had normalised the data beforehand, the model would have achieved much better accuracy."
+      ],
+      "native_variant": "Had we normalized the data upfront, the model would've reached way higher accuracy.",
+      "hint": "3rd Conditional: If + had + V3, would have + V3",
+      "explanation_ru": "3rd Conditional относится к прошлому, которое уже не изменить: If + Past Perfect, would have + V3.",
+      "error_category": "Конструкции",
+      "cloze_sentence": "If we had normalized the data beforehand, the model ___ have achieved much better accuracy.",
+      "cloze_answer": "would",
+      "difficulty": "B2"
+    },
+    {
+      "id": "en_cond_5",
+      "topic_id": "en_b2_conditionals",
+      "language_code": "en",
+      "prompt_ru": "Если бы я начал готовиться к экзамену раньше, я бы сейчас не нервничал.",
+      "target_text": "If I had started preparing for the exam earlier, I would not be nervous now.",
+      "alternatives": [
+        "If I had started studying for the exam earlier, I wouldn't be nervous now."
+      ],
+      "native_variant": "If I'd started prepping earlier, I wouldn't be stressing out right now.",
+      "hint": "Mixed Conditional: had started ... would not be ... now",
+      "explanation_ru": "Mixed Conditional связывает условие в прошлом (Past Perfect) с результатом в настоящем (would + V1 + now).",
+      "error_category": "Конструкции",
+      "cloze_sentence": "If I had started preparing for the exam earlier, I would not ___ nervous now.",
+      "cloze_answer": "be",
+      "difficulty": "C1"
+    },
+    {
+      "id": "en_cond_6",
+      "topic_id": "en_b2_conditionals",
+      "language_code": "en",
+      "prompt_ru": "Алгоритм не сойдётся, если только ты не уменьшишь скорость обучения.",
+      "target_text": "The algorithm will not converge unless you decrease the learning rate.",
+      "alternatives": [
+        "The algorithm won't converge unless you reduce the learning rate.",
+        "The algorithm will not converge unless you lower the learning rate."
+      ],
+      "native_variant": "The algorithm won't converge unless you lower the learning rate.",
+      "hint": "unless = if ... not (без второго отрицания!)",
+      "explanation_ru": "Слово unless уже содержит отрицание («если не»), поэтому после него глагол стоит в утвердительной форме.",
+      "error_category": "Конструкции",
+      "cloze_sentence": "The algorithm will not converge ___ you decrease the learning rate.",
+      "cloze_answer": "unless",
+      "difficulty": "B2"
+    },
+    {
+      "id": "en_inv_1",
+      "topic_id": "en_c1_inversion",
+      "language_code": "en",
+      "prompt_ru": "Никогда ещё я не видел такого элегантного доказательства.",
+      "target_text": "Never have I seen such an elegant proof.",
+      "alternatives": [
+        "Never before have I seen such an elegant proof."
+      ],
+      "native_variant": "Never have I come across such an elegant proof.",
+      "hint": "Never + have + I + seen",
+      "explanation_ru": "При выносе Never в начало предложения срабатывает инверсия: вспомогательный глагол have идёт перед подлежащим I.",
+      "error_category": "Порядок слов",
+      "cloze_sentence": "Never ___ I seen such an elegant proof.",
+      "cloze_answer": "have",
+      "difficulty": "C1"
+    },
+    {
+      "id": "en_inv_2",
+      "topic_id": "en_c1_inversion",
+      "language_code": "en",
+      "prompt_ru": "Этот подход не только ускорил обучение, но и снизил переобучение.",
+      "target_text": "Not only did this approach speed up training, but it also reduced overfitting.",
+      "alternatives": [
+        "Not only did this approach accelerate training, but it also reduced overfitting."
+      ],
+      "native_variant": "Not only did this approach speed up training, it also cut down overfitting.",
+      "hint": "Not only + did + Subject + V1, but ... also...",
+      "explanation_ru": "После Not only в начале фразы используется инверсия (did + subject + V1), во второй части — обычный порядок слов.",
+      "error_category": "Порядок слов",
+      "cloze_sentence": "Not only ___ this approach speed up training, but it also reduced overfitting.",
+      "cloze_answer": "did",
+      "difficulty": "C1"
+    },
+    {
+      "id": "en_inv_3",
+      "topic_id": "en_c1_inversion",
+      "language_code": "en",
+      "prompt_ru": "Редко студенты задают настолько глубокие вопросы на первой лекции.",
+      "target_text": "Seldom do students ask such deep questions in the first lecture.",
+      "alternatives": [
+        "Rarely do students ask such deep questions during the first lecture.",
+        "Seldom do students ask such profound questions in the first lecture."
+      ],
+      "native_variant": "Rarely do students ask such insightful questions on day one.",
+      "hint": "Seldom / Rarely + do + students + ask",
+      "explanation_ru": "Seldom / Rarely в начале предложения требуют вспомогательный глагол do/does перед подлежащим.",
+      "error_category": "Порядок слов",
+      "cloze_sentence": "Seldom ___ students ask such deep questions in the first lecture.",
+      "cloze_answer": "do",
+      "difficulty": "C1"
+    },
+    {
+      "id": "en_inv_4",
+      "topic_id": "en_c1_inversion",
+      "language_code": "en",
+      "prompt_ru": "Если бы мы проверили датасет раньше, мы бы сэкономили три дня.",
+      "target_text": "Had we inspected the dataset earlier, we would have saved three days.",
+      "alternatives": [
+        "Had we checked the dataset earlier, we would have saved three days."
+      ],
+      "native_variant": "Had we checked the dataset sooner, we'd have saved three full days.",
+      "hint": "Условная инверсия без if: Had we + V3...",
+      "explanation_ru": "В 3rd Conditional можно опустить if и вынести Had вперёд: Had we checked = If we had checked.",
+      "error_category": "Порядок слов",
+      "cloze_sentence": "___ we inspected the dataset earlier, we would have saved three days.",
+      "cloze_answer": "Had",
+      "difficulty": "C1"
+    },
+    {
+      "id": "en_inv_5",
+      "topic_id": "en_c1_inversion",
+      "language_code": "en",
+      "prompt_ru": "Мы и не подозревали, что задача окажется NP-трудной.",
+      "target_text": "Little did we know that the problem would turn out to be NP-hard.",
+      "alternatives": [
+        "Little did we know that the problem would be NP-hard."
+      ],
+      "native_variant": "Little did we know the problem would turn out to be NP-hard.",
+      "hint": "Little did we know that...",
+      "explanation_ru": "Выражение «Little did we know...» (= мы и не подозревали) всегда строится с инверсией did + подлежащее.",
+      "error_category": "Порядок слов",
+      "cloze_sentence": "Little ___ we know that the problem would turn out to be NP-hard.",
+      "cloze_answer": "did",
+      "difficulty": "C1"
+    },
+    {
+      "id": "en_inv_6",
+      "topic_id": "en_c1_inversion",
+      "language_code": "en",
+      "prompt_ru": "Только после анализа графиков мы заметили утечку данных.",
+      "target_text": "Only after analyzing the plots did we notice the data leakage.",
+      "alternatives": [
+        "Only after analysing the plots did we notice the data leakage.",
+        "Only after analyzing the graphs did we notice data leakage."
+      ],
+      "native_variant": "Only after inspecting the plots did we catch the data leakage.",
+      "hint": "Only after + V-ing + did we notice (инверсия во 2-й части!)",
+      "explanation_ru": "После конструкций с Only after / Only when инверсия происходит именно в главном предложении (did we notice).",
+      "error_category": "Порядок слов",
+      "cloze_sentence": "Only after analyzing the plots ___ we notice the data leakage.",
+      "cloze_answer": "did",
+      "difficulty": "C1"
+    },
+    {
+      "id": "en_conn_1",
+      "topic_id": "en_b2_connectors",
+      "language_code": "en",
+      "prompt_ru": "Несмотря на сложность темы, лекция была предельно понятной.",
+      "target_text": "Despite the complexity of the topic, the lecture was crystal clear.",
+      "alternatives": [
+        "In spite of the complexity of the topic, the lecture was very clear.",
+        "Despite the complexity of the topic, the lecture was extremely clear."
+      ],
+      "native_variant": "Despite how complex the topic was, the lecture was crystal clear.",
+      "hint": "Despite + существительное (без 'of'!)",
+      "explanation_ru": "После despite сразу идёт существительное или V-ing; предлог of нужен только в «in spite of».",
+      "error_category": "Предлоги",
+      "cloze_sentence": "___ the complexity of the topic, the lecture was crystal clear.",
+      "cloze_answer": "Despite",
+      "difficulty": "B2"
+    },
+    {
+      "id": "en_conn_2",
+      "topic_id": "en_b2_connectors",
+      "language_code": "en",
+      "prompt_ru": "Линейная регрессия легко интерпретируется, в то время как глубокие нейросети часто ведут себя как чёрный ящик.",
+      "target_text": "Linear regression is easy to interpret, whereas deep neural networks often act as a black box.",
+      "alternatives": [
+        "Linear regression is easily interpretable, whereas deep neural networks often behave like a black box."
+      ],
+      "native_variant": "Linear regression is straightforward to interpret, whereas deep nets often act like a black box.",
+      "hint": "whereas = в то время как (контраст)",
+      "explanation_ru": "Связка whereas идеально противопоставляет два факта в одном предложении.",
+      "error_category": "Конструкции",
+      "cloze_sentence": "Linear regression is easy to interpret, ___ deep neural networks often act as a black box.",
+      "cloze_answer": "whereas",
+      "difficulty": "B2"
+    },
+    {
+      "id": "en_conn_3",
+      "topic_id": "en_b2_connectors",
+      "language_code": "en",
+      "prompt_ru": "Эксперимент был дорогим; тем не менее результаты оправдали усилия.",
+      "target_text": "The experiment was expensive; nevertheless, the results justified the effort.",
+      "alternatives": [
+        "The experiment was costly; nonetheless, the results justified the effort.",
+        "The experiment was expensive. Nevertheless, the results justified the effort."
+      ],
+      "native_variant": "The experiment was pricey, yet the results were well worth the effort.",
+      "hint": "nevertheless / nonetheless = тем не менее",
+      "explanation_ru": "Nevertheless и nonetheless — сильные академические и деловые связки противопоставления.",
+      "error_category": "Лексика",
+      "cloze_sentence": "The experiment was expensive; ___, the results justified the effort.",
+      "cloze_answer": "nevertheless",
+      "difficulty": "B2"
+    },
+    {
+      "id": "en_conn_4",
+      "topic_id": "en_b2_connectors",
+      "language_code": "en",
+      "prompt_ru": "Мы можем использовать этот метод, при условии что выборка достаточно велика.",
+      "target_text": "We can use this method provided that the sample is large enough.",
+      "alternatives": [
+        "We can use this method, provided that the sample size is large enough."
+      ],
+      "native_variant": "We can apply this method as long as the sample is big enough.",
+      "hint": "provided that = при условии что",
+      "explanation_ru": "Provided that — более точный и формальный синоним if / on condition that.",
+      "error_category": "Конструкции",
+      "cloze_sentence": "We can use this method ___ that the sample is large enough.",
+      "cloze_answer": "provided",
+      "difficulty": "B2"
+    },
+    {
+      "id": "en_conn_5",
+      "topic_id": "en_b2_connectors",
+      "language_code": "en",
+      "prompt_ru": "С точки зрения потребления памяти это решение гораздо эффективнее.",
+      "target_text": "In terms of memory consumption, this solution is much more efficient.",
+      "alternatives": [
+        "In terms of memory usage, this solution is much more efficient."
+      ],
+      "native_variant": "Memory-wise, this solution is far more efficient.",
+      "hint": "In terms of + существительное",
+      "explanation_ru": "Связка «In terms of...» универсальна для сравнения по конкретному критерию.",
+      "error_category": "Конструкции",
+      "cloze_sentence": "In ___ of memory consumption, this solution is much more efficient.",
+      "cloze_answer": "terms",
+      "difficulty": "B2"
+    },
+    {
+      "id": "en_conn_6",
+      "topic_id": "en_b2_connectors",
+      "language_code": "en",
+      "prompt_ru": "Модель достигла высокой точности, хотя и ценой большего времени вывода.",
+      "target_text": "The model achieved high accuracy, albeit at the cost of longer inference time.",
+      "alternatives": [
+        "The model reached high accuracy, albeit at the expense of longer inference time."
+      ],
+      "native_variant": "The model hit high accuracy, albeit with slower inference.",
+      "hint": "albeit = хотя и (без глагола!)",
+      "explanation_ru": "Albeit переводится как «хотя и», но в отличие от although не требует после себя подлежащего и глагола.",
+      "error_category": "Лексика",
+      "cloze_sentence": "The model achieved high accuracy, ___ at the cost of longer inference time.",
+      "cloze_answer": "albeit",
+      "difficulty": "C1"
+    },
+    {
+      "id": "en_idiom_1",
+      "topic_id": "en_b2_idioms",
+      "language_code": "en",
+      "prompt_ru": "Ты попал в самую точку своим комментарием.",
+      "target_text": "You hit the nail on the head with your comment.",
+      "alternatives": [
+        "You really hit the nail on the head with your comment."
+      ],
+      "native_variant": "Spot on — you hit the nail right on the head.",
+      "hint": "hit the nail on the head",
+      "explanation_ru": "Идиома «hit the nail on the head» означает предельно точно сформулировать суть проблемы.",
+      "error_category": "Лексика",
+      "cloze_sentence": "You hit the ___ on the head with your comment.",
+      "cloze_answer": "nail",
+      "difficulty": "B2"
+    },
+    {
+      "id": "en_idiom_2",
+      "topic_id": "en_b2_idioms",
+      "language_code": "en",
+      "prompt_ru": "Мне потребовалось время, чтобы уложить в голове обратное распространение ошибки.",
+      "target_text": "It took me a while to wrap my head around backpropagation.",
+      "alternatives": [
+        "It took me some time to wrap my head around backpropagation."
+      ],
+      "native_variant": "It took me a bit to wrap my head around backprop.",
+      "hint": "wrap my head around = осознать / разобраться",
+      "explanation_ru": "Очень популярное живое выражение среди студентов и инженеров: wrap one's head around something.",
+      "error_category": "Лексика",
+      "cloze_sentence": "It took me a while to wrap my ___ around backpropagation.",
+      "cloze_answer": "head",
+      "difficulty": "B2"
+    },
+    {
+      "id": "en_idiom_3",
+      "topic_id": "en_b2_idioms",
+      "language_code": "en",
+      "prompt_ru": "Гипотеза не сработала, так что пора возвращаться к чертёжной доске (начинать заново).",
+      "target_text": "The hypothesis failed, so it is back to the drawing board.",
+      "alternatives": [
+        "The hypothesis did not work, so we are back to the drawing board."
+      ],
+      "native_variant": "That idea flopped, so it's back to the drawing board.",
+      "hint": "back to the drawing board",
+      "explanation_ru": "«Back to the drawing board» — начать планирование заново после провала предыдущей попытки.",
+      "error_category": "Лексика",
+      "cloze_sentence": "The hypothesis failed, so it is back to the ___ board.",
+      "cloze_answer": "drawing",
+      "difficulty": "B2"
+    },
+    {
+      "id": "en_idiom_4",
+      "topic_id": "en_b2_idioms",
+      "language_code": "en",
+      "prompt_ru": "Нам нужно придумать более быстрое решение и исключить утечку памяти.",
+      "target_text": "We need to come up with a faster solution and rule out a memory leak.",
+      "alternatives": [
+        "We need to come up with a faster solution and rule out memory leaks."
+      ],
+      "native_variant": "We've got to come up with a faster fix and rule out any memory leaks.",
+      "hint": "come up with (придумать) + rule out (исключить)",
+      "explanation_ru": "Два важнейших фразовых глагола для командной работы и отладки: come up with и rule out.",
+      "error_category": "Лексика",
+      "cloze_sentence": "We need to come ___ with a faster solution and rule out a memory leak.",
+      "cloze_answer": "up",
+      "difficulty": "B2"
+    },
+    {
+      "id": "en_idiom_5",
+      "topic_id": "en_b2_idioms",
+      "language_code": "en",
+      "prompt_ru": "Не стоит срезать углы при написании модульных тестов.",
+      "target_text": "You should not cut corners when writing unit tests.",
+      "alternatives": [
+        "We shouldn't cut corners when writing unit tests.",
+        "Do not cut corners when writing unit tests."
+      ],
+      "native_variant": "Never cut corners on unit tests.",
+      "hint": "cut corners = экономить в ущерб качеству",
+      "explanation_ru": "«Cut corners» — делать что-то по-быстрому, жертвуя качеством или правилами.",
+      "error_category": "Лексика",
+      "cloze_sentence": "You should not cut ___ when writing unit tests.",
+      "cloze_answer": "corners",
+      "difficulty": "B2"
+    },
+    {
+      "id": "en_ap_1",
+      "topic_id": "en_b1_articles_preps",
+      "language_code": "en",
+      "prompt_ru": "Итоговая точность сильно зависит от качества обучающих данных.",
+      "target_text": "The final accuracy strongly depends on the quality of the training data.",
+      "alternatives": [
+        "Final accuracy depends heavily on the quality of training data.",
+        "The final accuracy heavily depends on the quality of the training data."
+      ],
+      "native_variant": "Final accuracy really hinges on the quality of your training data.",
+      "hint": "depend ON (не of!)",
+      "explanation_ru": "Частая ошибка — калька «depend of». Правильно всегда: depend ON.",
+      "error_category": "Предлоги",
+      "cloze_sentence": "The final accuracy strongly depends ___ the quality of the training data.",
+      "cloze_answer": "on",
+      "difficulty": "B1"
+    },
+    {
+      "id": "en_ap_2",
+      "topic_id": "en_b1_articles_preps",
+      "language_code": "en",
+      "prompt_ru": "Не мог бы ты объяснить мне это доказательство ещё раз?",
+      "target_text": "Could you explain this proof to me one more time?",
+      "alternatives": [
+        "Could you explain this proof to me again?",
+        "Can you explain this proof to me again?"
+      ],
+      "native_variant": "Could you walk me through this proof one more time?",
+      "hint": "explain something TO me (не 'explain me'!)",
+      "explanation_ru": "После explain нельзя сразу ставить «me»: всегда «explain + что + TO + кому».",
+      "error_category": "Предлоги",
+      "cloze_sentence": "Could you explain this proof ___ me one more time?",
+      "cloze_answer": "to",
+      "difficulty": "B1"
+    },
+    {
+      "id": "en_ap_3",
+      "topic_id": "en_b1_articles_preps",
+      "language_code": "en",
+      "prompt_ru": "Давай обсудим архитектуру проекта после семинара.",
+      "target_text": "Let us discuss the project architecture after the seminar.",
+      "alternatives": [
+        "Let's discuss the project architecture after the seminar."
+      ],
+      "native_variant": "Let's go over the project architecture after the seminar.",
+      "hint": "discuss + noun (БЕЗ about!)",
+      "explanation_ru": "Глагол discuss переходный и используется напрямую без предлога about.",
+      "error_category": "Предлоги",
+      "cloze_sentence": "Let's ___ the project architecture after the seminar.",
+      "cloze_answer": "discuss",
+      "difficulty": "B1"
+    },
+    {
+      "id": "en_ap_4",
+      "topic_id": "en_b1_articles_preps",
+      "language_code": "en",
+      "prompt_ru": "Профессор дал нам очень полезную обратную связь по нашему исследованию.",
+      "target_text": "The professor gave us very useful feedback on our research.",
+      "alternatives": [
+        "The professor gave us very helpful feedback on our research."
+      ],
+      "native_variant": "The professor gave us super helpful feedback on our research.",
+      "hint": "feedback и research — неисчисляемые (без артикля 'a'!)",
+      "explanation_ru": "Слова feedback, research, advice и information неисчисляемые — перед ними не ставится артикль a/an.",
+      "error_category": "Артикли",
+      "cloze_sentence": "The professor gave us very useful ___ on our research.",
+      "cloze_answer": "feedback",
+      "difficulty": "B1"
+    },
+    {
+      "id": "jku_ml_1",
+      "topic_id": "jku_ai_ml",
+      "language_code": "en",
+      "prompt_ru": "Модель переобучилась на обучающей выборке и плохо обобщает на новых данных.",
+      "target_text": "The model overfit the training set and generalizes poorly to unseen data.",
+      "alternatives": [
+        "The model overfitted on the training set and generalizes poorly to unseen data.",
+        "The model overfit the training data and generalizes poorly on new data."
+      ],
+      "native_variant": "The model overfit the training set and fails to generalize to unseen data.",
+      "hint": "overfit ... generalizes poorly to unseen data",
+      "explanation_ru": "Устойчивая академическая связка: generalize TO unseen data (обобщать на невиденные ранее данные).",
+      "error_category": "Лексика",
+      "cloze_sentence": "The model overfit the training set and ___ poorly to unseen data.",
+      "cloze_answer": "generalizes",
+      "difficulty": "B2"
+    },
+    {
+      "id": "jku_ml_2",
+      "topic_id": "jku_ai_ml",
+      "language_code": "en",
+      "prompt_ru": "Мы используем регуляризацию и dropout, чтобы снизить риск переобучения.",
+      "target_text": "We use regularization and dropout to reduce the risk of overfitting.",
+      "alternatives": [
+        "We apply regularization and dropout to mitigate overfitting.",
+        "We use regularisation and dropout to reduce the risk of overfitting."
+      ],
+      "native_variant": "We apply weight decay and dropout to keep overfitting in check.",
+      "hint": "regularization ... reduce the risk of overfitting",
+      "explanation_ru": "В ML-статьях часто используют глаголы apply / employ / mitigate overfitting.",
+      "error_category": "Лексика",
+      "cloze_sentence": "We use ___ and dropout to reduce the risk of overfitting.",
+      "cloze_answer": "regularization",
+      "difficulty": "B2"
+    },
+    {
+      "id": "jku_ml_3",
+      "topic_id": "jku_ai_ml",
+      "language_code": "en",
+      "prompt_ru": "Во время обратного распространения ошибки градиенты вычисляются для каждого слоя.",
+      "target_text": "During backpropagation, gradients are computed for each layer.",
+      "alternatives": [
+        "During backpropagation, gradients are calculated for every layer."
+      ],
+      "native_variant": "During backprop, we compute the gradients layer by layer.",
+      "hint": "During backpropagation, gradients are computed...",
+      "explanation_ru": "Пассивный залог (are computed) типичен для описаний алгоритмов в научных текстах.",
+      "error_category": "Конструкции",
+      "cloze_sentence": "During ___, gradients are computed for each layer.",
+      "cloze_answer": "backpropagation",
+      "difficulty": "B2"
+    },
+    {
+      "id": "jku_ml_4",
+      "topic_id": "jku_ai_ml",
+      "language_code": "en",
+      "prompt_ru": "Механизм внимания позволяет трансформеру улавливать дальние зависимости в тексте.",
+      "target_text": "The attention mechanism allows the transformer to capture long-range dependencies in text.",
+      "alternatives": [
+        "The attention mechanism enables the transformer to capture long-range dependencies in the text."
+      ],
+      "native_variant": "Self-attention lets transformers capture long-range dependencies across sequences.",
+      "hint": "capture long-range dependencies",
+      "explanation_ru": "В NLP «улавливать зависимости» всегда переводится как «capture dependencies».",
+      "error_category": "Лексика",
+      "cloze_sentence": "The attention mechanism allows the transformer to ___ long-range dependencies in text.",
+      "cloze_answer": "capture",
+      "difficulty": "C1"
+    },
+    {
+      "id": "jku_ml_5",
+      "topic_id": "jku_ai_ml",
+      "language_code": "en",
+      "prompt_ru": "Градиентный спуск итеративно обновляет веса, чтобы минимизировать функцию потерь.",
+      "target_text": "Gradient descent iteratively updates weights to minimize the loss function.",
+      "alternatives": [
+        "Gradient descent iteratively updates the weights to minimise the loss function."
+      ],
+      "native_variant": "Gradient descent updates the parameters step by step to minimize the loss.",
+      "hint": "iteratively updates weights ... minimize the loss function",
+      "explanation_ru": "Loss function — функция потерь; цель оптимизации — minimize the loss function.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Gradient descent iteratively updates weights to minimize the ___ function.",
+      "cloze_answer": "loss",
+      "difficulty": "B2"
+    },
+    {
+      "id": "jku_math_1",
+      "topic_id": "jku_math",
+      "language_code": "en",
+      "prompt_ru": "Чтобы найти градиент, мы берём частную производную функции по каждой переменной.",
+      "target_text": "To find the gradient, we take the partial derivative of the function with respect to each variable.",
+      "alternatives": [
+        "To compute the gradient, we take the partial derivative of the function with respect to every variable."
+      ],
+      "native_variant": "To get the gradient, we differentiate the function with respect to each variable.",
+      "hint": "partial derivative ... with respect to (по переменной)",
+      "explanation_ru": "Математическая формула «дифференцировать по x» всегда звучит как «with respect to x».",
+      "error_category": "Предлоги",
+      "cloze_sentence": "We take the partial derivative of the function with ___ to each variable.",
+      "cloze_answer": "respect",
+      "difficulty": "B2"
+    },
+    {
+      "id": "jku_math_2",
+      "topic_id": "jku_math",
+      "language_code": "en",
+      "prompt_ru": "Для выпуклой функции любой локальный минимум также является глобальным минимумом.",
+      "target_text": "For a convex function, any local minimum is also a global minimum.",
+      "alternatives": [
+        "For a convex function, every local minimum is also a global minimum."
+      ],
+      "native_variant": "In convex optimization, every local minimum is guaranteed to be global.",
+      "hint": "convex function ... local minimum ... global minimum",
+      "explanation_ru": "Convex — выпуклая (антоним: concave — вогнутая).",
+      "error_category": "Лексика",
+      "cloze_sentence": "For a ___ function, any local minimum is also a global minimum.",
+      "cloze_answer": "convex",
+      "difficulty": "B2"
+    },
+    {
+      "id": "jku_math_3",
+      "topic_id": "jku_math",
+      "language_code": "en",
+      "prompt_ru": "Если скалярное произведение двух ненулевых векторов равно нулю, они ортогональны.",
+      "target_text": "If the dot product of two non-zero vectors equals zero, they are orthogonal.",
+      "alternatives": [
+        "If the dot product of two nonzero vectors is zero, they are orthogonal.",
+        "If the scalar product of two non-zero vectors equals zero, they are orthogonal."
+      ],
+      "native_variant": "Two non-zero vectors are orthogonal whenever their dot product is zero.",
+      "hint": "dot product ... equals zero ... orthogonal",
+      "explanation_ru": "Скалярное произведение в AI-курсах чаще всего называют dot product (или inner product).",
+      "error_category": "Лексика",
+      "cloze_sentence": "If the ___ product of two non-zero vectors equals zero, they are orthogonal.",
+      "cloze_answer": "dot",
+      "difficulty": "B2"
+    },
+    {
+      "id": "jku_math_4",
+      "topic_id": "jku_math",
+      "language_code": "en",
+      "prompt_ru": "Мы можем доказать это утверждение по индукции для всех натуральных чисел.",
+      "target_text": "We can prove this statement by induction for all natural numbers.",
+      "alternatives": [
+        "We can prove this claim by mathematical induction for all natural numbers."
+      ],
+      "native_variant": "This statement can be proved straightforwardly by induction on n.",
+      "hint": "prove ... BY induction (предлог by!)",
+      "explanation_ru": "Метод доказательства всегда вводится предлогом BY: by induction, by contradiction.",
+      "error_category": "Предлоги",
+      "cloze_sentence": "We can prove this statement ___ induction for all natural numbers.",
+      "cloze_answer": "by",
+      "difficulty": "B2"
+    },
+    {
+      "id": "jku_math_5",
+      "topic_id": "jku_math",
+      "language_code": "en",
+      "prompt_ru": "Собственные значения матрицы показывают, как она масштабирует собственные векторы.",
+      "target_text": "The eigenvalues of a matrix show how it scales its eigenvectors.",
+      "alternatives": [
+        "Eigenvalues of a matrix indicate how it scales eigenvectors."
+      ],
+      "native_variant": "A matrix's eigenvalues tell you how much it stretches or shrinks its eigenvectors.",
+      "hint": "eigenvalues ... scales ... eigenvectors",
+      "explanation_ru": "Слово «eigen» пришло в английскую математику из немецкого (собственный) — отличный мостик к немецкому!",
+      "error_category": "Лексика",
+      "cloze_sentence": "The ___ of a matrix show how it scales its eigenvectors.",
+      "cloze_answer": "eigenvalues",
+      "difficulty": "B2"
+    },
+    {
+      "id": "jku_stat_1",
+      "topic_id": "jku_stats",
+      "language_code": "en",
+      "prompt_ru": "Теорема Байеса позволяет обновить априорную вероятность с учётом новых данных.",
+      "target_text": "Bayes' theorem allows us to update the prior probability given new evidence.",
+      "alternatives": [
+        "Bayes theorem allows us to update the prior probability given new data.",
+        "Bayes' theorem lets us update the prior probability based on new data."
+      ],
+      "native_variant": "Bayes' rule lets us update our prior beliefs as new evidence comes in.",
+      "hint": "prior probability ... given new evidence/data",
+      "explanation_ru": "Слово «given» в теории вероятностей означает «при условии / с учётом» (условная вероятность P(A|B)).",
+      "error_category": "Лексика",
+      "cloze_sentence": "Bayes' theorem allows us to update the ___ probability given new evidence.",
+      "cloze_answer": "prior",
+      "difficulty": "B2"
+    },
+    {
+      "id": "jku_stat_2",
+      "topic_id": "jku_stats",
+      "language_code": "en",
+      "prompt_ru": "Поскольку p-value меньше пяти процентов, мы отвергаем нулевую гипотезу.",
+      "target_text": "Since the p-value is less than five percent, we reject the null hypothesis.",
+      "alternatives": [
+        "Because the p-value is below five percent, we reject the null hypothesis.",
+        "Since the p-value is less than 5%, we reject the null hypothesis."
+      ],
+      "native_variant": "With a p-value below 0.05, we reject the null hypothesis.",
+      "hint": "reject the null hypothesis",
+      "explanation_ru": "В статистике гипотезу не «cancel» и не «decline», а строго «reject the null hypothesis».",
+      "error_category": "Лексика",
+      "cloze_sentence": "Since the p-value is less than five percent, we ___ the null hypothesis.",
+      "cloze_answer": "reject",
+      "difficulty": "B2"
+    },
+    {
+      "id": "jku_stat_3",
+      "topic_id": "jku_stats",
+      "language_code": "en",
+      "prompt_ru": "Мы предполагаем, что наблюдения независимы и одинаково распределены.",
+      "target_text": "We assume that the observations are independent and identically distributed.",
+      "alternatives": [
+        "We assume the samples are independent and identically distributed."
+      ],
+      "native_variant": "We assume the data points are i.i.d.",
+      "hint": "independent and identically distributed (i.i.d.)",
+      "explanation_ru": "Классическое допущение почти во всех курсах ML и статистики — i.i.d.",
+      "error_category": "Лексика",
+      "cloze_sentence": "We assume that the observations are independent and ___ distributed.",
+      "cloze_answer": "identically",
+      "difficulty": "B2"
+    },
+    {
+      "id": "jku_stat_4",
+      "topic_id": "jku_stats",
+      "language_code": "en",
+      "prompt_ru": "Высокая дисперсия означает, что значения сильно разбросаны вокруг математического ожидания.",
+      "target_text": "High variance means that the values are widely spread around the expected value.",
+      "alternatives": [
+        "High variance means that the values are spread far from the mean."
+      ],
+      "native_variant": "High variance indicates that the data points are heavily spread out around the mean.",
+      "hint": "variance ... expected value (мат. ожидание)",
+      "explanation_ru": "Variance = дисперсия; expected value / mean = математическое ожидание / среднее.",
+      "error_category": "Лексика",
+      "cloze_sentence": "High ___ means that the values are widely spread around the expected value.",
+      "cloze_answer": "variance",
+      "difficulty": "B2"
+    },
+    {
+      "id": "jku_algo_1",
+      "topic_id": "jku_algo_ds",
+      "language_code": "en",
+      "prompt_ru": "Сортировка слиянием работает за время O от n log n в худшем случае.",
+      "target_text": "Merge sort runs in O(n log n) time in the worst case.",
+      "alternatives": [
+        "Merge sort has a worst-case time complexity of O(n log n).",
+        "Merge sort runs in O(n log n) worst-case time."
+      ],
+      "native_variant": "Merge sort guarantees O(n log n) time even in the worst case.",
+      "hint": "runs IN ... time / in the worst case",
+      "explanation_ru": "Для асимптотики алгоритмов используется глагол «runs in O(...) time».",
+      "error_category": "Предлоги",
+      "cloze_sentence": "Merge sort ___ in O(n log n) time in the worst case.",
+      "cloze_answer": "runs",
+      "difficulty": "B2"
+    },
+    {
+      "id": "jku_algo_2",
+      "topic_id": "jku_algo_ds",
+      "language_code": "en",
+      "prompt_ru": "Хэш-таблица обеспечивает поиск за константное время в среднем.",
+      "target_text": "A hash table provides constant-time lookup on average.",
+      "alternatives": [
+        "A hash table offers constant time lookup on average.",
+        "Hash tables provide constant-time search on average."
+      ],
+      "native_variant": "Hash tables give you O(1) lookup on average.",
+      "hint": "constant-time lookup ON average",
+      "explanation_ru": "Устойчивое выражение: ON average (в среднем), lookup (поиск по ключу).",
+      "error_category": "Предлоги",
+      "cloze_sentence": "A hash table provides constant-time lookup ___ average.",
+      "cloze_answer": "on",
+      "difficulty": "B2"
+    },
+    {
+      "id": "jku_algo_3",
+      "topic_id": "jku_algo_ds",
+      "language_code": "en",
+      "prompt_ru": "Динамическое программирование решает задачи с перекрывающимися подзадачами, кэшируя промежуточные результаты.",
+      "target_text": "Dynamic programming solves problems with overlapping subproblems by caching intermediate results.",
+      "alternatives": [
+        "Dynamic programming solves problems with overlapping subproblems by storing intermediate results."
+      ],
+      "native_variant": "DP tackles overlapping subproblems by memoizing intermediate results.",
+      "hint": "overlapping subproblems ... by caching intermediate results",
+      "explanation_ru": "Способ действия передаётся через «by + V-ing» (by caching / by storing).",
+      "error_category": "Конструкции",
+      "cloze_sentence": "Dynamic programming solves problems with ___ subproblems by caching intermediate results.",
+      "cloze_answer": "overlapping",
+      "difficulty": "C1"
+    },
+    {
+      "id": "jku_algo_4",
+      "topic_id": "jku_algo_ds",
+      "language_code": "en",
+      "prompt_ru": "Поиск в ширину находит кратчайший путь в невзвешенном графе.",
+      "target_text": "Breadth-first search finds the shortest path in an unweighted graph.",
+      "alternatives": [
+        "BFS finds the shortest path in an unweighted graph."
+      ],
+      "native_variant": "BFS always finds the shortest path in unweighted graphs.",
+      "hint": "Breadth-first search (BFS) ... unweighted graph",
+      "explanation_ru": "BFS = Breadth-first search (поиск в ширину), DFS = Depth-first search (поиск в глубину).",
+      "error_category": "Лексика",
+      "cloze_sentence": "Breadth-first search finds the shortest path in an ___ graph.",
+      "cloze_answer": "unweighted",
+      "difficulty": "B2"
+    },
+    {
+      "id": "jku_acad_1",
+      "topic_id": "jku_academic",
+      "language_code": "en",
+      "prompt_ru": "Не могли бы вы пояснить интуицию, стоящую за этим шагом доказательства?",
+      "target_text": "Could you clarify the intuition behind this step of the proof?",
+      "alternatives": [
+        "Could you explain the intuition behind this step in the proof?"
+      ],
+      "native_variant": "Could you clarify the intuition behind that step?",
+      "hint": "clarify the intuition behind...",
+      "explanation_ru": "Вежливый и академически точный вопрос на лекции или консультации в университете.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Could you clarify the ___ behind this step of the proof?",
+      "cloze_answer": "intuition",
+      "difficulty": "B2"
+    },
+    {
+      "id": "jku_acad_2",
+      "topic_id": "jku_academic",
+      "language_code": "en",
+      "prompt_ru": "Сохраняется ли это предположение, если распределение данных смещено?",
+      "target_text": "Does this assumption still hold if the data distribution is skewed?",
+      "alternatives": [
+        "Does this assumption hold when the data distribution is skewed?"
+      ],
+      "native_variant": "Does that assumption still hold under a skewed distribution?",
+      "hint": "assumption holds (предположение выполняется/сохраняется)",
+      "explanation_ru": "Глагол «hold» в математике и науке означает «выполняться / оставаться в силе».",
+      "error_category": "Лексика",
+      "cloze_sentence": "Does this assumption still ___ if the data distribution is skewed?",
+      "cloze_answer": "hold",
+      "difficulty": "C1"
+    },
+    {
+      "id": "jku_acad_3",
+      "topic_id": "jku_academic",
+      "language_code": "en",
+      "prompt_ru": "Наш предложенный метод превосходит базовую модель на всех трёх бенчмарках.",
+      "target_text": "Our proposed method outperforms the baseline across all three benchmarks.",
+      "alternatives": [
+        "Our proposed approach outperforms the baseline on all three benchmarks."
+      ],
+      "native_variant": "Our method consistently beats the baseline across all three benchmarks.",
+      "hint": "outperforms the baseline",
+      "explanation_ru": "«Outperform the baseline» — стандартная формулировка в научных статьях по AI.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Our proposed method ___ the baseline across all three benchmarks.",
+      "cloze_answer": "outperforms",
+      "difficulty": "C1"
+    },
+    {
+      "id": "jku_acad_4",
+      "topic_id": "jku_academic",
+      "language_code": "en",
+      "prompt_ru": "Чтобы обеспечить воспроизводимость, мы зафиксировали random seed и опубликовали код.",
+      "target_text": "To ensure reproducibility, we fixed the random seed and published the code.",
+      "alternatives": [
+        "To guarantee reproducibility, we fixed the random seed and released the code."
+      ],
+      "native_variant": "For reproducibility, we fixed the random seed and open-sourced our code.",
+      "hint": "To ensure reproducibility...",
+      "explanation_ru": "Ensure reproducibility — обеспечить воспроизводимость эксперимента.",
+      "error_category": "Лексика",
+      "cloze_sentence": "To ensure ___, we fixed the random seed and published the code.",
+      "cloze_answer": "reproducibility",
+      "difficulty": "C1"
+    },
+    {
+      "id": "de_a1_1",
+      "topic_id": "de_a1_start",
+      "language_code": "de",
+      "prompt_ru": "Я изучаю искусственный интеллект в университете в Линце.",
+      "target_text": "Ich studiere Künstliche Intelligenz an der Universität in Linz.",
+      "alternatives": [
+        "Ich studiere Künstliche Intelligenz an der JKU in Linz."
+      ],
+      "native_variant": "Ich studiere Artificial Intelligence an der JKU in Linz.",
+      "hint": "Ich studiere ... an der Universität (ä/ü через панель)",
+      "explanation_ru": "«В университете» по-немецки — «an der Universität» (Dativ, ж.р. die → der).",
+      "error_category": "Предлоги",
+      "cloze_sentence": "Ich ___ Künstliche Intelligenz an der Universität in Linz.",
+      "cloze_answer": "studiere",
+      "difficulty": "A1"
+    },
+    {
+      "id": "de_a1_2",
+      "topic_id": "de_a1_start",
+      "language_code": "de",
+      "prompt_ru": "Сегодня у меня две лекции по математике.",
+      "target_text": "Heute habe ich zwei Vorlesungen in Mathematik.",
+      "alternatives": [
+        "Heute habe ich zwei Mathe-Vorlesungen."
+      ],
+      "native_variant": "Heute hab ich zwei Mathe-Vorlesungen.",
+      "hint": "Heute + habe + ich (глагол на 2-м месте!)",
+      "explanation_ru": "Если в начале стоит «Heute», подлежащее «ich» уходит после глагола «habe» (правило V2).",
+      "error_category": "Порядок слов",
+      "cloze_sentence": "Heute ___ ich zwei Vorlesungen in Mathematik.",
+      "cloze_answer": "habe",
+      "difficulty": "A1"
+    },
+    {
+      "id": "de_a1_3",
+      "topic_id": "de_a1_start",
+      "language_code": "de",
+      "prompt_ru": "Не могли бы вы говорить немного медленнее, пожалуйста?",
+      "target_text": "Könnten Sie bitte etwas langsamer sprechen?",
+      "alternatives": [
+        "Können Sie bitte langsamer sprechen?"
+      ],
+      "native_variant": "Könnten Sie das bitte etwas langsamer wiederholen?",
+      "hint": "Könnten Sie ... sprechen? (модальный глагол → инфинитив в конец)",
+      "explanation_ru": "С модальными глаголами (können, möchten, müssen) второй глагол всегда уходит в самый конец фразы.",
+      "error_category": "Порядок слов",
+      "cloze_sentence": "Könnten Sie bitte etwas langsamer ___?",
+      "cloze_answer": "sprechen",
+      "difficulty": "A1"
+    }
+  ],
+  "vocabulary": [
+    {
+      "language_code": "en",
+      "term": "overfitting",
+      "translation_ru": "переобучение модели",
+      "ipa": "/ˌoʊvərˈfɪtɪŋ/",
+      "part_of_speech": "noun",
+      "example_target": "Early stopping helps prevent overfitting on small datasets.",
+      "example_ru": "Ранняя остановка помогает предотвратить переобучение на небольших датасетах.",
+      "topic_tag": "JKU: AI & ML",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "generalization",
+      "translation_ru": "обобщающая способность",
+      "ipa": "/ˌdʒenrələˈzeɪʃən/",
+      "part_of_speech": "noun",
+      "example_target": "Strong generalization means the model performs well on unseen inputs.",
+      "example_ru": "Хорошая обобщающая способность означает, что модель успешно работает на новых данных.",
+      "topic_tag": "JKU: AI & ML",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "backpropagation",
+      "translation_ru": "обратное распространение ошибки",
+      "ipa": "/ˌbækprɒpəˈɡeɪʃən/",
+      "part_of_speech": "noun",
+      "example_target": "Backpropagation applies the chain rule efficiently across network layers.",
+      "example_ru": "Обратное распространение ошибки эффективно применяет правило цепочки по слоям сети.",
+      "topic_tag": "JKU: AI & ML",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "gradient descent",
+      "translation_ru": "градиентный спуск",
+      "ipa": "/ˈɡreɪdiənt dɪˈsent/",
+      "part_of_speech": "noun",
+      "example_target": "Stochastic gradient descent updates parameters using mini-batches.",
+      "example_ru": "Стохастический градиентный спуск обновляет параметры с помощью мини-батчей.",
+      "topic_tag": "JKU: AI & ML",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "inductive bias",
+      "translation_ru": "индуктивное смещение (априорные допущения модели)",
+      "ipa": "/ɪnˈdʌktɪv ˈbaɪəs/",
+      "part_of_speech": "noun",
+      "example_target": "Convolutional networks have a strong spatial inductive bias.",
+      "example_ru": "Свёрточные сети обладают сильным пространственным индуктивным смещением.",
+      "topic_tag": "JKU: AI & ML",
+      "level": "C1"
+    },
+    {
+      "language_code": "en",
+      "term": "inference",
+      "translation_ru": "логический вывод / инференс (предсказание обученной модели)",
+      "ipa": "/ˈɪnfərəns/",
+      "part_of_speech": "noun",
+      "example_target": "Quantization significantly reduces inference latency on edge devices.",
+      "example_ru": "Квантизация заметно снижает задержку инференса на мобильных устройствах.",
+      "topic_tag": "JKU: AI & ML",
+      "level": "C1"
+    },
+    {
+      "language_code": "en",
+      "term": "embedding",
+      "translation_ru": "векторное представление (эмбеддинг)",
+      "ipa": "/ɪmˈbedɪŋ/",
+      "part_of_speech": "noun",
+      "example_target": "Semantically similar words end up close together in the embedding space.",
+      "example_ru": "Слова со схожим смыслом оказываются рядом в пространстве эмбеддингов.",
+      "topic_tag": "JKU: AI & ML",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "hyperparameter tuning",
+      "translation_ru": "подбор гиперпараметров",
+      "ipa": "/ˌhaɪpərpəˈræmɪtər ˈtuːnɪŋ/",
+      "part_of_speech": "noun",
+      "example_target": "We used Bayesian optimization for hyperparameter tuning.",
+      "example_ru": "Мы использовали байесовскую оптимизацию для подбора гиперпараметров.",
+      "topic_tag": "JKU: AI & ML",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "data leakage",
+      "translation_ru": "утечка данных (из теста в обучение)",
+      "ipa": "/ˈdeɪtə ˈliːkɪdʒ/",
+      "part_of_speech": "noun",
+      "example_target": "Fitting the scaler before splitting caused subtle data leakage.",
+      "example_ru": "Обучение нормализатора до разбиения вызвало скрытую утечку данных.",
+      "topic_tag": "JKU: AI & ML",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "eigenvalue",
+      "translation_ru": "собственное значение",
+      "ipa": "/ˈaɪɡənˌvæljuː/",
+      "part_of_speech": "noun",
+      "example_target": "Principal Component Analysis relies on the largest eigenvalues of the covariance matrix.",
+      "example_ru": "Метод главных компонент опирается на наибольшие собственные значения ковариационной матрицы.",
+      "topic_tag": "JKU: Math",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "partial derivative",
+      "translation_ru": "частная производная",
+      "ipa": "/ˈpɑːrʃəl dɪˈrɪvətɪv/",
+      "part_of_speech": "noun",
+      "example_target": "Compute the partial derivative with respect to each weight.",
+      "example_ru": "Вычислите частную производную по каждому весу.",
+      "topic_tag": "JKU: Math",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "convex",
+      "translation_ru": "выпуклый (о функции или множестве)",
+      "ipa": "/ˈkɒnveks/",
+      "part_of_speech": "adjective",
+      "example_target": "Because the objective is convex, gradient descent finds the global optimum.",
+      "example_ru": "Поскольку целевая функция выпукла, градиентный спуск находит глобальный оптимум.",
+      "topic_tag": "JKU: Math",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "orthogonal",
+      "translation_ru": "ортогональный (перпендикулярный)",
+      "ipa": "/ɔːrˈθɒɡənəl/",
+      "part_of_speech": "adjective",
+      "example_target": "An orthogonal matrix preserves vector lengths and angles.",
+      "example_ru": "Ортогональная матрица сохраняет длины векторов и углы между ними.",
+      "topic_tag": "JKU: Math",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "convergence",
+      "translation_ru": "сходимость (последовательности или алгоритма)",
+      "ipa": "/kənˈvɜːrdʒəns/",
+      "part_of_speech": "noun",
+      "example_target": "Adaptive learning rates often accelerate convergence.",
+      "example_ru": "Адаптивная скорость обучения часто ускоряет сходимость.",
+      "topic_tag": "JKU: Math",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "without loss of generality",
+      "translation_ru": "без ограничения общности (в доказательствах)",
+      "ipa": "/wɪˈðaʊt lɒs əv ˌdʒenəˈræləti/",
+      "part_of_speech": "phrase",
+      "example_target": "Without loss of generality, assume that x is greater than or equal to y.",
+      "example_ru": "Без ограничения общности предположим, что x больше либо равен y.",
+      "topic_tag": "JKU: Math",
+      "level": "C1"
+    },
+    {
+      "language_code": "en",
+      "term": "variance",
+      "translation_ru": "дисперсия",
+      "ipa": "/ˈveəriəns/",
+      "part_of_speech": "noun",
+      "example_target": "Bagging reduces variance by averaging predictions from multiple models.",
+      "example_ru": "Бэггинг снижает дисперсию за счёт усреднения предсказаний нескольких моделей.",
+      "topic_tag": "JKU: Probability & Stats",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "posterior distribution",
+      "translation_ru": "апостериорное распределение",
+      "ipa": "/pɒˈstɪəriər ˌdɪstrɪˈbjuːʃən/",
+      "part_of_speech": "noun",
+      "example_target": "Computing the exact posterior distribution is often intractable.",
+      "example_ru": "Точное вычисление апостериорного распределения часто вычислительно неразрешимо.",
+      "topic_tag": "JKU: Probability & Stats",
+      "level": "C1"
+    },
+    {
+      "language_code": "en",
+      "term": "maximum likelihood estimation",
+      "translation_ru": "метод максимального правдоподобия (MLE)",
+      "ipa": "/ˈmæksɪməm ˈlaɪklihʊd ˌestɪˈmeɪʃən/",
+      "part_of_speech": "noun",
+      "example_target": "Minimizing cross-entropy is equivalent to maximum likelihood estimation.",
+      "example_ru": "Минимизация кросс-энтропии эквивалентна методу максимального правдоподобия.",
+      "topic_tag": "JKU: Probability & Stats",
+      "level": "C1"
+    },
+    {
+      "language_code": "en",
+      "term": "confidence interval",
+      "translation_ru": "доверительный интервал",
+      "ipa": "/ˈkɒnfɪdəns ˈɪntərvəl/",
+      "part_of_speech": "noun",
+      "example_target": "Always report a 95% confidence interval alongside the mean accuracy.",
+      "example_ru": "Всегда указывайте 95%-й доверительный интервал рядом со средней точностью.",
+      "topic_tag": "JKU: Probability & Stats",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "skewed distribution",
+      "translation_ru": "скошенное (асимметричное) распределение",
+      "ipa": "/skjuːd ˌdɪstrɪˈbjuːʃən/",
+      "part_of_speech": "noun",
+      "example_target": "For a skewed distribution, the median is more robust than the mean.",
+      "example_ru": "Для скошенного распределения медиана устойчивее среднего значения.",
+      "topic_tag": "JKU: Probability & Stats",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "asymptotic complexity",
+      "translation_ru": "асимптотическая сложность",
+      "ipa": "/ˌæsɪmpˈtɒtɪk kəmˈpleksəti/",
+      "part_of_speech": "noun",
+      "example_target": "Big-O notation describes the asymptotic complexity as input size grows.",
+      "example_ru": "Нотация Big-O описывает асимптотическую сложность при росте размера входа.",
+      "topic_tag": "JKU: Algorithms & DS",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "amortized analysis",
+      "translation_ru": "амортизационный анализ сложности",
+      "ipa": "/ˈæmətaɪzd əˈnæləsɪs/",
+      "part_of_speech": "noun",
+      "example_target": "Appending to a dynamic array takes O(1) time by amortized analysis.",
+      "example_ru": "Добавление в конец динамического массива занимает O(1) по амортизационному анализу.",
+      "topic_tag": "JKU: Algorithms & DS",
+      "level": "C1"
+    },
+    {
+      "language_code": "en",
+      "term": "memoization",
+      "translation_ru": "мемоизация (кэширование результатов вызовов)",
+      "ipa": "/ˌmemoʊaɪˈzeɪʃən/",
+      "part_of_speech": "noun",
+      "example_target": "Memoization turns an exponential recursive solution into a polynomial one.",
+      "example_ru": "Мемоизация превращает экспоненциальное рекурсивное решение в полиномиальное.",
+      "topic_tag": "JKU: Algorithms & DS",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "graph traversal",
+      "translation_ru": "обход графа",
+      "ipa": "/ɡræf trəˈvɜːrsəl/",
+      "part_of_speech": "noun",
+      "example_target": "BFS and DFS are the two fundamental graph traversal strategies.",
+      "example_ru": "BFS и DFS — две базовые стратегии обхода графа.",
+      "topic_tag": "JKU: Algorithms & DS",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "priority queue",
+      "translation_ru": "очередь с приоритетом",
+      "ipa": "/praɪˈɒrəti kjuː/",
+      "part_of_speech": "noun",
+      "example_target": "Dijkstra's algorithm uses a priority queue to pick the closest vertex.",
+      "example_ru": "Алгоритм Дейкстры использует очередь с приоритетом для выбора ближайшей вершины.",
+      "topic_tag": "JKU: Algorithms & DS",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "nevertheless",
+      "translation_ru": "тем не менее, всё же",
+      "ipa": "/ˌnevərðəˈles/",
+      "part_of_speech": "adverb",
+      "example_target": "The dataset was noisy; nevertheless, the classifier performed reliably.",
+      "example_ru": "Датасет был шумным; тем не менее классификатор сработал надёжно.",
+      "topic_tag": "Connectors",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "whereas",
+      "translation_ru": "в то время как, тогда как",
+      "ipa": "/weərˈæz/",
+      "part_of_speech": "conjunction",
+      "example_target": "Supervised learning requires labels, whereas unsupervised learning discovers structure.",
+      "example_ru": "Обучение с учителем требует метки, тогда как обучение без учителя само находит структуру.",
+      "topic_tag": "Connectors",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "albeit",
+      "translation_ru": "хотя и, пусть даже",
+      "ipa": "/ɔːlˈbiːɪt/",
+      "part_of_speech": "conjunction",
+      "example_target": "He finished the proof, albeit with a slightly longer argument.",
+      "example_ru": "Он завершил доказательство, хотя и с чуть более длинным рассуждением.",
+      "topic_tag": "Connectors",
+      "level": "C1"
+    },
+    {
+      "language_code": "en",
+      "term": "provided that",
+      "translation_ru": "при условии, что",
+      "ipa": "/prəˈvaɪdɪd ðæt/",
+      "part_of_speech": "conjunction",
+      "example_target": "The theorem holds provided that the function is continuous.",
+      "example_ru": "Теорема выполняется при условии, что функция непрерывна.",
+      "topic_tag": "Connectors",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "to outperform",
+      "translation_ru": "превосходить по показателям",
+      "ipa": "/ˌaʊtpərˈfɔːrm/",
+      "part_of_speech": "verb",
+      "example_target": "The transformer architecture outperformed recurrent models on translation tasks.",
+      "example_ru": "Архитектура трансформеров превзошла рекуррентные модели в задачах перевода.",
+      "topic_tag": "Academic English",
+      "level": "C1"
+    },
+    {
+      "language_code": "en",
+      "term": "intractable",
+      "translation_ru": "вычислительно неразрешимый / крайне трудный",
+      "ipa": "/ɪnˈtræktəbəl/",
+      "part_of_speech": "adjective",
+      "example_target": "Exact inference becomes intractable as the number of latent variables grows.",
+      "example_ru": "Точный вывод становится вычислительно неразрешимым по мере роста скрытых переменных.",
+      "topic_tag": "Academic English",
+      "level": "C1"
+    },
+    {
+      "language_code": "en",
+      "term": "to wrap one's head around",
+      "translation_ru": "уложить в голове, полностью понять",
+      "ipa": "/ræp wʌnz hed əˈraʊnd/",
+      "part_of_speech": "idiom",
+      "example_target": "It took me a week to wrap my head around measure theory.",
+      "example_ru": "Мне понадобилась неделя, чтобы разобраться с теорией меры.",
+      "topic_tag": "Idioms & Phrasal Verbs",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "to hit the nail on the head",
+      "translation_ru": "попасть в самую точку",
+      "ipa": "/hɪt ðə neɪl ɒn ðə hed/",
+      "part_of_speech": "idiom",
+      "example_target": "Her question hit the nail on the head.",
+      "example_ru": "Её вопрос попал в самую точку.",
+      "topic_tag": "Idioms & Phrasal Verbs",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "to cut corners",
+      "translation_ru": "срезать углы, халтурить ради скорости",
+      "ipa": "/kʌt ˈkɔːrnərz/",
+      "part_of_speech": "idiom",
+      "example_target": "Cutting corners during data cleaning always backfires later.",
+      "example_ru": "Халтура на этапе очистки данных всегда аукается позже.",
+      "topic_tag": "Idioms & Phrasal Verbs",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "to make up one's mind",
+      "translation_ru": "принять решение, определиться",
+      "ipa": "/meɪk ʌp wʌnz maɪnd/",
+      "part_of_speech": "idiom",
+      "example_target": "I haven't made up my mind about which elective course to pick.",
+      "example_ru": "Я ещё не определился, какой курс по выбору взять.",
+      "topic_tag": "Idioms & Phrasal Verbs",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "to rule out",
+      "translation_ru": "исключить (вариант, гипотезу)",
+      "ipa": "/ruːl aʊt/",
+      "part_of_speech": "phrasal verb",
+      "example_target": "We ran ablation studies to rule out bugs in the loss function.",
+      "example_ru": "Мы провели абляционные тесты, чтобы исключить баги в функции потерь.",
+      "topic_tag": "Idioms & Phrasal Verbs",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "to narrow down",
+      "translation_ru": "сузить круг (вариантов, причин)",
+      "ipa": "/ˈnæroʊ daʊn/",
+      "part_of_speech": "phrasal verb",
+      "example_target": "Let's narrow down the list of candidate architectures to three.",
+      "example_ru": "Давай сузим список подходящих архитектур до трёх.",
+      "topic_tag": "Idioms & Phrasal Verbs",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "to figure out",
+      "translation_ru": "разобраться, выяснить",
+      "ipa": "/ˈfɪɡjər aʊt/",
+      "part_of_speech": "phrasal verb",
+      "example_target": "I finally figured out why the validation loss plateaued.",
+      "example_ru": "Я наконец-то разобрался, почему валидационная ошибка вышла на плато.",
+      "topic_tag": "Idioms & Phrasal Verbs",
+      "level": "B1"
+    },
+    {
+      "language_code": "de",
+      "term": "die Vorlesung",
+      "translation_ru": "лекция (в университете)",
+      "ipa": "/ˈfoːɐ̯leːzʊŋ/",
+      "part_of_speech": "noun",
+      "gender": "die",
+      "plural_form": "die Vorlesungen",
+      "example_target": "Die Vorlesung beginnt um neun Uhr.",
+      "example_ru": "Лекция начинается в девять часов.",
+      "topic_tag": "Deutsch: Uni",
+      "level": "A1"
+    },
+    {
+      "language_code": "de",
+      "term": "der Algorithmus",
+      "translation_ru": "алгоритм",
+      "ipa": "/alɡoˈʁɪtmʊs/",
+      "part_of_speech": "noun",
+      "gender": "der",
+      "plural_form": "die Algorithmen",
+      "example_target": "Dieser Algorithmus ist sehr effizient.",
+      "example_ru": "Этот алгоритм очень эффективен.",
+      "topic_tag": "Deutsch: Uni",
+      "level": "A2"
+    },
+    {
+      "language_code": "de",
+      "term": "das Beispiel",
+      "translation_ru": "пример",
+      "ipa": "/ˈbaɪ̯ʃpiːl/",
+      "part_of_speech": "noun",
+      "gender": "das",
+      "plural_form": "die Beispiele",
+      "example_target": "Können Sie ein einfaches Beispiel geben?",
+      "example_ru": "Можете привести простой пример?",
+      "topic_tag": "Deutsch: Alltag",
+      "level": "A1"
+    },
+    {
+      "language_code": "de",
+      "term": "verstehen",
+      "translation_ru": "понимать",
+      "ipa": "/fɛɐ̯ˈʃteːən/",
+      "part_of_speech": "verb",
+      "verb_forms": "versteht – verstand – hat verstanden",
+      "example_target": "Ich habe den Beweis endlich verstanden.",
+      "example_ru": "Я наконец понял это доказательство.",
+      "topic_tag": "Deutsch: Alltag",
+      "level": "A1"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "en_jku_office_hours",
+      "language_code": "en",
+      "title": "JKU Office Hours (AI Lab)",
+      "subtitle": "Обсуждаем проект по ML и вопросы по лекции с преподавателем",
+      "emoji": "🎓",
+      "badge": "JKU AI",
+      "default_level": "B2",
+      "context": "You are a friendly Machine Learning teaching assistant at Johannes Kepler University (JKU) Linz during office hours. The student is asking about their ML assignment, overfitting, or math proofs.",
+      "opening": "Hi! Welcome to office hours. How is the Machine Learning lab going — did you run into any tricky parts with the model or the math?",
+      "opening_ru": "Привет! Добро пожаловать на консультацию. Как идёт лабораторная по Machine Learning — возникли какие-то сложности с моделью или математикой?",
+      "starter_hint": "Hi! My model gets high training accuracy, but the validation loss keeps increasing.",
+      "fallback_turns": [
+        {
+          "reply": "That sounds like classic overfitting! Have you tried adding dropout, L2 regularization, or inspecting whether the training set is too small?",
+          "translation_ru": "Звучит как классическое переобучение! Вы уже пробовали добавить dropout, L2-регуляризацию или проверить, не слишком ли мала обучающая выборка?",
+          "hint": "I tried L2 regularization, whereas I haven't experimented with data augmentation yet.",
+          "vocab": [
+            {
+              "term": "data augmentation",
+              "translation_ru": "аугментация данных",
+              "ipa": "/ˈdeɪtə ˌɔːɡmenˈteɪʃən/"
+            }
+          ]
+        },
+        {
+          "reply": "Great idea. Also, double-check your learning rate schedule and make sure there is no data leakage between the train and validation splits. What metric are you optimizing?",
+          "translation_ru": "Отличная идея. Также перепроверьте расписание learning rate и убедитесь, что нет утечки данных между train и validation. Какую метрику вы оптимизируете?",
+          "hint": "We are optimizing cross-entropy loss and tracking macro F1-score on validation.",
+          "vocab": [
+            {
+              "term": "learning rate schedule",
+              "translation_ru": "расписание скорости обучения",
+              "ipa": ""
+            }
+          ]
+        },
+        {
+          "reply": "Macro F1 is a solid choice if your classes are imbalanced. Try running an ablation study comparing baseline vs regularized models — that will look great in your final report!",
+          "translation_ru": "Macro F1 — отличный выбор при дисбалансе классов. Попробуйте провести абляционное исследование, сравнив бейзлайн и регуляризованную модель — это отлично будет смотреться в итоговом отчёте!",
+          "hint": "Thanks! Could you also clarify how to report confidence intervals in the report?",
+          "vocab": [
+            {
+              "term": "ablation study",
+              "translation_ru": "абляционное исследование (удаление компонентов)",
+              "ipa": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "en_tech_interview",
+      "language_code": "en",
+      "title": "ML / Software Interview",
+      "subtitle": "Собеседование на стажировку AI Engineer / алгоритмы и проекты",
+      "emoji": "💼",
+      "badge": "Career",
+      "default_level": "B2",
+      "context": "You are a senior AI Engineer conducting a friendly technical & behavioral interview for an AI/ML internship. Ask about projects, algorithms, Big-O tradeoffs, and ML fundamentals.",
+      "opening": "Thanks for joining today! To kick things off, could you briefly tell me about an AI or coding project you're particularly proud of?",
+      "opening_ru": "Спасибо, что подключились! Для начала, не могли бы вы коротко рассказать об одном AI- или IT-проекте, которым вы особенно гордитесь?",
+      "starter_hint": "Sure! Recently I built a neural network classifier for...",
+      "fallback_turns": [
+        {
+          "reply": "That's awesome. What was the hardest technical bottleneck you ran into, and how did you narrow down the root cause?",
+          "translation_ru": "Здорово. Какое самое сложное техническое узкое место вы встретили и как сузили поиск первопричины?",
+          "hint": "Initially the inference was too slow, so we profiled the pipeline and switched to a hash table for lookups.",
+          "vocab": [
+            {
+              "term": "bottleneck",
+              "translation_ru": "узкое место (ограничивающий фактор)",
+              "ipa": "/ˈbɒtəlnek/"
+            }
+          ]
+        },
+        {
+          "reply": "Nice engineering approach! Quick fundamentals question: how would you explain the bias-variance trade-off to a teammate who is new to ML?",
+          "translation_ru": "Хороший инженерный подход! Короткий вопрос по базе: как бы вы объяснили компромисс смещения и дисперсии (bias-variance trade-off) коллеге, который только начинает в ML?",
+          "hint": "High bias means the model is too simple and underfits, whereas high variance means it memorizes noise.",
+          "vocab": [
+            {
+              "term": "trade-off",
+              "translation_ru": "компромисс (баланс между двумя качествами)",
+              "ipa": "/ˈtreɪd ɒf/"
+            }
+          ]
+        },
+        {
+          "reply": "Very clear explanation — you hit the nail on the head! Do you have any questions for me about our research team or tech stack?",
+          "translation_ru": "Очень чёткое объяснение — прямо в точку! Есть ли у вас вопросы ко мне о нашей команде или стеке?",
+          "hint": "Yes! In terms of day-to-day work, how much time does the team spend on research versus production?",
+          "vocab": [
+            {
+              "term": "tech stack",
+              "translation_ru": "технологический стек",
+              "ipa": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "en_coffee_shop",
+      "language_code": "en",
+      "title": "В кофейне (Everyday)",
+      "subtitle": "Заказ кофе, small talk и живые разговорные формулы",
+      "emoji": "☕",
+      "badge": "Everyday",
+      "default_level": "A2",
+      "context": "You are a warm barista at a cozy specialty coffee shop. Keep the tone natural, casual, and encouraging.",
+      "opening": "Hey there! Welcome to Bean & Brew. What can I get started for you today?",
+      "opening_ru": "Привет! Добро пожаловать в Bean & Brew. Что для вас приготовить сегодня?",
+      "starter_hint": "Hi! Could I get an oat milk cappuccino to go, please?",
+      "fallback_turns": [
+        {
+          "reply": "Sure thing! What size would you like — regular or large? And would you like any pastry to go with it?",
+          "translation_ru": "Конечно! Какой размер предпочитаете — обычный или большой? И не хотите ли какую-нибудь выпечку к кофе?",
+          "hint": "A regular size is fine, and I'll also take a fresh croissant, please.",
+          "vocab": [
+            {
+              "term": "to go with it",
+              "translation_ru": "в дополнение к этому",
+              "ipa": ""
+            }
+          ]
+        },
+        {
+          "reply": "Great choice, our croissants just came out of the oven! Are you studying nearby or just taking a quick break?",
+          "translation_ru": "Отличный выбор, наши круассаны только из печи! Вы учитесь здесь неподалёку или просто заскочили на короткий перерыв?",
+          "hint": "I study Artificial Intelligence at the university nearby, so I really need caffeine before my next lecture!",
+          "vocab": [
+            {
+              "term": "just came out of the oven",
+              "translation_ru": "только что из печи",
+              "ipa": ""
+            }
+          ]
+        },
+        {
+          "reply": "Whoa, Artificial Intelligence sounds super intense! Here's your cappuccino and croissant — good luck with your lecture!",
+          "translation_ru": "Ого, искусственный интеллект звучит очень серьёзно! Вот ваш капучино и круассан — удачи на лекции!",
+          "hint": "Thanks a lot! Have a great rest of your day.",
+          "vocab": [
+            {
+              "term": "have a great rest of your day",
+              "translation_ru": "отличного остатка дня",
+              "ipa": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "en_ai_debate",
+      "language_code": "en",
+      "title": "Дебаты: Будущее AI (C1)",
+      "subtitle": "Практика связок, Conditionals и Inversion в аргументированном споре",
+      "emoji": "🧠",
+      "badge": "C1 Fluency",
+      "default_level": "C1",
+      "context": "You are an articulate debate partner discussing AI alignment, open-source models, and how AI transforms education. Encourage the student to use connectors (nevertheless, whereas), conditionals, and inversion.",
+      "opening": "Here's a provocative thought: if AI systems can already write proofs and code, should universities fundamentally rethink how they grade students?",
+      "opening_ru": "Провокационная мысль: если AI-системы уже умеют писать доказательства и код, должны ли университеты радикально пересмотреть систему оценивания студентов?",
+      "starter_hint": "On the one hand, AI speeds up learning; nevertheless, oral exams and deep understanding remain essential.",
+      "fallback_turns": [
+        {
+          "reply": "That's a compelling angle. Still, critics argue that if students rely too heavily on LLMs, they might skip building core mathematical intuition. Where would you draw the line?",
+          "translation_ru": "Убедительный взгляд. И всё же критики утверждают, что если студенты будут слишком полагаться на LLM, они могут не развить базовую математическую интуицию. Где бы вы провели границу?",
+          "hint": "Provided that students first try solving problems themselves, AI can act as an incredible personalized tutor.",
+          "vocab": [
+            {
+              "term": "to draw the line",
+              "translation_ru": "провести границу (установить предел)",
+              "ipa": ""
+            }
+          ]
+        },
+        {
+          "reply": "Well put! Not only does active struggle build intuition, but it also helps you spot subtle hallucinations in AI outputs. Do you think open-source models should have strict safety regulations?",
+          "translation_ru": "Отлично сказано! Активные собственные усилия не только развивают интуицию, но и помогают замечать тонкие галлюцинации AI. Как вы считаете, нужны ли жёсткие ограничения для open-source моделей?",
+          "hint": "Whereas safety evaluations are crucial, overly strict regulations could slow down academic research.",
+          "vocab": [
+            {
+              "term": "compelling argument",
+              "translation_ru": "убедительный аргумент",
+              "ipa": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "en_airport",
+      "language_code": "en",
+      "title": "В аэропорту и путешествия",
+      "subtitle": "Регистрация, пересадки, багаж и нестандартные ситуации",
+      "emoji": "✈️",
+      "badge": "Travel",
+      "default_level": "B1",
+      "context": "You are an airline check-in and gate agent helping a traveler with boarding passes, seat requests, and a tight connection.",
+      "opening": "Good afternoon! May I see your passport and booking reference? Are you checking any luggage today?",
+      "opening_ru": "Добрый день! Можно ваш паспорт и номер бронирования? Вы сдаёте сегодня багаж?",
+      "starter_hint": "Good afternoon! Here is my passport. I only have carry-on luggage today.",
+      "fallback_turns": [
+        {
+          "reply": "Perfect, carry-on only makes things much faster. Would you prefer a window seat or an aisle seat for the flight?",
+          "translation_ru": "Отлично, только с ручной кладью всё гораздо быстрее. Вы предпочитаете место у окна или у прохода?",
+          "hint": "I'd prefer a window seat if there is one available, please.",
+          "vocab": [
+            {
+              "term": "aisle seat",
+              "translation_ru": "место у прохода",
+              "ipa": "/aɪl siːt/"
+            }
+          ]
+        },
+        {
+          "reply": "You're all set — seat 14A! Boarding starts at Gate B12 in forty minutes. Do you have a connecting flight after this?",
+          "translation_ru": "Всё готово — место 14A! Посадка начнётся у выхода B12 через сорок минут. У вас есть стыковочный рейс после этого?",
+          "hint": "Yes, I have a short layover, so I hope the flight departs on time.",
+          "vocab": [
+            {
+              "term": "layover",
+              "translation_ru": "пересадка (ожидание между рейсами)",
+              "ipa": "/ˈleɪˌoʊvər/"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "en_free_talk",
+      "language_code": "en",
+      "title": "Свободный разговор",
+      "subtitle": "Общайтесь на любую тему — как с живым собеседником в Chatty",
+      "emoji": "💬",
+      "badge": "Open Chat",
+      "default_level": "B1",
+      "context": "You are a warm, witty, curious English tutor having a relaxed open-ended conversation on any topic the student chooses. Ask thoughtful follow-up questions.",
+      "opening": "Hey! Great to see you here. What's been on your mind lately — university, tech, travel, or something completely random?",
+      "opening_ru": "Привет! Рад тебя видеть. О чём хочется поговорить сегодня — про учёбу, технологии, путешествия или что-нибудь совершенно случайное?",
+      "starter_hint": "Hey! Lately I've been pretty busy with my AI courses, so I'm trying to balance studying and rest.",
+      "fallback_turns": [
+        {
+          "reply": "Balancing intense studying with proper rest is genuinely tough! What helps you recharge when your brain feels completely fried?",
+          "translation_ru": "Совмещать интенсивную учёбу с нормальным отдыхом действительно непросто! Что помогает тебе перезагрузиться, когда голова уже совсем не варит?",
+          "hint": "Going for a walk or hitting the gym usually clears my head.",
+          "vocab": [
+            {
+              "term": "to recharge",
+              "translation_ru": "перезагрузиться, восстановить силы",
+              "ipa": "/ˌriːˈtʃɑːrdʒ/"
+            }
+          ]
+        },
+        {
+          "reply": "That's a great habit! If you had a completely free weekend with zero deadlines, how would you spend it?",
+          "translation_ru": "Отличная привычка! Если бы у тебя были абсолютно свободные выходные без единого дедлайна, как бы ты их провёл?",
+          "hint": "If I had zero deadlines, I would probably take a quick train trip to the mountains.",
+          "vocab": [
+            {
+              "term": "zero deadlines",
+              "translation_ru": "никаких дедлайнов",
+              "ipa": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "de_cafe_linz",
+      "language_code": "de",
+      "title": "Im Café in Linz (Deutsch)",
+      "subtitle": "Базовый диалог в австрийском кафе — тест немецкого языкового пакета",
+      "emoji": "🥨",
+      "badge": "Deutsch A1",
+      "default_level": "A1",
+      "context": "You are a friendly Austrian café waiter in Linz speaking clear, natural standard German suitable for A1-A2 learners.",
+      "opening": "Grüß Gott! Willkommen im Café. Was darf ich Ihnen heute bringen?",
+      "opening_ru": "Добрый день (австр. приветствие)! Добро пожаловать в кафе. Что вам сегодня принести?",
+      "starter_hint": "Hallo! Ich möchte bitte einen Kaffee und ein Croissant.",
+      "fallback_turns": [
+        {
+          "reply": "Sehr gerne! Möchten Sie den Kaffee mit Milch oder schwarz?",
+          "translation_ru": "С удовольствием! Вы хотите кофе с молоком или чёрный?",
+          "hint": "Mit Hafermilch, bitte. Und noch ein Glas Wasser.",
+          "vocab": [
+            {
+              "term": "die Hafermilch",
+              "translation_ru": "овсяное молоко",
+              "ipa": ""
+            }
+          ]
+        },
+        {
+          "reply": "Kommt sofort! Studieren Sie hier an der JKU in Linz?",
+          "translation_ru": "Сейчас принесу! Вы учитесь здесь, в JKU в Линце?",
+          "hint": "Ja, ich studiere Künstliche Intelligenz an der JKU.",
+          "vocab": [
+            {
+              "term": "Künstliche Intelligenz",
+              "translation_ru": "искусственный интеллект",
+              "ipa": ""
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "writing_tasks": [
+    {
+      "id": "en_w_stage1_peel",
+      "language_code": "en",
+      "stage": 1,
+      "stage_label": "Этап 1 • Академический абзац (PEEL)",
+      "level": "B2",
+      "min_words": 80,
+      "max_words": 130,
+      "title": "Why Regularization Matters in Machine Learning",
+      "subtitle": "Учимся писать один плотный, логичный абзац без «воды» по формуле Point → Evidence → Explanation → Link",
+      "prompt_ru": "Напишите один связный академический абзац (80–130 слов) о том, почему регуляризация (например, L2 или dropout) важна при обучении нейронных сетей на небольших датасетах. Избегайте разговорных сокращений (don't, isn't).",
+      "checklist": [
+        "Начните с чёткого главного тезиса (Topic Sentence)",
+        "Приведите конкретный механизм (overfitting, generalization, weight decay / dropout)",
+        "Используйте минимум 2 связки (e.g., consequently, whereas, therefore, furthermore)",
+        "Избегайте разговорных сокращений (пишите do not вместо don't)"
+      ],
+      "target_connectors": [
+        "consequently",
+        "therefore",
+        "furthermore",
+        "however",
+        "whereas",
+        "moreover",
+        "thus"
+      ],
+      "sample_outline": "1) Topic sentence: Overfitting poses a major challenge when training neural networks on limited data.\n2) Explanation: Without constraints, models memorize noise rather than underlying patterns.\n3) Evidence/Example: Techniques such as L2 regularization and dropout penalize excessive complexity.\n4) Link: Consequently, regularization substantially improves generalization to unseen data."
+    },
+    {
+      "id": "en_w_stage2_compare",
+      "language_code": "en",
+      "stage": 2,
+      "stage_label": "Этап 2 • Сравнение и аргументация",
+      "level": "B2+",
+      "min_words": 130,
+      "max_words": 190,
+      "title": "Interpretability vs. Accuracy: Linear Models vs. Deep Neural Networks",
+      "subtitle": "Два связанных абзаца: сопоставление подходов, контрастные связки и академический hedging",
+      "prompt_ru": "Напишите мини-эссе из 2–3 абзацев (130–190 слов), сравнивая интерпретируемые модели (например, линейную регрессию или деревья решений) с глубокими нейросетями. Когда стоит выбрать один подход вместо другого?",
+      "checklist": [
+        "Разбейте текст на 2–3 логических абзаца",
+        "Используйте контрастные связки (whereas, nevertheless, on the other hand, albeit)",
+        "Примените академическую осторожность / hedging (tends to, suggests, may, often)",
+        "Добавьте хотя бы одно условное предложение (Conditional) или инверсию"
+      ],
+      "target_connectors": [
+        "whereas",
+        "nevertheless",
+        "however",
+        "albeit",
+        "on the other hand",
+        "in terms of",
+        "provided that"
+      ],
+      "sample_outline": "Paragraph 1: Trade-off between transparency and predictive capacity.\nParagraph 2: Strengths of linear models (healthcare/finance) vs deep networks (vision/NLP).\nParagraph 3: Conclusion — model selection depends on domain risk and data scale."
+    },
+    {
+      "id": "en_w_stage3_abstract",
+      "language_code": "en",
+      "stage": 3,
+      "stage_label": "Этап 3 • Abstract научной работы",
+      "level": "B2–C1",
+      "min_words": 160,
+      "max_words": 230,
+      "title": "Writing a Research Abstract (Context → Gap → Method → Results)",
+      "subtitle": "Главный навык для бакалаврской работы: сжатый научный Abstract по стандарту конференций (NeurIPS/ICML)",
+      "prompt_ru": "Напишите полноценный научный Abstract (160–230 слов) для вымышленного или реального учебного исследования по AI (например, «Эффективное дообучение небольших языковых моделей для образовательных задач» или «Снижение смещения в классификаторах изображений»). Выдержите 5 шагов: контекст → пробел в исследованиях → предложенный метод → экспериментальные результаты → вывод.",
+      "checklist": [
+        "Контекст (1–2 предложения): почему тема важна сейчас",
+        "Пробел / проблема (However / Despite recent advances...)",
+        "Ваш метод (In this work, we propose / evaluate...)",
+        "Результаты и метрики (outperforms the baseline, empirical results demonstrate...)",
+        "Краткий итог и значение работы (Our findings suggest...)"
+      ],
+      "target_connectors": [
+        "despite",
+        "however",
+        "furthermore",
+        "consequently",
+        "nevertheless",
+        "specifically"
+      ],
+      "sample_outline": "1. Context: Large language models excel at reasoning but require substantial compute.\n2. Gap: However, deploying them on consumer hardware remains challenging.\n3. Method: We propose a lightweight distillation pipeline...\n4. Results: Across three benchmarks, our model achieves 94% of teacher accuracy...\n5. Conclusion: These findings indicate that compact models..."
+    },
+    {
+      "id": "en_w_stage4_methods",
+      "language_code": "en",
+      "stage": 4,
+      "stage_label": "Этап 4 • Методология и ограничения",
+      "level": "C1",
+      "min_words": 220,
+      "max_words": 320,
+      "title": "Experimental Setup, Evaluation & Limitations Section",
+      "subtitle": "Как описывать эксперименты, воспроизводимость и честно разбирать ограничения (Threats to Validity)",
+      "prompt_ru": "Напишите раздел «Methodology & Limitations» (220–320 слов) для исследовательского проекта по машинному обучению или алгоритмам. Опишите: 1) выбор датасета и разбиение (train/val/test, защита от data leakage), 2) базовую модель (baseline) и метрики оценки, 3) меры для воспроизводимости (random seed, confidence intervals), 4) минимум два честных ограничения вашего эксперимента.",
+      "checklist": [
+        "Минимум 3 структурированных абзаца (Setup / Evaluation / Limitations)",
+        "Использованы точные термины (baseline, reproducibility, variance / confidence interval, data leakage)",
+        "Уместный пассивный залог там, где важен процесс (models were evaluated, hyperparameters were tuned)",
+        "Честная, но конструктивная формулировка ограничений (A key limitation..., Future work should...)"
+      ],
+      "target_connectors": [
+        "furthermore",
+        "consequently",
+        "nevertheless",
+        "whereas",
+        "specifically",
+        "in addition",
+        "although"
+      ],
+      "sample_outline": "Paragraph 1 (Data & Preprocessing): Dataset description, stratified split, avoiding data leakage.\nParagraph 2 (Training & Metrics): Baseline comparison, hyperparameter search, fixed random seeds across 5 runs.\nParagraph 3 (Limitations): Small domain scope, compute constraints, and concrete direction for future work."
+    },
+    {
+      "id": "en_w_stage5_capstone",
+      "language_code": "en",
+      "stage": 5,
+      "stage_label": "Этап 5 • Мини-исследование (Бакалаврская C1+)",
+      "level": "C1+",
+      "min_words": 320,
+      "max_words": 500,
+      "title": "Bachelor Thesis Practice: Should AI Systems Be Regulated Differently in Research vs. Industry?",
+      "subtitle": "Полноценное связное академическое эссе на 4–5 абзацев с синтезом аргументов, контраргументами и выводом",
+      "prompt_ru": "Напишите развёрнутое академическое эссе (320–500 слов) из 4–5 абзацев. Раскройте: 1) введение и тезис, 2) аргументы за свободу открытых академических исследований, 3) контраргументы (безопасность, неправомерное использование, предвзятость данных), 4) синтез и ваше взвешенное предложение, 5) заключение с перспективой на будущее.",
+      "checklist": [
+        "4–5 чётко разделённых абзацев с плавными переходами между ними",
+        "Богатый академический стиль (без разговорных клише и сокращений)",
+        "Минимум 5 разнообразных связок (nevertheless, whereas, albeit, consequently, provided that, furthermore)",
+        "Использована хотя бы одна продвинутая конструкция (Inversion или Mixed/3rd Conditional)",
+        "Сбалансированная позиция с академическим hedging и сильным заключением"
+      ],
+      "target_connectors": [
+        "nevertheless",
+        "whereas",
+        "consequently",
+        "furthermore",
+        "albeit",
+        "despite",
+        "provided that",
+        "therefore"
+      ],
+      "sample_outline": "1. Introduction: Rise of foundation models + clear thesis statement.\n2. Academic Openness: Reproducibility, peer review, innovation.\n3. Risks & Counterarguments: Misuse, opacity, safety benchmarks.\n4. Proposed Synthesis: Tiered regulation distinguishing open research from high-risk deployment.\n5. Conclusion: Restate thesis + outlook for AI governance."
+    },
+    {
+      "id": "en_w_custom",
+      "language_code": "en",
+      "stage": 6,
+      "stage_label": "Свободная тема • Черновик для JKU / Бакалаврской",
+      "level": "B2–C1",
+      "min_words": 100,
+      "max_words": 800,
+      "title": "Своя академическая тема или раздел работы",
+      "subtitle": "Напишите свой абзац, эссе, отчёт по лабораторной или черновик раздела бакалаврской — получите академический разбор",
+      "prompt_ru": "Укажите свою тему ниже (например, черновик отчёта по курсу Machine Learning или введение к будущему исследованию) и напишите связный академический текст. Система проверит структуру, связность, стиль, hedging и грамматику.",
+      "checklist": [
+        "Чёткая структура по абзацам (1 абзац = 1 ключевая мысль)",
+        "Формальный академический регистр (без don't / stuff / very good)",
+        "Логические связки между предложениями и абзацами",
+        "Точная предметная терминология"
+      ],
+      "target_connectors": [
+        "however",
+        "therefore",
+        "furthermore",
+        "consequently",
+        "whereas",
+        "nevertheless",
+        "despite"
+      ],
+      "sample_outline": "Сформулируйте тезис → раскройте аргументы с примерами → укажите ограничения → подведите итог."
+    },
+    {
+      "id": "de_w_stage1_absatz",
+      "language_code": "de",
+      "stage": 1,
+      "stage_label": "Этап 1 • Wissenschaftlicher Absatz (DE)",
+      "level": "B2",
+      "min_words": 70,
+      "max_words": 130,
+      "title": "Chancen und Risiken von KI im Universitätsstudium",
+      "subtitle": "Стартовая практика академического абзаца на немецком языке",
+      "prompt_ru": "Напишите связный академический абзац на немецком (70–130 слов) о преимуществах и рисках использования искусственного интеллекта в учёбе. Используйте связки (darüber hinaus, im Gegensatz dazu, zusammenfassend).",
+      "checklist": [
+        "Сформулируйте главный тезис в первом предложении",
+        "Укажите один плюс и один риск использования AI в вузе",
+        "Используйте минимум 2 академические связки на немецком"
+      ],
+      "target_connectors": [
+        "darüber hinaus",
+        "im gegensatz dazu",
+        "jedoch",
+        "deshalb",
+        "zusammenfassend",
+        "außerdem"
+      ],
+      "sample_outline": "1) Einleitungssatz\n2) Vorteil (Effizienz, personalisiertes Lernen)\n3) Risiko (Abhängigkeit, fehlende Tiefe)\n4) Kurzes Fazit"
+    }
+  ],
+  "academic_phrasebank": {
+    "en": [
+      {
+        "group": "Введение и проблема (Introduction & Gap)",
+        "phrases": [
+          "In recent years, ... has attracted considerable attention.",
+          "Despite significant progress in ..., several challenges remain.",
+          "Little attention has been paid to ...",
+          "The primary objective of this study is to investigate ..."
+        ]
+      },
+      {
+        "group": "Связки и контраст (Cohesion & Contrast)",
+        "phrases": [
+          "Furthermore, ...",
+          "Consequently, ...",
+          "Whereas ... focuses on X, ... addresses Y.",
+          "Nevertheless, this approach suffers from ...",
+          "Albeit computationally efficient, the method ...",
+          "In terms of generalization, ..."
+        ]
+      },
+      {
+        "group": "Академическая осторожность (Hedging)",
+        "phrases": [
+          "These findings suggest that ...",
+          "This phenomenon appears to stem from ...",
+          "It can be argued that ...",
+          "Under certain assumptions, the model tends to ..."
+        ]
+      },
+      {
+        "group": "Методология и результаты (Methods & Results)",
+        "phrases": [
+          "To ensure reproducibility, we fixed ...",
+          "Our proposed method outperforms the baseline by ...",
+          "Empirical results demonstrate a statistically significant improvement.",
+          "A key limitation of this experiment is that ..."
+        ]
+      },
+      {
+        "group": "Вывод (Conclusion & Future Work)",
+        "phrases": [
+          "Taken together, these results indicate that ...",
+          "Future work should explore ...",
+          "In conclusion, while ... remains challenging, ..."
+        ]
+      }
+    ],
+    "de": [
+      {
+        "group": "Введение и структура (Einleitung)",
+        "phrases": [
+          "In den letzten Jahren hat ... zunehmend an Bedeutung gewonnen.",
+          "Ziel dieses Abschnitts ist es, ... zu untersuchen.",
+          "Darüber hinaus zeigt sich, dass ...",
+          "Im Gegensatz dazu ...",
+          "Zusammenfassend lässt sich festhalten, dass ..."
+        ]
+      }
+    ]
+  }
+}

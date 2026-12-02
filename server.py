@@ -1,0 +1,1137 @@
+#!/usr/bin/env python3
+"""
+Full-Stack Language Learning Studio Server (Pavlingo / LinguaFlow).
+Zero external dependencies — uses Python stdlib ThreadingHTTPServer + SQLite + Hybrid Gemini/OpenAI/Ollama AI.
+Run: python3 server.py [--port 8765] [--host 0.0.0.0]
+"""
+
+import argparse
+import base64
+import json
+import mimetypes
+import os
+import re
+import socket
+import sys
+import uuid
+from datetime import date, datetime, timedelta, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any, Dict, List, Optional
+from urllib.parse import parse_qs, urlparse
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+STATIC_DIR = os.path.join(BASE_DIR, "static")
+
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
+
+from backend import ai_service, db, evaluator, pdf_extractor, writing_evaluator
+from backend.seed_data.en_scenarios import SCENARIOS
+from backend.seed_data.writing_tasks import ACADEMIC_PHRASEBANK, WRITING_TASKS
+
+mimetypes.add_type("application/javascript", ".js")
+mimetypes.add_type("application/manifest+json", ".webmanifest")
+mimetypes.add_type("application/json", ".json")
+mimetypes.add_type("image/svg+xml", ".svg")
+
+
+def get_lan_ip() -> str:
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except Exception:
+        return "127.0.0.1"
+
+
+def get_scenario_by_id(scenario_id: str) -> Optional[Dict[str, Any]]:
+    for sc in SCENARIOS:
+        if sc["id"] == scenario_id:
+            return sc
+    return None
+
+
+def get_writing_task_by_id(task_id: str) -> Optional[Dict[str, Any]]:
+    for t in WRITING_TASKS:
+        if t["id"] == task_id:
+            return t
+    return None
+
+
+def build_bootstrap(lang: str, db_path: str = db.DB_PATH) -> Dict[str, Any]:
+    settings = db.get_settings(db_path)
+    conn = db.get_connection(db_path)
+    today_str = date.today().isoformat()
+
+    # Today's activity
+    today_row = conn.execute(
+        "SELECT * FROM daily_activity WHERE activity_date = ? AND language_code = ?",
+        (today_str, lang),
+    ).fetchone()
+    today_activity = dict(today_row) if today_row else {
+        "activity_date": today_str,
+        "language_code": lang,
+        "xp": 0,
+        "drills_completed": 0,
+        "words_reviewed": 0,
+        "speaking_turns": 0,
+        "minutes_spent": 0.0,
+    }
+
+    # Weekly 7-day chart
+    weekly = []
+    day_names_ru = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
+    for i in range(6, -1, -1):
+        d = date.today() - timedelta(days=i)
+        d_str = d.isoformat()
+        row = conn.execute(
+            "SELECT xp, drills_completed, words_reviewed, speaking_turns, minutes_spent FROM daily_activity WHERE activity_date = ? AND language_code = ?",
+            (d_str, lang),
+        ).fetchone()
+        weekly.append({
+            "date": d_str,
+            "label": day_names_ru[d.weekday()],
+            "xp": row["xp"] if row else 0,
+            "minutes": round(row["minutes_spent"], 1) if row else 0,
+            "drills": row["drills_completed"] if row else 0,
+        })
+
+    # Counts & accuracy
+    vocab_total = conn.execute("SELECT COUNT(*) FROM vocabulary WHERE language_code = ?", (lang,)).fetchone()[0]
+    vocab_due = conn.execute(
+        "SELECT COUNT(*) FROM vocabulary WHERE language_code = ? AND next_review_date <= ?",
+        (lang, today_str),
+    ).fetchone()[0]
+    vocab_mastered = conn.execute(
+        "SELECT COUNT(*) FROM vocabulary WHERE language_code = ? AND repetitions >= 2",
+        (lang,),
+    ).fetchone()[0]
+
+    active_errors = conn.execute(
+        "SELECT COUNT(*) FROM error_journal WHERE language_code = ? AND status = 'active'",
+        (lang,),
+    ).fetchone()[0]
+    resolved_errors = conn.execute(
+        "SELECT COUNT(*) FROM error_journal WHERE language_code = ? AND status = 'resolved'",
+        (lang,),
+    ).fetchone()[0]
+    writing_count = conn.execute(
+        "SELECT COUNT(*) FROM writing_submissions WHERE language_code = ?",
+        (lang,),
+    ).fetchone()[0]
+
+    prog_row = conn.execute(
+        "SELECT COALESCE(SUM(attempts), 0) AS att, COALESCE(SUM(correct_count), 0) AS corr FROM exercise_progress WHERE language_code = ?",
+        (lang,),
+    ).fetchone()
+    total_attempts = prog_row["att"]
+    total_correct = prog_row["corr"]
+    accuracy = round((total_correct / total_attempts) * 100) if total_attempts > 0 else 100
+
+    # Topics with progress
+    topic_rows = conn.execute(
+        "SELECT * FROM topics WHERE language_code = ? ORDER BY sort_order ASC, created_at DESC",
+        (lang,),
+    ).fetchall()
+    topics_out = []
+    for t in topic_rows:
+        td = dict(t)
+        td["key_patterns"] = json.loads(td.pop("key_patterns_json", "[]") or "[]")
+        ex_total = conn.execute("SELECT COUNT(*) FROM exercises WHERE topic_id = ?", (td["id"],)).fetchone()[0]
+        ex_done = conn.execute(
+            """
+            SELECT COUNT(*) FROM exercises e
+            JOIN exercise_progress p ON p.exercise_id = e.id
+            WHERE e.topic_id = ? AND p.correct_count > 0
+            """,
+            (td["id"],),
+        ).fetchone()[0]
+        td["exercise_count"] = ex_total
+        td["completed_count"] = ex_done
+        td["progress_pct"] = round((ex_done / ex_total) * 100) if ex_total > 0 else 0
+        topics_out.append(td)
+
+    # Error categories breakdown
+    cat_rows = conn.execute(
+        """
+        SELECT category, SUM(mistake_count) AS total
+        FROM error_journal
+        WHERE language_code = ? AND status = 'active'
+        GROUP BY category
+        ORDER BY total DESC
+        """,
+        (lang,),
+    ).fetchall()
+    weak_spots = [{"category": r["category"], "count": r["total"]} for r in cat_rows]
+
+    conn.close()
+
+    streak = db.calculate_streak(lang, db_path)
+    # Safe settings view (keep key status transparent)
+    safe_settings = dict(settings)
+    safe_settings["has_gemini_key"] = bool(settings.get("gemini_api_key", "").strip())
+    safe_settings["has_openai_key"] = bool(settings.get("openai_api_key", "").strip())
+
+    return {
+        "language": lang,
+        "settings": safe_settings,
+        "streak": streak,
+        "today": today_activity,
+        "weekly": weekly,
+        "stats": {
+            "vocab_total": vocab_total,
+            "vocab_due": vocab_due,
+            "vocab_mastered": vocab_mastered,
+            "active_errors": active_errors,
+            "resolved_errors": resolved_errors,
+            "writing_count": writing_count,
+            "accuracy": accuracy,
+            "total_attempts": total_attempts,
+        },
+        "topics": topics_out,
+        "weak_spots": weak_spots,
+        "scenarios": [s for s in SCENARIOS if s["language_code"] == lang],
+    }
+
+
+class AppRequestHandler(BaseHTTPRequestHandler):
+    db_path = db.DB_PATH
+
+    def log_message(self, format: str, *args: Any) -> None:
+        # Concise server logs
+        if args and str(args[0]).startswith(("GET /api", "POST /api", "DELETE /api")):
+            sys.stdout.write(f"[API] {args[0]} -> {args[1]}\n")
+
+    def _send_json(self, data: Any, status: int = 200) -> None:
+        raw = json.dumps(data, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def _read_json_body(self) -> Dict[str, Any]:
+        length = int(self.headers.get("Content-Length", "0") or 0)
+        if length <= 0:
+            return {}
+        raw = self.rfile.read(length).decode("utf-8")
+        return json.loads(raw) if raw.strip() else {}
+
+    def _serve_static(self, rel_path: str) -> None:
+        if rel_path in ("", "/"):
+            rel_path = "index.html"
+        rel_path = rel_path.lstrip("/")
+        full_path = os.path.normpath(os.path.join(STATIC_DIR, rel_path))
+        if not full_path.startswith(STATIC_DIR) or not os.path.isfile(full_path):
+            # SPA fallback to index.html for clean routes
+            full_path = os.path.join(STATIC_DIR, "index.html")
+            if not os.path.isfile(full_path):
+                self.send_error(404, "Not found")
+                return
+
+        mime, _ = mimetypes.guess_type(full_path)
+        if full_path.endswith(".json"):
+            mime = "application/manifest+json" if "manifest" in full_path else "application/json"
+        with open(full_path, "rb") as f:
+            content = f.read()
+
+        self.send_response(200)
+        self.send_header("Content-Type", f"{mime or 'application/octet-stream'}; charset=utf-8" if (mime or "").startswith(("text/", "application/")) else (mime or "application/octet-stream"))
+        self.send_header("Content-Length", str(len(content)))
+        self.send_header("Cache-Control", "no-cache")
+        self.end_headers()
+        self.wfile.write(content)
+
+    # ---- GET ----
+    def do_GET(self) -> None:
+        parsed = urlparse(self.path)
+        path = parsed.path
+        qs = parse_qs(parsed.query)
+        lang = (qs.get("lang") or [db.get_settings(self.db_path).get("active_language", "en")])[0]
+
+        try:
+            if path == "/api/health":
+                return self._send_json({"ok": True, "lan_ip": get_lan_ip()})
+
+            if path == "/api/bootstrap":
+                return self._send_json(build_bootstrap(lang, self.db_path))
+
+            if path == "/api/settings":
+                s = db.get_settings(self.db_path)
+                s["has_gemini_key"] = bool(s.get("gemini_api_key", "").strip())
+                s["has_openai_key"] = bool(s.get("openai_api_key", "").strip())
+                return self._send_json(s)
+
+            if path == "/api/topics":
+                data = build_bootstrap(lang, self.db_path)
+                track = (qs.get("track") or ["all"])[0]
+                topics = data["topics"]
+                if track != "all":
+                    topics = [t for t in topics if t["track"] == track]
+                return self._send_json({"topics": topics})
+
+            m = re.match(r"^/api/topics/([^/]+)$", path)
+            if m:
+                topic_id = m.group(1)
+                conn = db.get_connection(self.db_path)
+                t = conn.execute("SELECT * FROM topics WHERE id = ?", (topic_id,)).fetchone()
+                if not t:
+                    conn.close()
+                    return self._send_json({"error": "Topic not found"}, 404)
+                td = dict(t)
+                td["key_patterns"] = json.loads(td.pop("key_patterns_json", "[]") or "[]")
+                ex_rows = conn.execute(
+                    """
+                    SELECT e.*, COALESCE(p.attempts, 0) AS attempts, COALESCE(p.correct_count, 0) AS correct_count
+                    FROM exercises e
+                    LEFT JOIN exercise_progress p ON p.exercise_id = e.id
+                    WHERE e.topic_id = ?
+                    ORDER BY e.id ASC
+                    """,
+                    (topic_id,),
+                ).fetchall()
+                conn.close()
+                exercises = []
+                for r in ex_rows:
+                    ed = dict(r)
+                    ed["alternatives"] = json.loads(ed.pop("alternatives_json", "[]") or "[]")
+                    exercises.append(ed)
+                td["exercises"] = exercises
+                return self._send_json(td)
+
+            if path == "/api/practice/queue":
+                mode = (qs.get("mode") or ["topic"])[0]
+                topic_id = (qs.get("topic_id") or [""])[0]
+                limit = int((qs.get("limit") or ["15"])[0])
+                conn = db.get_connection(self.db_path)
+
+                items: List[Dict[str, Any]] = []
+                if mode == "weak_spots":
+                    err_rows = conn.execute(
+                        """
+                        SELECT * FROM error_journal
+                        WHERE language_code = ? AND status = 'active'
+                        ORDER BY mistake_count DESC, updated_at DESC
+                        LIMIT ?
+                        """,
+                        (lang, limit),
+                    ).fetchall()
+                    for er in err_rows:
+                        items.append({
+                            "id": er["exercise_id"] or f"err_{er['id']}",
+                            "error_id": er["id"],
+                            "topic_id": "weak_spots",
+                            "topic_title": f"Работа над ошибками • {er['category']}",
+                            "language_code": er["language_code"],
+                            "prompt_ru": er["prompt_ru"] or f"Исправьте фразу (было: «{er['user_answer']}»)",
+                            "target_text": er["correct_answer"],
+                            "alternatives": [],
+                            "native_variant": er["correct_answer"],
+                            "hint": f"Категория: {er['category']} • Прогресс реабилитации: {er['rehab_streak']}/3",
+                            "explanation_ru": er["explanation_ru"] or f"Вы допустили эту ошибку {er['mistake_count']} раз(а).",
+                            "error_category": er["category"],
+                            "cloze_sentence": "",
+                            "cloze_answer": "",
+                            "difficulty": "Review",
+                        })
+                elif topic_id:
+                    rows = conn.execute(
+                        """
+                        SELECT e.*, t.title AS topic_title, t.level AS topic_level
+                        FROM exercises e
+                        JOIN topics t ON t.id = e.topic_id
+                        WHERE e.topic_id = ?
+                        ORDER BY e.id ASC
+                        LIMIT ?
+                        """,
+                        (topic_id, limit),
+                    ).fetchall()
+                    for r in rows:
+                        ed = dict(r)
+                        ed["alternatives"] = json.loads(ed.pop("alternatives_json", "[]") or "[]")
+                        items.append(ed)
+                elif mode == "jku":
+                    rows = conn.execute(
+                        """
+                        SELECT e.*, t.title AS topic_title, t.level AS topic_level
+                        FROM exercises e
+                        JOIN topics t ON t.id = e.topic_id
+                        WHERE e.language_code = ? AND t.track = 'jku_ai'
+                        ORDER BY RANDOM()
+                        LIMIT ?
+                        """,
+                        (lang, limit),
+                    ).fetchall()
+                    for r in rows:
+                        ed = dict(r)
+                        ed["alternatives"] = json.loads(ed.pop("alternatives_json", "[]") or "[]")
+                        items.append(ed)
+                else:
+                    rows = conn.execute(
+                        """
+                        SELECT e.*, t.title AS topic_title, t.level AS topic_level
+                        FROM exercises e
+                        JOIN topics t ON t.id = e.topic_id
+                        WHERE e.language_code = ?
+                        ORDER BY RANDOM()
+                        LIMIT ?
+                        """,
+                        (lang, limit),
+                    ).fetchall()
+                    for r in rows:
+                        ed = dict(r)
+                        ed["alternatives"] = json.loads(ed.pop("alternatives_json", "[]") or "[]")
+                        items.append(ed)
+
+                conn.close()
+                return self._send_json({"items": items, "count": len(items)})
+
+            if path == "/api/vocab":
+                flt = (qs.get("filter") or ["all"])[0]
+                tag = (qs.get("tag") or [""])[0]
+                search_q = (qs.get("q") or [""])[0].strip().lower()
+                today_str = date.today().isoformat()
+                conn = db.get_connection(self.db_path)
+
+                sql = "SELECT * FROM vocabulary WHERE language_code = ?"
+                params: List[Any] = [lang]
+                if flt == "due":
+                    sql += " AND next_review_date <= ?"
+                    params.append(today_str)
+                elif flt == "mastered":
+                    sql += " AND repetitions >= 2"
+                if tag:
+                    sql += " AND topic_tag = ?"
+                    params.append(tag)
+                sql += " ORDER BY next_review_date ASC, id DESC"
+                rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
+                if search_q:
+                    rows = [
+                        r for r in rows
+                        if search_q in r["term"].lower() or search_q in r["translation_ru"].lower() or search_q in r["topic_tag"].lower()
+                    ]
+
+                tags = [
+                    {"tag": r["topic_tag"], "count": r["cnt"]}
+                    for r in conn.execute(
+                        "SELECT topic_tag, COUNT(*) AS cnt FROM vocabulary WHERE language_code = ? GROUP BY topic_tag ORDER BY cnt DESC",
+                        (lang,),
+                    ).fetchall()
+                ]
+                due_count = conn.execute(
+                    "SELECT COUNT(*) FROM vocabulary WHERE language_code = ? AND next_review_date <= ?",
+                    (lang, today_str),
+                ).fetchone()[0]
+                conn.close()
+                return self._send_json({"items": rows, "tags": tags, "due_count": due_count})
+
+            if path == "/api/errors":
+                status_flt = (qs.get("status") or ["active"])[0]
+                conn = db.get_connection(self.db_path)
+                if status_flt == "all":
+                    rows = conn.execute(
+                        "SELECT * FROM error_journal WHERE language_code = ? ORDER BY status ASC, mistake_count DESC, updated_at DESC",
+                        (lang,),
+                    ).fetchall()
+                else:
+                    rows = conn.execute(
+                        "SELECT * FROM error_journal WHERE language_code = ? AND status = ? ORDER BY mistake_count DESC, updated_at DESC",
+                        (lang, status_flt),
+                    ).fetchall()
+
+                breakdown = [
+                    {"category": r["category"], "count": r["total"], "items": r["items"]}
+                    for r in conn.execute(
+                        """
+                        SELECT category, SUM(mistake_count) AS total, COUNT(*) AS items
+                        FROM error_journal
+                        WHERE language_code = ? AND status = 'active'
+                        GROUP BY category
+                        ORDER BY total DESC
+                        """,
+                        (lang,),
+                    ).fetchall()
+                ]
+                conn.close()
+                return self._send_json({"items": [dict(r) for r in rows], "breakdown": breakdown})
+
+            if path == "/api/chat/scenarios":
+                return self._send_json({"scenarios": [s for s in SCENARIOS if s["language_code"] == lang]})
+
+            if path == "/api/chat/sessions":
+                conn = db.get_connection(self.db_path)
+                rows = conn.execute(
+                    "SELECT * FROM chat_sessions WHERE language_code = ? ORDER BY id DESC LIMIT 20",
+                    (lang,),
+                ).fetchall()
+                conn.close()
+                return self._send_json({"sessions": [dict(r) for r in rows]})
+
+            m = re.match(r"^/api/chat/sessions/(\d+)$", path)
+            if m:
+                sid = int(m.group(1))
+                conn = db.get_connection(self.db_path)
+                sess = conn.execute("SELECT * FROM chat_sessions WHERE id = ?", (sid,)).fetchone()
+                if not sess:
+                    conn.close()
+                    return self._send_json({"error": "Session not found"}, 404)
+                msgs = []
+                for r in conn.execute("SELECT * FROM chat_messages WHERE session_id = ? ORDER BY id ASC", (sid,)).fetchall():
+                    md = dict(r)
+                    md["feedback"] = json.loads(md.pop("feedback_json", "{}") or "{}")
+                    msgs.append(md)
+                conn.close()
+                return self._send_json({"session": dict(sess), "messages": msgs})
+
+            if path == "/api/writing/tasks":
+                tasks = [t for t in WRITING_TASKS if t["language_code"] == lang]
+                conn = db.get_connection(self.db_path)
+                subs = []
+                for r in conn.execute(
+                    "SELECT * FROM writing_submissions WHERE language_code = ? ORDER BY id DESC LIMIT 30",
+                    (lang,),
+                ).fetchall():
+                    sd = dict(r)
+                    sd["rubric"] = json.loads(sd.pop("rubric_json", "{}") or "{}")
+                    sd["feedback"] = json.loads(sd.pop("feedback_json", "{}") or "{}")
+                    subs.append(sd)
+                conn.close()
+                # Track best score per task
+                best_by_task: Dict[str, int] = {}
+                for s in subs:
+                    tid = s["task_id"]
+                    best_by_task[tid] = max(best_by_task.get(tid, 0), int(s["overall_score"] or 0))
+                enriched = [{**t, "best_score": best_by_task.get(t["id"], 0)} for t in tasks]
+                return self._send_json({
+                    "tasks": enriched,
+                    "phrasebank": ACADEMIC_PHRASEBANK.get(lang, ACADEMIC_PHRASEBANK["en"]),
+                    "submissions": subs,
+                })
+
+            if path == "/api/export":
+                return self._send_json(db.export_all_data(self.db_path))
+
+            # Static files / PWA
+            return self._serve_static(path)
+
+        except Exception as exc:
+            return self._send_json({"error": str(exc)}, 500)
+
+    # ---- POST ----
+    def do_POST(self) -> None:
+        parsed = urlparse(self.path)
+        path = parsed.path
+
+        try:
+            body = self._read_json_body()
+
+            if path == "/api/settings":
+                updated = db.update_settings(body, self.db_path)
+                updated["has_gemini_key"] = bool(updated.get("gemini_api_key", "").strip())
+                updated["has_openai_key"] = bool(updated.get("openai_api_key", "").strip())
+                return self._send_json(updated)
+
+            if path == "/api/ai/test":
+                settings = db.get_settings(self.db_path)
+                # Allow testing unsaved settings passed in body
+                for k in ("ai_provider", "gemini_api_key", "gemini_model", "openai_api_key", "openai_model", "ollama_url", "ollama_model"):
+                    if k in body and body[k] is not None:
+                        settings[k] = str(body[k])
+                result = ai_service.test_ai_connection(settings)
+                return self._send_json(result)
+
+            if path == "/api/practice/check":
+                user_answer = body.get("user_answer", "")
+                target_text = body.get("target_text", "")
+                alternatives = body.get("alternatives", [])
+                lang = body.get("language_code", "en")
+                mode = body.get("mode", "typing")
+                exercise_id = body.get("exercise_id", "")
+                error_id = body.get("error_id")
+                prompt_ru = body.get("prompt_ru", "")
+                default_cat = body.get("error_category", "Грамматика")
+                explanation_ru = body.get("explanation_ru", "")
+                use_ai_check = bool(body.get("use_ai_check", False))
+
+                res = evaluator.evaluate_answer(
+                    user_answer=user_answer,
+                    target_text=target_text,
+                    alternatives=alternatives,
+                    language_code=lang,
+                    default_category=default_cat,
+                    mode=mode,
+                )
+
+                # Optional AI second opinion for valid paraphrases
+                if not res["is_correct"] and use_ai_check and user_answer.strip():
+                    settings = db.get_settings(self.db_path)
+                    ai_eval = ai_service.ai_evaluate_free_translation(settings, lang, prompt_ru, target_text, user_answer)
+                    if ai_eval:
+                        res["ai_feedback"] = ai_eval
+                        if ai_eval.get("is_correct"):
+                            res["is_correct"] = True
+                            res["status"] = "correct"
+                            res["score"] = max(res["score"], float(ai_eval.get("score", 92)))
+                            res["feedback_short"] = "AI подтвердил: ваш вариант грамматически верен и передаёт смысл!"
+                        if ai_eval.get("explanation_ru"):
+                            explanation_ru = ai_eval["explanation_ru"]
+
+                # Persist progress & errors
+                conn = db.get_connection(self.db_path)
+                now_iso = datetime.now(timezone.utc).isoformat()
+                if exercise_id and not str(exercise_id).startswith("err_"):
+                    ex_exists = conn.execute("SELECT 1 FROM exercises WHERE id = ?", (exercise_id,)).fetchone()
+                    if ex_exists:
+                        conn.execute(
+                            """
+                            INSERT INTO exercise_progress (exercise_id, language_code, attempts, correct_count, last_correct, last_practiced_at)
+                            VALUES (?, ?, 1, ?, ?, ?)
+                            ON CONFLICT(exercise_id) DO UPDATE SET
+                                attempts = attempts + 1,
+                                correct_count = correct_count + excluded.correct_count,
+                                last_correct = excluded.last_correct,
+                                last_practiced_at = excluded.last_practiced_at
+                            """,
+                            (exercise_id, lang, 1 if res["is_correct"] else 0, 1 if res["is_correct"] else 0, now_iso),
+                        )
+                        conn.commit()
+                conn.close()
+
+                logged_error = None
+                rehab_result = None
+                if not res["is_correct"] and user_answer.strip():
+                    logged_error = db.log_error(
+                        language_code=lang,
+                        user_answer=user_answer,
+                        correct_answer=res["matched_target"],
+                        category=res["inferred_category"],
+                        prompt_ru=prompt_ru,
+                        explanation_ru=explanation_ru,
+                        exercise_id=exercise_id,
+                        source=mode,
+                        db_path=self.db_path,
+                    )
+                elif res["is_correct"] and error_id:
+                    rehab_result = db.rehabilitate_error(int(error_id), True, db_path=self.db_path)
+
+                db.record_activity(
+                    lang,
+                    xp=8 if res["is_correct"] else 2,
+                    drills=1,
+                    speaking=1 if mode in ("speaking", "shadowing") else 0,
+                    minutes=0.5,
+                    db_path=self.db_path,
+                )
+
+                res["logged_error"] = logged_error
+                res["rehab_result"] = rehab_result
+                res["explanation_ru"] = explanation_ru
+                return self._send_json(res)
+
+            if path == "/api/vocab":
+                lang = body.get("language_code", "en")
+                term = (body.get("term") or "").strip()
+                translation_ru = (body.get("translation_ru") or "").strip()
+                if not term or not translation_ru:
+                    return self._send_json({"error": "Заполните слово и перевод"}, 400)
+                conn = db.get_connection(self.db_path)
+                today_str = date.today().isoformat()
+                conn.execute(
+                    """
+                    INSERT INTO vocabulary
+                    (language_code, term, translation_ru, ipa, part_of_speech, gender, plural_form, verb_forms, example_target, example_ru, topic_tag, level, is_custom, next_review_date)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+                    ON CONFLICT(language_code, term) DO UPDATE SET
+                        translation_ru = excluded.translation_ru,
+                        ipa = COALESCE(NULLIF(excluded.ipa, ''), ipa),
+                        example_target = COALESCE(NULLIF(excluded.example_target, ''), example_target),
+                        example_ru = COALESCE(NULLIF(excluded.example_ru, ''), example_ru),
+                        topic_tag = COALESCE(NULLIF(excluded.topic_tag, ''), topic_tag)
+                    """,
+                    (
+                        lang,
+                        term,
+                        translation_ru,
+                        body.get("ipa", ""),
+                        body.get("part_of_speech", ""),
+                        body.get("gender", ""),
+                        body.get("plural_form", ""),
+                        body.get("verb_forms", ""),
+                        body.get("example_target", ""),
+                        body.get("example_ru", ""),
+                        body.get("topic_tag", "Мои слова"),
+                        body.get("level", "B1"),
+                        today_str,
+                    ),
+                )
+                conn.commit()
+                item = dict(
+                    conn.execute(
+                        "SELECT * FROM vocabulary WHERE language_code = ? AND term = ?",
+                        (lang, term),
+                    ).fetchone()
+                )
+                conn.close()
+                return self._send_json({"item": item}, 201)
+
+            m = re.match(r"^/api/vocab/(\d+)/review$", path)
+            if m:
+                vid = int(m.group(1))
+                quality = int(body.get("quality", 3))
+                updated = db.review_vocab_card(vid, quality, db_path=self.db_path)
+                if not updated:
+                    return self._send_json({"error": "Word not found"}, 404)
+                return self._send_json({"item": updated})
+
+            m = re.match(r"^/api/errors/(\d+)/rehab$", path)
+            if m:
+                eid = int(m.group(1))
+                force_resolve = bool(body.get("resolve", False))
+                if force_resolve:
+                    conn = db.get_connection(self.db_path)
+                    conn.execute(
+                        "UPDATE error_journal SET status = 'resolved', rehab_streak = 3, updated_at = ? WHERE id = ?",
+                        (datetime.now(timezone.utc).isoformat(), eid),
+                    )
+                    conn.commit()
+                    row = conn.execute("SELECT * FROM error_journal WHERE id = ?", (eid,)).fetchone()
+                    conn.close()
+                    return self._send_json({"item": dict(row) if row else None})
+                updated = db.rehabilitate_error(eid, bool(body.get("is_correct", True)), db_path=self.db_path)
+                return self._send_json({"item": updated})
+
+            if path == "/api/chat/sessions":
+                lang = body.get("language_code", "en")
+                scenario_id = body.get("scenario_id", "en_jku_office_hours")
+                scenario = get_scenario_by_id(scenario_id)
+                if not scenario:
+                    return self._send_json({"error": "Scenario not found"}, 404)
+                level = body.get("level") or scenario.get("default_level", "B1")
+                conn = db.get_connection(self.db_path)
+                cur = conn.execute(
+                    "INSERT INTO chat_sessions (language_code, scenario_id, scenario_title, level) VALUES (?, ?, ?, ?)",
+                    (lang, scenario["id"], scenario["title"], level),
+                )
+                sid = cur.lastrowid
+                conn.execute(
+                    "INSERT INTO chat_messages (session_id, role, content, translation_ru, feedback_json) VALUES (?, 'assistant', ?, ?, ?)",
+                    (
+                        sid,
+                        scenario["opening"],
+                        scenario["opening_ru"],
+                        json.dumps({"hint_for_next_turn": scenario.get("starter_hint", "")}, ensure_ascii=False),
+                    ),
+                )
+                conn.commit()
+                sess = dict(conn.execute("SELECT * FROM chat_sessions WHERE id = ?", (sid,)).fetchone())
+                msgs = []
+                for r in conn.execute("SELECT * FROM chat_messages WHERE session_id = ? ORDER BY id ASC", (sid,)).fetchall():
+                    md = dict(r)
+                    md["feedback"] = json.loads(md.pop("feedback_json", "{}") or "{}")
+                    msgs.append(md)
+                conn.close()
+                return self._send_json({"session": sess, "messages": msgs, "scenario": scenario}, 201)
+
+            m = re.match(r"^/api/chat/sessions/(\d+)/message$", path)
+            if m:
+                sid = int(m.group(1))
+                user_text = (body.get("content") or "").strip()
+                if not user_text:
+                    return self._send_json({"error": "Empty message"}, 400)
+
+                conn = db.get_connection(self.db_path)
+                sess = conn.execute("SELECT * FROM chat_sessions WHERE id = ?", (sid,)).fetchone()
+                if not sess:
+                    conn.close()
+                    return self._send_json({"error": "Session not found"}, 404)
+
+                scenario = get_scenario_by_id(sess["scenario_id"]) or SCENARIOS[0]
+                history = [
+                    dict(r)
+                    for r in conn.execute("SELECT role, content FROM chat_messages WHERE session_id = ? ORDER BY id ASC", (sid,)).fetchall()
+                ]
+                settings = db.get_settings(self.db_path)
+                ai_res = ai_service.generate_chat_reply(
+                    settings=settings,
+                    language_code=sess["language_code"],
+                    scenario=scenario,
+                    level=sess["level"],
+                    history=history,
+                    user_message=user_text,
+                )
+
+                feedback = ai_res.get("feedback", {})
+                # Save user message with feedback attached
+                cur_u = conn.execute(
+                    "INSERT INTO chat_messages (session_id, role, content, feedback_json) VALUES (?, 'user', ?, ?)",
+                    (sid, user_text, json.dumps(feedback, ensure_ascii=False)),
+                )
+                user_msg_id = cur_u.lastrowid
+
+                # Save assistant reply
+                cur_a = conn.execute(
+                    "INSERT INTO chat_messages (session_id, role, content, translation_ru, feedback_json) VALUES (?, 'assistant', ?, ?, ?)",
+                    (
+                        sid,
+                        ai_res["reply"],
+                        ai_res.get("reply_translation_ru", ""),
+                        json.dumps(
+                            {
+                                "hint_for_next_turn": ai_res.get("hint_for_next_turn", ""),
+                                "ai_mode": ai_res.get("ai_mode", ""),
+                                "suggested_vocab": feedback.get("suggested_vocab", []),
+                            },
+                            ensure_ascii=False,
+                        ),
+                    ),
+                )
+                asst_msg_id = cur_a.lastrowid
+                conn.commit()
+                conn.close()
+
+                # Log grammar corrections to Error Journal automatically
+                for corr in feedback.get("corrections", []):
+                    if corr.get("wrong") and corr.get("correct"):
+                        db.log_error(
+                            language_code=sess["language_code"],
+                            user_answer=corr["wrong"],
+                            correct_answer=corr["correct"],
+                            category=corr.get("category", "Грамматика"),
+                            prompt_ru=f"Диалог: {sess['scenario_title']}",
+                            explanation_ru=corr.get("explanation_ru", ""),
+                            source="chat",
+                            db_path=self.db_path,
+                        )
+
+                db.record_activity(sess["language_code"], xp=10, speaking=1, minutes=1.0, db_path=self.db_path)
+
+                return self._send_json({
+                    "user_message": {
+                        "id": user_msg_id,
+                        "role": "user",
+                        "content": user_text,
+                        "feedback": feedback,
+                    },
+                    "assistant_message": {
+                        "id": asst_msg_id,
+                        "role": "assistant",
+                        "content": ai_res["reply"],
+                        "translation_ru": ai_res.get("reply_translation_ru", ""),
+                        "feedback": {
+                            "hint_for_next_turn": ai_res.get("hint_for_next_turn", ""),
+                            "ai_mode": ai_res.get("ai_mode", ""),
+                            "suggested_vocab": feedback.get("suggested_vocab", []),
+                        },
+                    },
+                    "ai_mode": ai_res.get("ai_mode", "offline_smart"),
+                })
+
+            if path == "/api/pdf/extract":
+                b64 = (body.get("pdf_base64") or "").strip()
+                if "," in b64:
+                    b64 = b64.split(",", 1)[1]
+                if not b64:
+                    return self._send_json({"error": "PDF-файл не передан"}, 400)
+                try:
+                    raw_bytes = base64.b64decode(b64)
+                except Exception:
+                    return self._send_json({"error": "Некорректный формат PDF (base64)"}, 400)
+                if len(raw_bytes) > 25 * 1024 * 1024:
+                    return self._send_json({"error": "Файл слишком большой (максимум 25 МБ)"}, 413)
+                page_from = int(body.get("page_from") or 1)
+                page_to = int(body.get("page_to") or 0)
+                res = pdf_extractor.extract_pdf_bytes(raw_bytes, page_from=page_from, page_to=page_to)
+                if not res.get("ok"):
+                    return self._send_json({"error": res.get("error", "Не удалось прочитать PDF")}, 400)
+                return self._send_json(res)
+
+            if path == "/api/topics/import-notes":
+                lang = body.get("language_code", "en")
+                title = (body.get("title") or "").strip() or "Мои конспекты"
+                category = (body.get("category") or "").strip() or "JKU • Мои материалы"
+                track = body.get("track", "jku_ai")
+                level = body.get("level", "Uni")
+                raw_notes = (body.get("notes") or "").strip()
+                pdf_b64 = (body.get("pdf_base64") or "").strip()
+                if "," in pdf_b64:
+                    pdf_b64 = pdf_b64.split(",", 1)[1]
+                if not raw_notes and not pdf_b64:
+                    return self._send_json({"error": "Вставьте текст конспекта, список слов или загрузите PDF-файл"}, 400)
+
+                settings = db.get_settings(self.db_path)
+                gen = ai_service.generate_content_from_notes(
+                    settings, lang, title, raw_notes, level, pdf_base64=pdf_b64
+                )
+
+                topic_id = f"custom_{uuid.uuid4().hex[:10]}"
+                conn = db.get_connection(self.db_path)
+                conn.execute(
+                    """
+                    INSERT INTO topics
+                    (id, language_code, track, level, category, title, subtitle, icon, theory_md, key_patterns_json, sort_order, is_custom)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, 'sparkles', ?, '[]', 99, 1)
+                    """,
+                    (
+                        topic_id,
+                        lang,
+                        track,
+                        level,
+                        category,
+                        title,
+                        f"Загруженный материал ({len(gen.get('exercises', []))} упражнений, {len(gen.get('vocabulary', []))} слов)",
+                        gen.get("summary_md", ""),
+                    ),
+                )
+
+                today_str = date.today().isoformat()
+                vocab_added = 0
+                for v in gen.get("vocabulary", []):
+                    if not v.get("term"):
+                        continue
+                    conn.execute(
+                        """
+                        INSERT OR IGNORE INTO vocabulary
+                        (language_code, term, translation_ru, ipa, part_of_speech, example_target, example_ru, topic_tag, level, is_custom, next_review_date)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+                        """,
+                        (
+                            lang,
+                            v["term"].strip(),
+                            (v.get("translation_ru") or "").strip() or "—",
+                            v.get("ipa", ""),
+                            v.get("part_of_speech", "term"),
+                            v.get("example_target", ""),
+                            v.get("example_ru", ""),
+                            title,
+                            level,
+                            today_str,
+                        ),
+                    )
+                    vocab_added += 1
+
+                ex_added = 0
+                for idx, ex in enumerate(gen.get("exercises", [])):
+                    if not ex.get("target_text"):
+                        continue
+                    ex_id = f"{topic_id}_ex_{idx + 1}"
+                    conn.execute(
+                        """
+                        INSERT INTO exercises
+                        (id, topic_id, language_code, prompt_ru, target_text, alternatives_json, native_variant, hint, explanation_ru, error_category, difficulty, is_custom)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+                        """,
+                        (
+                            ex_id,
+                            topic_id,
+                            lang,
+                            ex.get("prompt_ru", "Переведите фразу"),
+                            ex["target_text"].strip(),
+                            json.dumps(ex.get("alternatives", []), ensure_ascii=False),
+                            ex.get("native_variant", ex["target_text"]),
+                            ex.get("hint", ""),
+                            ex.get("explanation_ru", ""),
+                            ex.get("error_category", "Лексика"),
+                            level,
+                        ),
+                    )
+                    ex_added += 1
+
+                conn.commit()
+                conn.close()
+                return self._send_json({
+                    "ok": True,
+                    "topic_id": topic_id,
+                    "title": title,
+                    "vocab_added": vocab_added,
+                    "exercises_added": ex_added,
+                    "mode": gen.get("mode", "offline_parser"),
+                }, 201)
+
+            if path == "/api/writing/evaluate":
+                lang = body.get("language_code", "en")
+                task_id = body.get("task_id", "en_w_stage1_peel")
+                custom_topic = (body.get("custom_topic") or "").strip()
+                text_content = (body.get("text") or "").strip()
+                if not text_content:
+                    return self._send_json({"error": "Напишите текст перед проверкой"}, 400)
+
+                task = get_writing_task_by_id(task_id) or {
+                    "id": task_id,
+                    "title": custom_topic or "Academic Essay",
+                    "stage": 6,
+                    "level": "B2–C1",
+                    "min_words": 100,
+                    "max_words": 600,
+                }
+                settings = db.get_settings(self.db_path)
+                result = writing_evaluator.evaluate_academic_writing(
+                    settings=settings,
+                    language_code=lang,
+                    task=task,
+                    text=text_content,
+                    custom_topic=custom_topic,
+                )
+
+                word_count = int(result.get("metrics", {}).get("word_count", 0))
+                overall = int(result.get("overall_score", 0))
+                title_saved = custom_topic if (task_id.endswith("_custom") and custom_topic) else task["title"]
+
+                conn = db.get_connection(self.db_path)
+                cur = conn.execute(
+                    """
+                    INSERT INTO writing_submissions
+                    (language_code, task_id, task_title, stage, level, text_content, word_count, overall_score, rubric_json, feedback_json)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        lang,
+                        task["id"],
+                        title_saved,
+                        int(task.get("stage", 1)),
+                        task.get("level", "B2–C1"),
+                        text_content,
+                        word_count,
+                        overall,
+                        json.dumps(result.get("rubric", {}), ensure_ascii=False),
+                        json.dumps(result, ensure_ascii=False),
+                    ),
+                )
+                sub_id = cur.lastrowid
+                conn.commit()
+                conn.close()
+
+                # Auto-log real grammar/vocabulary issues into Error Journal
+                for c in result.get("corrections", [])[:5]:
+                    if c.get("wrong") and c.get("correct") and c.get("category") != "Академический стиль":
+                        db.log_error(
+                            language_code=lang,
+                            user_answer=c["wrong"],
+                            correct_answer=c["correct"],
+                            category=c.get("category", "Грамматика"),
+                            prompt_ru=f"Эссе: {title_saved}",
+                            explanation_ru=c.get("explanation_ru", ""),
+                            source="writing",
+                            db_path=self.db_path,
+                        )
+
+                db.record_activity(
+                    lang,
+                    xp=max(15, min(35, round(word_count / 6))),
+                    drills=1,
+                    minutes=max(2.0, round(word_count / 25, 1)),
+                    db_path=self.db_path,
+                )
+                return self._send_json({"submission_id": sub_id, "evaluation": result}, 201)
+
+            if path == "/api/import-backup":
+                conn = db.get_connection(self.db_path)
+                imported_vocab = 0
+                for v in body.get("vocabulary", []):
+                    if not v.get("term"):
+                        continue
+                    conn.execute(
+                        """
+                        INSERT OR IGNORE INTO vocabulary
+                        (language_code, term, translation_ru, ipa, part_of_speech, gender, plural_form, verb_forms, example_target, example_ru, topic_tag, level, is_custom, repetitions, ease_factor, interval_days, next_review_date)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            v.get("language_code", "en"),
+                            v["term"],
+                            v.get("translation_ru", ""),
+                            v.get("ipa", ""),
+                            v.get("part_of_speech", ""),
+                            v.get("gender", ""),
+                            v.get("plural_form", ""),
+                            v.get("verb_forms", ""),
+                            v.get("example_target", ""),
+                            v.get("example_ru", ""),
+                            v.get("topic_tag", "Imported"),
+                            v.get("level", "B1"),
+                            v.get("is_custom", 1),
+                            v.get("repetitions", 0),
+                            v.get("ease_factor", 2.5),
+                            v.get("interval_days", 0),
+                            v.get("next_review_date", date.today().isoformat()),
+                        ),
+                    )
+                    imported_vocab += 1
+                conn.commit()
+                conn.close()
+                return self._send_json({"ok": True, "imported_vocab": imported_vocab})
+
+            return self._send_json({"error": "Not found"}, 404)
+
+        except Exception as exc:
+            return self._send_json({"error": str(exc)}, 500)
+
+    # ---- DELETE ----
+    def do_DELETE(self) -> None:
+        parsed = urlparse(self.path)
+        path = parsed.path
+
+        try:
+            m = re.match(r"^/api/vocab/(\d+)$", path)
+            if m:
+                conn = db.get_connection(self.db_path)
+                conn.execute("DELETE FROM vocabulary WHERE id = ?", (int(m.group(1)),))
+                conn.commit()
+                conn.close()
+                return self._send_json({"ok": True})
+
+            m = re.match(r"^/api/errors/(\d+)$", path)
+            if m:
+                conn = db.get_connection(self.db_path)
+                conn.execute("DELETE FROM error_journal WHERE id = ?", (int(m.group(1)),))
+                conn.commit()
+                conn.close()
+                return self._send_json({"ok": True})
+
+            m = re.match(r"^/api/topics/([^/]+)$", path)
+            if m:
+                conn = db.get_connection(self.db_path)
+                conn.execute("DELETE FROM topics WHERE id = ? AND is_custom = 1", (m.group(1),))
+                conn.commit()
+                conn.close()
+                return self._send_json({"ok": True})
+
+            m = re.match(r"^/api/writing/submissions/(\d+)$", path)
+            if m:
+                conn = db.get_connection(self.db_path)
+                conn.execute("DELETE FROM writing_submissions WHERE id = ?", (int(m.group(1)),))
+                conn.commit()
+                conn.close()
+                return self._send_json({"ok": True})
+
+            return self._send_json({"error": "Not found"}, 404)
+        except Exception as exc:
+            return self._send_json({"error": str(exc)}, 500)
+
+
+def run_server(host: str = "0.0.0.0", port: int = 8765) -> None:
+    db.init_db()
+    db.seed_initial_content()
+    lan_ip = get_lan_ip()
+    server = ThreadingHTTPServer((host, port), AppRequestHandler)
+    print("\n" + "=" * 60)
+    print("  Pavlingo / Personal Language Studio запущен!")
+    print(f"  На этом Mac:      http://localhost:{port}")
+    print(f"  На iPhone (Wi-Fi): http://{lan_ip}:{port}")
+    print("  Совет для iPhone: откройте в Safari → Поделиться → На экран «Домой»")
+    print("=" * 60 + "\n", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nСервер остановлен.")
+        server.server_close()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Run Language Learning Studio")
+    parser.add_argument("--host", default="0.0.0.0")
+    parser.add_argument("--port", type=int, default=8765)
+    args = parser.parse_args()
+    run_server(args.host, args.port)

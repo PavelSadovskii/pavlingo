@@ -1,0 +1,19 @@
+{
+  "name": "Pavlingo — Personal Language Studio",
+  "short_name": "Pavlingo",
+  "description": "Apple-styled English & German study studio with JKU AI tracks, active drills, speaking AI tutor, SRS vocabulary, and error analytics.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F5F5F7",
+  "theme_color": "#0071E3",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+# Never commit local SQLite DB (contains personal progress and Gemini API key!)
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Python & macOS artifacts
+__pycache__/
+*.pyc
+.DS_Store
+.env

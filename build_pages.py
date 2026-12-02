@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""
+Builds the 100% standalone GitHub Pages Static PWA bundle into ./docs/
+- Exports all courses, JKU AI tracks, grammar drills, vocabulary, chat scenarios,
+  and B2-C1 Academic Writing tasks into docs/seed_data.json
+- Copies all static/ files into docs/
+- Adds .nojekyll so GitHub Pages serves ES modules and JSON cleanly
+"""
+
+import json
+import os
+import shutil
+import sys
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+STATIC_DIR = os.path.join(BASE_DIR, "static")
+DOCS_DIR = os.path.join(BASE_DIR, "docs")
+
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
+
+from backend.seed_data.de_starter import DE_EXERCISES, DE_TOPICS, DE_VOCABULARY
+from backend.seed_data.en_courses import EN_EXERCISES, EN_TOPICS
+from backend.seed_data.en_jku_ai import JKU_EXERCISES, JKU_TOPICS
+from backend.seed_data.en_scenarios import SCENARIOS
+from backend.seed_data.en_vocab import EN_VOCABULARY
+from backend.seed_data.writing_tasks import ACADEMIC_PHRASEBANK, WRITING_TASKS
+
+
+def build() -> None:
+    if os.path.exists(DOCS_DIR):
+        shutil.rmtree(DOCS_DIR)
+    shutil.copytree(STATIC_DIR, DOCS_DIR)
+
+    seed = {
+        "topics": EN_TOPICS + JKU_TOPICS + DE_TOPICS,
+        "exercises": EN_EXERCISES + JKU_EXERCISES + DE_EXERCISES,
+        "vocabulary": EN_VOCABULARY + DE_VOCABULARY,
+        "scenarios": SCENARIOS,
+        "writing_tasks": WRITING_TASKS,
+        "academic_phrasebank": ACADEMIC_PHRASEBANK,
+    }
+    seed_path = os.path.join(DOCS_DIR, "seed_data.json")
+    with open(seed_path, "w", encoding="utf-8") as f:
+        json.dump(seed, f, ensure_ascii=False, indent=2)
+
+    # Prevent GitHub Pages Jekyll from ignoring files
+    open(os.path.join(DOCS_DIR, ".nojekyll"), "w").close()
+
+    print(
+        f"Built GitHub Pages bundle in ./docs/ "
+        f"({len(seed['topics'])} topics, {len(seed['exercises'])} exercises, "
+        f"{len(seed['vocabulary'])} vocab cards, {len(seed['writing_tasks'])} writing tasks)"
+    )
+
+
+if __name__ == "__main__":
+    build()
