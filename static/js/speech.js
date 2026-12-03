@@ -1,6 +1,25 @@
-// Web Speech API wrapper with iOS System Premium Voice support (Zoe/Ava/Siri) + Smart Natural Voice Ranking
+// Speech Engine:
+// 1) Crisp native browser English/German voice ranking (NEVER falls back to Russian locale voice!)
+// 2) Optional Studio-Grade Gemini AI Voice (Kore / Puck / Aoede / Charon) using user's Gemini API key,
+//    with PCM->WAV browser playback, speed control (0.75x/1x/1.25x), in-memory audio cache, and seamless offline fallback.
 
 const voiceListeners = new Set();
+const audioCache = new Map(); // cacheKey -> blobUrl
+let currentAudio = null;
+
+let speechConfig = {
+  geminiApiKey: "",
+  ttsVoiceEn: "",
+  ttsVoiceDe: "",
+};
+
+export function configureSpeech(settings = {}) {
+  speechConfig = {
+    geminiApiKey: (settings.gemini_api_key || "").trim(),
+    ttsVoiceEn: settings.tts_voice_en || "",
+    ttsVoiceDe: settings.tts_voice_de || "",
+  };
+}
 
 function getFreshVoices() {
   if (!("speechSynthesis" in window)) return [];
@@ -23,11 +42,6 @@ export function onVoicesUpdated(cb) {
 
 const NOVELTY_VOICES = /albert|bad news|bahh|bells|boing|bubbles|cellos|eddy|flo|fred|good news|grandma|grandpa|jester|junior|kathy|organ|ralph|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox/i;
 
-function isAppleMobile() {
-  return /iPhone|iPad|iPod/i.test(navigator.userAgent || "") ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-}
-
 function scoreVoice(voice, targetLang) {
   const name = voice.name || "";
   const vLang = (voice.lang || "").toLowerCase();
@@ -38,14 +52,16 @@ function scoreVoice(voice, targetLang) {
   if (NOVELTY_VOICES.test(name)) return -200;
 
   let score = 0;
-  if (vLang === exact) score += 40;
+  if (vLang === exact) score += 45;
   else score += 15;
 
-  if (/premium|natural|neural|siri/i.test(name)) score += 120;
-  if (/enhanced/i.test(name)) score += 95;
-  if (/^google\s/i.test(name)) score += 85;
-  if (/(ava|zoe|evan|jamie|stephanie|matilda|allison|tom|serena|anna|petra|viktor|markus|nicky|aaron)/i.test(name)) score += 55;
-  if (/microsoft.*online/i.test(name)) score += 105;
+  if (/premium|natural|neural|siri/i.test(name)) score += 130;
+  if (/enhanced/i.test(name)) score += 105;
+  if (/microsoft.*online/i.test(name)) score += 110;
+  if (/^google\s/i.test(name)) score += 95;
+  // Best crisp built-in iOS/macOS English & German voices (much cleaner than legacy Samantha)
+  if (/(ava|zoe|evan|jamie|stephanie|matilda|allison|nicky|aaron|arthur|martha|serena|daniel|anna|petra|viktor|markus)/i.test(name)) score += 70;
+  if (/(karen|moira|tessa|fiona)/i.test(name)) score += 40;
   if (/^samantha$/i.test(name) || /^alex$/i.test(name) || /compact/i.test(name)) score -= 25;
 
   return score;
@@ -60,17 +76,15 @@ export function getAvailableVoicesForLang(langCode = "en") {
 }
 
 export function pickBestVoice(lang = "en-US", preferredName = "") {
-  // "__system__" intentionally returns null so iOS/macOS uses the user's chosen system Premium voice (e.g. Zoe)!
-  if (preferredName === "__system__") return null;
-
   const voices = getFreshVoices();
   if (!voices.length) return null;
 
-  if (preferredName) {
+  if (preferredName && !preferredName.startsWith("gemini:") && preferredName !== "__system__") {
     const exactMatch = voices.find((v) => v.name === preferredName);
     if (exactMatch) return exactMatch;
   }
 
+  // Always pick an explicit matching-language voice so Russian-locale iPhones NEVER read English with a Russian voice!
   let best = null;
   let bestScore = -999;
   for (const v of voices) {
@@ -80,30 +94,137 @@ export function pickBestVoice(lang = "en-US", preferredName = "") {
       best = v;
     }
   }
-
-  // On iOS, Safari hides downloaded Premium voices (like Zoe/Ava) from getVoices().
-  // If getVoices() only exposes low-tier compact voices (score < 90), leave voice=null so iOS uses the system default!
-  if (isAppleMobile() && !preferredName && bestScore < 90) {
-    return null;
-  }
   return best;
 }
 
-export function speakText(text, { lang = "en-US", rate = 1.0, voiceName = "" } = {}) {
-  if (!text || !("speechSynthesis" in window)) return false;
+// Convert base64 raw 16-bit PCM (L16) from Gemini TTS to a playable WAV Blob URL
+function pcmBase64ToWavBlobUrl(base64Data, sampleRate = 24000) {
+  const bin = atob(base64Data);
+  const pcmLen = bin.length;
+  const buffer = new ArrayBuffer(44 + pcmLen);
+  const view = new DataView(buffer);
+
+  const writeStr = (off, str) => {
+    for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
+  };
+  writeStr(0, "RIFF");
+  view.setUint32(4, 36 + pcmLen, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true); // PCM
+  view.setUint16(22, 1, true); // mono
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, "data");
+  view.setUint32(40, pcmLen, true);
+
+  const bytes = new Uint8Array(buffer, 44);
+  for (let i = 0; i < pcmLen; i++) bytes[i] = bin.charCodeAt(i);
+
+  const blob = new Blob([buffer], { type: "audio/wav" });
+  return URL.createObjectURL(blob);
+}
+
+async function speakViaGeminiTTS(text, voicePersona, rate, apiKey) {
+  const cacheKey = `${voicePersona}:${text.trim()}`;
+  let blobUrl = audioCache.get(cacheKey);
+
+  if (!blobUrl) {
+    const models = ["gemini-3.8-flash-tts", "gemini-2.5-flash-preview-tts"];
+    let audioPart = null;
+
+    for (const model of models) {
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text }] }],
+              generationConfig: {
+                responseModalities: ["AUDIO"],
+                speechConfig: {
+                  voiceConfig: { prebuiltVoiceConfig: { voiceName: voicePersona } },
+                },
+              },
+            }),
+          }
+        );
+        if (!res.ok) continue;
+        const data = await res.json();
+        const parts = data?.candidates?.[0]?.content?.parts || [];
+        audioPart = parts.find((p) => p.inlineData?.data);
+        if (audioPart) break;
+      } catch (_) {}
+    }
+
+    if (!audioPart) return false;
+    const mime = audioPart.inlineData.mimeType || "audio/L16;rate=24000";
+    if (mime.includes("L16") || mime.includes("pcm")) {
+      const rateMatch = mime.match(/rate=(\d+)/);
+      const sr = rateMatch ? Number(rateMatch[1]) : 24000;
+      blobUrl = pcmBase64ToWavBlobUrl(audioPart.inlineData.data, sr);
+    } else {
+      const bin = atob(audioPart.inlineData.data);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      blobUrl = URL.createObjectURL(new Blob([arr], { type: mime }));
+    }
+    // Keep cache bounded
+    if (audioCache.size > 60) {
+      const firstKey = audioCache.keys().next().value;
+      URL.revokeObjectURL(audioCache.get(firstKey));
+      audioCache.delete(firstKey);
+    }
+    audioCache.set(cacheKey, blobUrl);
+  }
+
+  stopSpeaking();
+  currentAudio = new Audio(blobUrl);
+  currentAudio.playbackRate = Math.max(0.5, Math.min(1.5, Number(rate) || 1.0));
+  await currentAudio.play();
+  return true;
+}
+
+function speakViaBrowser(text, lang, rate, voiceName) {
+  if (!("speechSynthesis" in window)) return false;
   window.speechSynthesis.cancel();
   const utter = new SpeechSynthesisUtterance(text);
   utter.lang = lang;
   utter.rate = Math.max(0.5, Math.min(1.5, Number(rate) || 1.0));
-
   const chosen = pickBestVoice(lang, voiceName);
   if (chosen) utter.voice = chosen;
-
   window.speechSynthesis.speak(utter);
   return true;
 }
 
+export function speakText(text, { lang = "en-US", rate = 1.0, voiceName = "" } = {}) {
+  if (!text) return false;
+  stopSpeaking();
+
+  const effectiveVoice = voiceName || (lang.startsWith("de") ? speechConfig.ttsVoiceDe : speechConfig.ttsVoiceEn) || "";
+  if (effectiveVoice.startsWith("gemini:") && speechConfig.geminiApiKey) {
+    const persona = effectiveVoice.split(":")[1] || "Aoede";
+    speakViaGeminiTTS(text, persona, rate, speechConfig.geminiApiKey).then((ok) => {
+      if (!ok) speakViaBrowser(text, lang, rate, "");
+    }).catch(() => {
+      speakViaBrowser(text, lang, rate, "");
+    });
+    return true;
+  }
+
+  return speakViaBrowser(text, lang, rate, effectiveVoice);
+}
+
 export function stopSpeaking() {
+  if (currentAudio) {
+    try { currentAudio.pause(); currentAudio.currentTime = 0; } catch (_) {}
+    currentAudio = null;
+  }
   if ("speechSynthesis" in window) window.speechSynthesis.cancel();
 }
 

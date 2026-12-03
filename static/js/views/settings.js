@@ -70,22 +70,14 @@ export async function renderSettings(root, ctx) {
         </label>
 
         <label class="field">
-          <span>Голос озвучки English (выберите самый естественный)</span>
+          <span>Голос озвучки English</span>
           <div style="display:flex; gap:8px;">
-            <select id="set-voice-en" style="flex:1;">
-              <option value="" ${!s.tts_voice_en ? "selected" : ""}>✨ Авто (лучший доступный / системный iOS)</option>
-              <option value="__system__" ${s.tts_voice_en === "__system__" ? "selected" : ""}>📱 Системный голос iPhone/Mac (Zoe / Ava / Siri из iOS)</option>
-              ${getAvailableVoicesForLang("en")
-                .map(
-                  (v) => `<option value="${escapeHtml(v.name)}" ${s.tts_voice_en === v.name ? "selected" : ""}>${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`
-                )
-                .join("")}
-            </select>
+            <select id="set-voice-en" style="flex:1;"></select>
             <button type="button" class="btn secondary sm" id="test-voice-btn">🔊 Тест</button>
           </div>
         </label>
         <div style="font-size:12px; color:var(--text-secondary); margin-top:-6px; background:var(--bg-canvas); padding:9px 11px; border-radius:11px; border:1px solid var(--border-hairline);">
-          💡 <strong>Если скачали Zoe / Ava (Premium) на iPhone, но её нет в списке:</strong> Safari на iOS скрывает имена Premium-голосов из списка сайтов ради приватности. Просто поставьте синюю галочку ✓ напротив <strong>Zoe</strong> в <em>Настройках iPhone → Универсальный доступ → Устный контент → Голоса → Английский</em>, полностью закройте и заново откройте приложение, выберите здесь <strong>«📱 Системный голос iPhone/Mac»</strong> и нажмите <strong>«🔊 Тест»</strong>!
+          💡 <strong>Без акцента на iPhone:</strong> выберите <strong>🎙️ Gemini AI (Aoede / Puck / Kore)</strong> — звучит как живой диктор (использует ваш ключ Gemini и кэширует фразы), <strong>или</strong> выберите бесплатный встроенный английский голос устройства (лучшие на iPhone: <strong>Nicky, Aaron, Arthur, Martha, Daniel</strong>).
         </div>
 
         <div class="form-row-2">
@@ -212,16 +204,31 @@ export async function renderSettings(root, ctx) {
   const populateVoices = () => {
     const sel = root.querySelector("#set-voice-en");
     if (!sel) return;
-    const curVal = sel.value || s.tts_voice_en || "";
-    const opts = [
-      `<option value="" ${!curVal ? "selected" : ""}>✨ Авто (лучший доступный / системный iOS)</option>`,
-      `<option value="__system__" ${curVal === "__system__" ? "selected" : ""}>📱 Системный голос iPhone/Mac (Zoe / Ava / Siri из iOS)</option>`,
-      ...getAvailableVoicesForLang("en").map(
-        (v) => `<option value="${escapeHtml(v.name)}" ${curVal === v.name ? "selected" : ""}>${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`
-      ),
-    ];
-    sel.innerHTML = opts.join("");
+    const saved = s.tts_voice_en === "__system__" ? "" : (s.tts_voice_en || "");
+    const curVal = sel.value || saved;
+    const hasKey = Boolean(s.has_gemini_key || root.querySelector("#set-gemini-key")?.value?.trim());
+    const geminiGroup = hasKey
+      ? `<optgroup label="🎙️ Живой студийный голос (Gemini AI)">
+          <option value="gemini:Aoede" ${curVal === "gemini:Aoede" ? "selected" : ""}>🎙️ Gemini Aoede (мягкий женский)</option>
+          <option value="gemini:Kore" ${curVal === "gemini:Kore" ? "selected" : ""}>🎙️ Gemini Kore (чёткий женский)</option>
+          <option value="gemini:Puck" ${curVal === "gemini:Puck" ? "selected" : ""}>🎙️ Gemini Puck (живой мужской)</option>
+          <option value="gemini:Charon" ${curVal === "gemini:Charon" ? "selected" : ""}>🎙️ Gemini Charon (спокойный мужской)</option>
+        </optgroup>`
+      : "";
+    const browserVoices = getAvailableVoicesForLang("en");
+    sel.innerHTML = `
+      <option value="" ${!curVal ? "selected" : ""}>✨ Авто (лучший бесплатный английский голос)</option>
+      ${geminiGroup}
+      <optgroup label="📱 Бесплатные голоса устройства (0 токенов)">
+        ${browserVoices
+          .map(
+            (v) => `<option value="${escapeHtml(v.name)}" ${curVal === v.name ? "selected" : ""}>${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`
+          )
+          .join("")}
+      </optgroup>
+    `;
   };
+  populateVoices();
   const unsubVoices = onVoicesUpdated(populateVoices);
   setTimeout(populateVoices, 400);
   ctx.onCleanup(() => unsubVoices());

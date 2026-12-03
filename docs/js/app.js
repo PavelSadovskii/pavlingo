@@ -1,6 +1,6 @@
 import { api } from "./api.js";
 import { hydrateIcons, ICONS } from "./icons.js";
-import { speakText } from "./speech.js";
+import { configureSpeech, speakText } from "./speech.js";
 import { renderChat } from "./views/chat.js";
 import { renderCourses } from "./views/courses.js";
 import { renderDashboard } from "./views/dashboard.js";
@@ -53,6 +53,7 @@ function resolveTheme(themePref) {
 
 function applySettings(settings) {
   if (!settings) return;
+  configureSpeech(settings);
   const brand = settings.brand_name || "Pavlingo";
   document.title = `${brand} — Personal Language Studio`;
   document.getElementById("sidebar-brand-name").textContent = brand;
