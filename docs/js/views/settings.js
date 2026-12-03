@@ -207,14 +207,12 @@ export async function renderSettings(root, ctx) {
     const saved = s.tts_voice_en === "__system__" ? "" : (s.tts_voice_en || "");
     const curVal = sel.value || saved;
     const hasKey = Boolean(s.has_gemini_key || root.querySelector("#set-gemini-key")?.value?.trim());
-    const geminiGroup = hasKey
-      ? `<optgroup label="🎙️ Живой студийный голос (Gemini AI)">
+    const geminiGroup = `<optgroup label="🎙️ Живой студийный голос Gemini AI ${hasKey ? "(готов!)" : "(вставьте ключ Gemini ниже)"}">
           <option value="gemini:Aoede" ${curVal === "gemini:Aoede" ? "selected" : ""}>🎙️ Gemini Aoede (мягкий женский)</option>
           <option value="gemini:Kore" ${curVal === "gemini:Kore" ? "selected" : ""}>🎙️ Gemini Kore (чёткий женский)</option>
           <option value="gemini:Puck" ${curVal === "gemini:Puck" ? "selected" : ""}>🎙️ Gemini Puck (живой мужской)</option>
           <option value="gemini:Charon" ${curVal === "gemini:Charon" ? "selected" : ""}>🎙️ Gemini Charon (спокойный мужской)</option>
-        </optgroup>`
-      : "";
+        </optgroup>`;
     const browserVoices = getAvailableVoicesForLang("en");
     sel.innerHTML = `
       <option value="" ${!curVal ? "selected" : ""}>✨ Авто (лучший бесплатный английский голос)</option>
@@ -222,7 +220,7 @@ export async function renderSettings(root, ctx) {
       <optgroup label="📱 Бесплатные голоса устройства (0 токенов)">
         ${browserVoices
           .map(
-            (v) => `<option value="${escapeHtml(v.name)}" ${curVal === v.name ? "selected" : ""}>${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`
+            (v) => `<option value="${escapeHtml(v.voiceURI || v.name)}" ${curVal === v.voiceURI || curVal === v.name ? "selected" : ""}>${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`
           )
           .join("")}
       </optgroup>

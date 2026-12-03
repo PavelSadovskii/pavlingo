@@ -46,26 +46,29 @@ const HUMAN_VOICE_WHITELIST = /(zoe|зои|ava|ава|evan|эван|jamie|дже
 
 function scoreVoice(voice, targetLang) {
   const name = voice.name || "";
+  const uri = voice.voiceURI || "";
+  const combined = `${name} ${uri}`;
   const vLang = (voice.lang || "").toLowerCase();
   const exact = targetLang.toLowerCase();
   const short = exact.split("-")[0];
 
   if (!vLang.startsWith(short)) return -999;
   if (NOVELTY_VOICES.test(name)) return -500;
-  if (!HUMAN_VOICE_WHITELIST.test(name)) return -300;
+  if (!HUMAN_VOICE_WHITELIST.test(combined)) return -300;
 
   let score = 0;
   if (vLang === exact) score += 45;
   else score += 15;
 
-  // Highest tier: Premium / Высшее качество / Neural / Natural / Siri (Zoe Premium automatically wins!)
-  if (/premium|высшее качество|natural|neural|siri/i.test(name)) score += 160;
-  if (/enhanced|улучшен/i.test(name)) score += 120;
-  if (/microsoft.*online/i.test(name)) score += 115;
+  // Highest tier: Premium / Высшее качество / Enhanced / Neural / Natural / Siri (check both name & voiceURI!)
+  if (/premium|высшее качество|natural|neural|siri/i.test(combined)) score += 160;
+  if (/enhanced|улучшен/i.test(combined)) score += 120;
+  if (/microsoft.*online/i.test(combined)) score += 115;
   if (/^google\s/i.test(name)) score += 100;
   if (/(zoe|зои|ava|ава|evan|эван|jamie|джейми|stephanie|стефани|nicky|никки|aaron|аарон|arthur|артур|martha|марта|serena|серена|daniel|дэниэл|anna|анна|petra|петра)/i.test(name)) score += 70;
   if (/(karen|карен|moira|мойра|tessa|тесса|rishi|риши|fiona|фиона)/i.test(name)) score += 35;
-  if (/^(samantha|саманта|alex|алекс)$/i.test(name.trim()) || /compact|компакт/i.test(name)) score -= 20;
+  if (/super-compact/i.test(uri)) score -= 35;
+  else if (/^(samantha|саманта|alex|алекс)$/i.test(name.trim()) || /compact|компакт/i.test(combined)) score -= 20;
 
   return score;
 }
@@ -73,13 +76,25 @@ function scoreVoice(voice, targetLang) {
 export function getAvailableVoicesForLang(langCode = "en") {
   const voices = getFreshVoices();
   const prefix = langCode.toLowerCase().split("-")[0];
-  return voices
+  const sorted = voices
     .filter((v) => {
       const name = v.name || "";
+      const uri = v.voiceURI || "";
       const vLang = (v.lang || "").toLowerCase();
-      return vLang.startsWith(prefix) && !NOVELTY_VOICES.test(name) && HUMAN_VOICE_WHITELIST.test(name);
+      return vLang.startsWith(prefix) && !NOVELTY_VOICES.test(name) && HUMAN_VOICE_WHITELIST.test(`${name} ${uri}`);
     })
     .sort((a, b) => scoreVoice(b, langCode) - scoreVoice(a, langCode));
+
+  // Deduplicate iOS duplicate display names (keep the highest-quality voiceURI for each name+lang)
+  const seen = new Set();
+  const unique = [];
+  for (const v of sorted) {
+    const key = `${(v.name || "").toLowerCase()}|${(v.lang || "").toLowerCase()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(v);
+  }
+  return unique;
 }
 
 export function pickBestVoice(lang = "en-US", preferredName = "") {
@@ -87,11 +102,15 @@ export function pickBestVoice(lang = "en-US", preferredName = "") {
   if (!voices.length) return null;
 
   if (preferredName && !preferredName.startsWith("gemini:") && preferredName !== "__system__") {
-    const exactMatch = voices.find((v) => v.name === preferredName);
-    if (exactMatch) return exactMatch;
+    // Prefer matching by voiceURI first, otherwise pick the highest-scoring voice with that display name
+    const byUri = voices.find((v) => v.voiceURI === preferredName);
+    if (byUri) return byUri;
+    const byName = voices
+      .filter((v) => v.name === preferredName)
+      .sort((a, b) => scoreVoice(b, lang) - scoreVoice(a, lang));
+    if (byName.length) return byName[0];
   }
 
-  // Always pick an explicit matching-language voice so Russian-locale iPhones NEVER read English with a Russian voice!
   let best = null;
   let bestScore = -999;
   for (const v of voices) {
