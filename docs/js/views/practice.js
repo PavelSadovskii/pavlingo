@@ -65,7 +65,9 @@ export async function renderPractice(root, ctx) {
   const settings = data.settings;
   const hasGemini = Boolean(settings.has_gemini_key && settings.ai_provider === "gemini");
   const ttsLang = lang === "de" ? (settings.tts_accent_de || "de-DE") : (settings.tts_accent_en || "en-US");
+  const ttsVoice = lang === "de" ? (settings.tts_voice_de || "") : (settings.tts_voice_en || "");
   let ttsRate = Number(settings.tts_rate || 1.0);
+  const say = (txt, rateOverride = ttsRate) => speakText(txt, { lang: ttsLang, rate: rateOverride, voiceName: ttsVoice });
 
   let mode = params.practiceMode || "typing"; // typing | builder | dictation | cloze | speaking
   let queueMode = params.mode || (params.topicId ? "topic" : "mixed");
@@ -128,7 +130,7 @@ export async function renderPractice(root, ctx) {
       const avoid = usedClozeByItem.get(item.id) || new Set();
       currentCloze = buildDynamicCloze(item, avoid, forceNewBlank || isRetryRound);
       if (mode === "dictation" || mode === "speaking") {
-        setTimeout(() => speakText(item.target_text, { lang: ttsLang, rate: ttsRate }), 220);
+        setTimeout(() => say(item.target_text), 220);
       }
     }
   }
@@ -136,12 +138,12 @@ export async function renderPractice(root, ctx) {
   function renderDiffTokens(diff = []) {
     return diff
       .map((op) => {
-        if (op.type === "equal") return `<span>${escapeHtml(op.text)}</span>`;
+        if (op.type === "equal") return renderClickableWords(op.text);
         if (op.type === "replace") {
-          return `<span class="diff-wrong">${escapeHtml(op.user)}</span><span class="diff-expected">${escapeHtml(op.expected)}</span>`;
+          return `<span class="diff-wrong">${escapeHtml(op.user)}</span><span class="diff-expected">${renderClickableWords(op.expected)}</span>`;
         }
         if (op.type === "extra") return `<span class="diff-wrong">${escapeHtml(op.user)}</span>`;
-        if (op.type === "missing") return `<span class="diff-expected">+ ${escapeHtml(op.expected)}</span>`;
+        if (op.type === "missing") return `<span class="diff-expected">+ ${renderClickableWords(op.expected)}</span>`;
         return "";
       })
       .join(" ");
@@ -385,7 +387,7 @@ export async function renderPractice(root, ctx) {
                       <div style="display:flex; gap:6px; flex-wrap:wrap;">
                         <button class="btn secondary sm" id="speak-native">${ICONS.volume} 1x</button>
                         <button class="btn secondary sm" id="speak-native-slow">0.75x</button>
-                        <button class="chip-btn" id="save-phrase-srs-btn">+ Фразу в словарь</button>
+                        <button class="chip-btn" id="save-phrase-srs-btn">+ Конструкцию в словарь (SRS)</button>
                       </div>
                     </div>
                     ${
@@ -434,9 +436,9 @@ export async function renderPractice(root, ctx) {
       draw();
     });
 
-    root.querySelector("#play-dictation")?.addEventListener("click", () => speakText(item.target_text, { lang: ttsLang, rate: ttsRate }));
-    root.querySelector("#play-slow")?.addEventListener("click", () => speakText(item.target_text, { lang: ttsLang, rate: 0.75 }));
-    root.querySelector("#shadow-listen-btn")?.addEventListener("click", () => speakText(item.target_text, { lang: ttsLang, rate: ttsRate }));
+    root.querySelector("#play-dictation")?.addEventListener("click", () => say(item.target_text));
+    root.querySelector("#play-slow")?.addEventListener("click", () => say(item.target_text, 0.75));
+    root.querySelector("#shadow-listen-btn")?.addEventListener("click", () => say(item.target_text));
 
     const textarea = root.querySelector("#answer-input");
     if (textarea && !checkedResult) {
@@ -513,8 +515,8 @@ export async function renderPractice(root, ctx) {
     root.querySelector("#skip-btn")?.addEventListener("click", () => submitAnswer(true));
     root.querySelector("#check-btn")?.addEventListener("click", () => submitAnswer(false));
 
-    root.querySelector("#speak-native")?.addEventListener("click", () => speakText(nativeSentence, { lang: ttsLang, rate: 1.0 }));
-    root.querySelector("#speak-native-slow")?.addEventListener("click", () => speakText(nativeSentence, { lang: ttsLang, rate: 0.75 }));
+    root.querySelector("#speak-native")?.addEventListener("click", () => say(nativeSentence, 1.0));
+    root.querySelector("#speak-native-slow")?.addEventListener("click", () => say(nativeSentence, 0.75));
 
     root.querySelector("#save-phrase-srs-btn")?.addEventListener("click", () => {
       openWordModal({
@@ -591,7 +593,7 @@ export async function renderPractice(root, ctx) {
     }
 
     if (settings.auto_play_audio !== "false") {
-      speakText(item.native_variant || item.target_text, { lang: ttsLang, rate: ttsRate });
+      say(item.native_variant || item.target_text);
     }
     draw();
   }

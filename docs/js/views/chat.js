@@ -12,6 +12,7 @@ export async function renderChat(root, ctx) {
   const settings = data.settings;
   const scenarios = data.scenarios || [];
   const ttsLang = lang === "de" ? (settings.tts_accent_de || "de-DE") : (settings.tts_accent_en || "en-US");
+  const ttsVoice = lang === "de" ? (settings.tts_voice_de || "") : (settings.tts_voice_en || "");
   const ttsRate = Number(settings.tts_rate || 1.0);
 
   let activeScenario = scenarios[0] || null;
@@ -34,7 +35,7 @@ export async function renderChat(root, ctx) {
     lastHint = messages[0]?.feedback?.hint_for_next_turn || sc.starter_hint || "";
     draw();
     if (settings.auto_play_audio !== "false" && messages[0]?.content) {
-      speakText(messages[0].content, { lang: ttsLang, rate: ttsRate });
+      speakText(messages[0].content, { lang: ttsLang, rate: ttsRate, voiceName: ttsVoice });
     }
   }
 
@@ -223,7 +224,7 @@ export async function renderChat(root, ctx) {
     });
 
     root.querySelectorAll("[data-speak-text]").forEach((btn) => {
-      btn.addEventListener("click", () => speakText(btn.getAttribute("data-speak-text"), { lang: ttsLang, rate: ttsRate }));
+      btn.addEventListener("click", () => speakText(btn.getAttribute("data-speak-text"), { lang: ttsLang, rate: ttsRate, voiceName: ttsVoice }));
     });
 
     root.querySelectorAll("[data-toggle-trans]").forEach((btn) => {
@@ -265,7 +266,7 @@ export async function renderChat(root, ctx) {
         messages.push(res.user_message, res.assistant_message);
         lastHint = res.assistant_message?.feedback?.hint_for_next_turn || "";
         if (settings.auto_play_audio !== "false" && res.assistant_message?.content) {
-          speakText(res.assistant_message.content, { lang: ttsLang, rate: ttsRate });
+          speakText(res.assistant_message.content, { lang: ttsLang, rate: ttsRate, voiceName: ttsVoice });
         }
         refresh({ silent: true });
       } catch (err) {

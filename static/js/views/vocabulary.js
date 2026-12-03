@@ -11,6 +11,7 @@ export async function renderVocabulary(root, ctx) {
   const lang = data.language;
   const settings = data.settings;
   const ttsLang = lang === "de" ? (settings.tts_accent_de || "de-DE") : (settings.tts_accent_en || "en-US");
+  const ttsVoice = lang === "de" ? (settings.tts_voice_de || "") : (settings.tts_voice_en || "");
   const ttsRate = Number(settings.tts_rate || 1.0);
 
   let viewMode = params.startReview ? "review" : "list"; // 'list' | 'review'
@@ -122,7 +123,7 @@ export async function renderVocabulary(root, ctx) {
       });
       root.querySelector("#srs-speak-btn").addEventListener("click", (e) => {
         e.stopPropagation();
-        speakText(card.term, { lang: ttsLang, rate: ttsRate });
+        speakText(card.term, { lang: ttsLang, rate: ttsRate, voiceName: ttsVoice });
       });
       root.querySelector("#srs-card").addEventListener("click", () => {
         if (!flipped) {
@@ -142,7 +143,7 @@ export async function renderVocabulary(root, ctx) {
           flipped = false;
           draw();
           if (reviewQueue[reviewIdx] && settings.auto_play_audio !== "false") {
-            speakText(reviewQueue[reviewIdx].term, { lang: ttsLang, rate: ttsRate });
+            speakText(reviewQueue[reviewIdx].term, { lang: ttsLang, rate: ttsRate, voiceName: ttsVoice });
           }
         });
       });
@@ -330,7 +331,7 @@ export async function renderVocabulary(root, ctx) {
       searchTimer = setTimeout(loadVocab, 180);
     });
     root.querySelectorAll("[data-speak]").forEach((b) => {
-      b.addEventListener("click", () => speakText(b.getAttribute("data-speak"), { lang: ttsLang, rate: ttsRate }));
+      b.addEventListener("click", () => speakText(b.getAttribute("data-speak"), { lang: ttsLang, rate: ttsRate, voiceName: ttsVoice }));
     });
     root.querySelectorAll("[data-del-word]").forEach((b) => {
       b.addEventListener("click", async () => {

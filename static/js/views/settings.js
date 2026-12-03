@@ -1,4 +1,5 @@
 import { api } from "../api.js";
+import { getAvailableVoicesForLang, speakText } from "../speech.js";
 
 function escapeHtml(s = "") {
   return String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
@@ -67,6 +68,24 @@ export async function renderSettings(root, ctx) {
             <option value="en-GB" ${s.tts_accent_en === "en-GB" ? "selected" : ""}>🇬🇧 British (en-GB)</option>
           </select>
         </label>
+
+        <label class="field">
+          <span>Голос озвучки English (выберите самый естественный)</span>
+          <div style="display:flex; gap:8px;">
+            <select id="set-voice-en" style="flex:1;">
+              <option value="">✨ Авто (лучший доступный голос)</option>
+              ${getAvailableVoicesForLang("en")
+                .map(
+                  (v) => `<option value="${escapeHtml(v.name)}" ${s.tts_voice_en === v.name ? "selected" : ""}>${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`
+                )
+                .join("")}
+            </select>
+            <button type="button" class="btn secondary sm" id="test-voice-btn">🔊 Тест</button>
+          </div>
+        </label>
+        <div style="font-size:12px; color:var(--text-secondary); margin-top:-6px; background:var(--bg-canvas); padding:9px 11px; border-radius:11px; border:1px solid var(--border-hairline);">
+          💡 <strong>Как получить студийный голос бесплатно (0 токенов):</strong> на Mac/iPhone откройте <em>Настройки → Универсальный доступ → Устный контент → Голоса → Английский</em> и скачайте бесплатный голос <strong>Ava (Premium)</strong>, <strong>Zoe (Premium)</strong> или <strong>Daniel (Enhanced)</strong> — либо откройте сайт в Chrome/Edge (там встроены нейронные голоса Google/Microsoft).
+        </div>
 
         <div class="form-row-2">
           <label class="field">
@@ -189,6 +208,17 @@ export async function renderSettings(root, ctx) {
     });
   });
 
+  root.querySelector("#test-voice-btn")?.addEventListener("click", () => {
+    const vName = root.querySelector("#set-voice-en")?.value || "";
+    const acc = root.querySelector("#set-accent-en")?.value || "en-US";
+    const rate = Number(root.querySelector("#set-rate")?.value || 1.0);
+    speakText("This model generalizes well to unseen data, albeit at the cost of longer inference time.", {
+      lang: acc,
+      rate,
+      voiceName: vName,
+    });
+  });
+
   root.querySelector("#brand-theme-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const updated = await api.saveSettings({
@@ -197,6 +227,7 @@ export async function renderSettings(root, ctx) {
       daily_goal_xp: root.querySelector("#set-goal-xp").value,
       daily_new_words_limit: root.querySelector("#set-new-words").value,
       tts_accent_en: root.querySelector("#set-accent-en").value,
+      tts_voice_en: root.querySelector("#set-voice-en")?.value || "",
       tts_rate: root.querySelector("#set-rate").value,
       auto_play_audio: root.querySelector("#set-autoplay").value,
     });
