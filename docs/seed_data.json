@@ -553,6 +553,74 @@
       "difficulty": "B2"
     },
     {
+      "id": "en_cond_7",
+      "topic_id": "en_b2_conditionals",
+      "language_code": "en",
+      "prompt_ru": "Если бы мы добавили раннюю остановку, модель не переобучилась бы так быстро.",
+      "target_text": "If we had added early stopping, the model would not have overfit so quickly.",
+      "alternatives": [
+        "If we had used early stopping, the model wouldn't have overfitted so quickly."
+      ],
+      "native_variant": "Had we added early stopping, the model wouldn't have overfit so fast.",
+      "hint": "3rd Conditional: If + had added ... would not have overfit",
+      "explanation_ru": "Для нереального прошлого используем 3rd Conditional: If + had + V3, would (not) have + V3.",
+      "error_category": "Конструкции",
+      "cloze_sentence": "If we had added early stopping, the model would not ___ overfit so quickly.",
+      "cloze_answer": "have",
+      "difficulty": "B2"
+    },
+    {
+      "id": "en_cond_8",
+      "topic_id": "en_b2_conditionals",
+      "language_code": "en",
+      "prompt_ru": "Если ты не зафиксируешь random seed, результаты будут меняться при каждом запуске.",
+      "target_text": "If you do not fix the random seed, the results will vary on every run.",
+      "alternatives": [
+        "Unless you fix the random seed, the results will change every time."
+      ],
+      "native_variant": "Unless you fix the random seed, your results will vary from run to run.",
+      "hint": "1st Conditional: If you do not fix ... will vary",
+      "explanation_ru": "Реальное условие в будущем: в части с if ставим Present Simple (do not fix), в главной — will.",
+      "error_category": "Конструкции",
+      "cloze_sentence": "If you do not fix the random seed, the results ___ vary on every run.",
+      "cloze_answer": "will",
+      "difficulty": "B1"
+    },
+    {
+      "id": "en_cond_9",
+      "topic_id": "en_b2_conditionals",
+      "language_code": "en",
+      "prompt_ru": "Если бы у меня не было экзамена завтра, я бы поехал с вами в Вену.",
+      "target_text": "If I did not have an exam tomorrow, I would go to Vienna with you.",
+      "alternatives": [
+        "If I didn't have an exam tomorrow, I'd come to Vienna with you."
+      ],
+      "native_variant": "If I didn't have an exam tomorrow, I'd totally join you for Vienna.",
+      "hint": "2nd Conditional: If I did not have ... I would go",
+      "explanation_ru": "Нереальное условие для настоящего/ближайшего будущего: If + Past Simple, would + V1.",
+      "error_category": "Конструкции",
+      "cloze_sentence": "If I ___ not have an exam tomorrow, I would go to Vienna with you.",
+      "cloze_answer": "did",
+      "difficulty": "B2"
+    },
+    {
+      "id": "en_cond_10",
+      "topic_id": "en_b2_conditionals",
+      "language_code": "en",
+      "prompt_ru": "Если бы он тогда выучил линейную алгебру хорошо, сейчас он бы понимал SVD без труда.",
+      "target_text": "If he had learned linear algebra well back then, he would understand SVD effortlessly now.",
+      "alternatives": [
+        "If he had learnt linear algebra well then, he would easily understand SVD now."
+      ],
+      "native_variant": "If he'd nailed linear algebra back then, he'd breeze through SVD now.",
+      "hint": "Mixed Conditional: had learned (прошлое) ... would understand (сейчас)",
+      "explanation_ru": "Смешанное условное (3+2): прошлое условие (had + V3) влияет на настоящее состояние (would + V1).",
+      "error_category": "Конструкции",
+      "cloze_sentence": "If he had learned linear algebra well back then, he ___ understand SVD effortlessly now.",
+      "cloze_answer": "would",
+      "difficulty": "C1"
+    },
+    {
       "id": "en_inv_1",
       "topic_id": "en_c1_inversion",
       "language_code": "en",
@@ -657,6 +725,74 @@
       "difficulty": "C1"
     },
     {
+      "id": "en_inv_7",
+      "topic_id": "en_c1_inversion",
+      "language_code": "en",
+      "prompt_ru": "Ни при каких обстоятельствах нельзя обучать скейлер на тестовых данных.",
+      "target_text": "Under no circumstances should you fit the scaler on the test data.",
+      "alternatives": [
+        "Under no circumstances must you fit the scaler on test data."
+      ],
+      "native_variant": "Under no circumstances should you ever fit a scaler on test data.",
+      "hint": "Under no circumstances + should + you + fit",
+      "explanation_ru": "Отрицательный оборот Under no circumstances в начале фразы требует инверсию: should + подлежащее.",
+      "error_category": "Порядок слов",
+      "cloze_sentence": "Under no circumstances ___ you fit the scaler on the test data.",
+      "cloze_answer": "should",
+      "difficulty": "C1"
+    },
+    {
+      "id": "en_inv_8",
+      "topic_id": "en_c1_inversion",
+      "language_code": "en",
+      "prompt_ru": "Если вдруг возникнут вопросы по домашнему заданию, смело пишите мне.",
+      "target_text": "Should you have any questions about the assignment, feel free to email me.",
+      "alternatives": [
+        "Should you have any questions regarding the assignment, feel free to write to me."
+      ],
+      "native_variant": "Should any questions come up about the assignment, feel free to reach out.",
+      "hint": "Условная инверсия 1st Conditional: Should you have...",
+      "explanation_ru": "Формальная замена «If you have...» в деловых и университетских письмах: Should + Subject + V1.",
+      "error_category": "Порядок слов",
+      "cloze_sentence": "___ you have any questions about the assignment, feel free to email me.",
+      "cloze_answer": "Should",
+      "difficulty": "C1"
+    },
+    {
+      "id": "en_inv_9",
+      "topic_id": "en_c1_inversion",
+      "language_code": "en",
+      "prompt_ru": "Едва я отправил код, как заметил опечатку в условии цикла.",
+      "target_text": "Hardly had I submitted the code when I noticed a typo in the loop condition.",
+      "alternatives": [
+        "No sooner had I submitted the code than I noticed a typo in the loop condition."
+      ],
+      "native_variant": "No sooner had I pushed the code than I spotted a typo in the loop.",
+      "hint": "Hardly had I + V3 ... when / No sooner had I ... than",
+      "explanation_ru": "Связки Hardly ... when и No sooner ... than в начале предложения всегда идут с инверсией had + подлежащее.",
+      "error_category": "Порядок слов",
+      "cloze_sentence": "Hardly ___ I submitted the code when I noticed a typo in the loop condition.",
+      "cloze_answer": "had",
+      "difficulty": "C1"
+    },
+    {
+      "id": "en_inv_10",
+      "topic_id": "en_c1_inversion",
+      "language_code": "en",
+      "prompt_ru": "Будь я на месте рецензента, я бы попросил добавить доверительные интервалы.",
+      "target_text": "Were I the reviewer, I would ask to include confidence intervals.",
+      "alternatives": [
+        "Were I in the reviewer's place, I would ask for confidence intervals."
+      ],
+      "native_variant": "Were I reviewing this paper, I'd ask for confidence intervals.",
+      "hint": "Условная инверсия 2nd Conditional: Were I...",
+      "explanation_ru": "В 2nd Conditional можно опустить if и вынести Were вперёд: Were I = If I were.",
+      "error_category": "Порядок слов",
+      "cloze_sentence": "___ I the reviewer, I would ask to include confidence intervals.",
+      "cloze_answer": "Were",
+      "difficulty": "C1"
+    },
+    {
       "id": "en_conn_1",
       "topic_id": "en_b2_connectors",
       "language_code": "en",
@@ -758,6 +894,74 @@
       "error_category": "Лексика",
       "cloze_sentence": "The model achieved high accuracy, ___ at the cost of longer inference time.",
       "cloze_answer": "albeit",
+      "difficulty": "C1"
+    },
+    {
+      "id": "en_conn_7",
+      "topic_id": "en_b2_connectors",
+      "language_code": "en",
+      "prompt_ru": "Учитывая, что выборка несбалансирована, мы оцениваем модель по F1-мере.",
+      "target_text": "Given that the dataset is imbalanced, we evaluate the model using the F1 score.",
+      "alternatives": [
+        "Given that the sample is imbalanced, we evaluate the model by F1-score."
+      ],
+      "native_variant": "Given the class imbalance, we evaluate the model with F1-score.",
+      "hint": "Given that = учитывая, что",
+      "explanation_ru": "Given that + придаточное предложение — отличная академическая связка для обоснования выбора.",
+      "error_category": "Конструкции",
+      "cloze_sentence": "___ that the dataset is imbalanced, we evaluate the model using the F1 score.",
+      "cloze_answer": "Given",
+      "difficulty": "B2"
+    },
+    {
+      "id": "en_conn_8",
+      "topic_id": "en_b2_connectors",
+      "language_code": "en",
+      "prompt_ru": "Мы удалили дубликаты; следовательно, утечка данных была устранена.",
+      "target_text": "We removed the duplicates; consequently, the data leakage was eliminated.",
+      "alternatives": [
+        "We removed duplicates; therefore, data leakage was eliminated."
+      ],
+      "native_variant": "We deduplicated the dataset, thereby eliminating data leakage.",
+      "hint": "consequently / therefore = следовательно",
+      "explanation_ru": "Consequently подчёркивает прямую причинно-следственную связь в академических текстах.",
+      "error_category": "Лексика",
+      "cloze_sentence": "We removed the duplicates; ___, the data leakage was eliminated.",
+      "cloze_answer": "consequently",
+      "difficulty": "B2"
+    },
+    {
+      "id": "en_conn_9",
+      "topic_id": "en_b2_connectors",
+      "language_code": "en",
+      "prompt_ru": "Что касается скорости, этот алгоритм работает в два раза быстрее.",
+      "target_text": "As far as speed is concerned, this algorithm runs twice as fast.",
+      "alternatives": [
+        "In terms of speed, this algorithm runs twice as fast."
+      ],
+      "native_variant": "Speed-wise, this algorithm is twice as fast.",
+      "hint": "As far as ... is concerned",
+      "explanation_ru": "Устойчивая связка для перехода к новому аспекту: As far as X is concerned.",
+      "error_category": "Конструкции",
+      "cloze_sentence": "As far as speed is ___, this algorithm runs twice as fast.",
+      "cloze_answer": "concerned",
+      "difficulty": "B2"
+    },
+    {
+      "id": "en_conn_10",
+      "topic_id": "en_b2_connectors",
+      "language_code": "en",
+      "prompt_ru": "Dropout случайно отключает нейроны, тем самым предотвращая переобучение.",
+      "target_text": "Dropout randomly disables neurons, thereby preventing overfitting.",
+      "alternatives": [
+        "Dropout randomly turns off neurons, thereby preventing overfitting."
+      ],
+      "native_variant": "Dropout drops random activations, thereby keeping overfitting in check.",
+      "hint": "thereby + V-ing = тем самым",
+      "explanation_ru": "Связка thereby + герундий (V-ing) делает научные предложения на C1 невероятно сжатыми и элегантными.",
+      "error_category": "Конструкции",
+      "cloze_sentence": "Dropout randomly disables neurons, ___ preventing overfitting.",
+      "cloze_answer": "thereby",
       "difficulty": "C1"
     },
     {
@@ -1004,6 +1208,91 @@
       "difficulty": "B2"
     },
     {
+      "id": "jku_ml_6",
+      "topic_id": "jku_ai_ml",
+      "language_code": "en",
+      "prompt_ru": "Альфа-бета отсечение даёт тот же результат, что и минимакс, но раскрывает меньше состояний.",
+      "target_text": "Alpha-beta pruning gives the same result as minimax while expanding fewer states.",
+      "alternatives": [
+        "Alpha-beta pruning produces the same result as minimax, expanding fewer states."
+      ],
+      "native_variant": "Alpha-beta pruning yields the exact same move as minimax while visiting far fewer states.",
+      "hint": "Alpha-beta pruning ... while expanding fewer states",
+      "explanation_ru": "Конструкция «while + V-ing» отлично описывает одновременное преимущество алгоритма.",
+      "error_category": "Конструкции",
+      "cloze_sentence": "Alpha-beta pruning gives the same result as minimax while ___ fewer states.",
+      "cloze_answer": "expanding",
+      "difficulty": "B2"
+    },
+    {
+      "id": "jku_ml_7",
+      "topic_id": "jku_ai_ml",
+      "language_code": "en",
+      "prompt_ru": "Эпсилон-жадная стратегия балансирует исследование новых действий и использование накопленных знаний.",
+      "target_text": "An epsilon-greedy strategy balances exploration of new actions and exploitation of known knowledge.",
+      "alternatives": [
+        "An epsilon-greedy policy balances exploring new actions and exploiting existing knowledge."
+      ],
+      "native_variant": "An epsilon-greedy policy balances exploration and exploitation.",
+      "hint": "exploration ... exploitation",
+      "explanation_ru": "В Reinforcement Learning ключевая пара терминов: exploration (исследование) и exploitation (использование).",
+      "error_category": "Лексика",
+      "cloze_sentence": "An epsilon-greedy strategy balances ___ and exploitation.",
+      "cloze_answer": "exploration",
+      "difficulty": "B2"
+    },
+    {
+      "id": "jku_ml_8",
+      "topic_id": "jku_ai_ml",
+      "language_code": "en",
+      "prompt_ru": "Цель агента в Q-learning — максимизировать ожидаемую суммарную будущую награду.",
+      "target_text": "The goal of the agent in Q-learning is to maximize the expected cumulative future reward.",
+      "alternatives": [
+        "In Q-learning, the agent's goal is to maximize expected cumulative future rewards."
+      ],
+      "native_variant": "A Q-learning agent aims to maximize its expected cumulative reward.",
+      "hint": "maximize the expected cumulative future reward",
+      "explanation_ru": "Cumulative reward — суммарное (накопленное) вознаграждение за весь эпизод.",
+      "error_category": "Лексика",
+      "cloze_sentence": "The goal of the agent in Q-learning is to maximize the expected ___ future reward.",
+      "cloze_answer": "cumulative",
+      "difficulty": "B2"
+    },
+    {
+      "id": "jku_ml_9",
+      "topic_id": "jku_ai_ml",
+      "language_code": "en",
+      "prompt_ru": "Кросс-валидация даёт более надёжную оценку качества модели на малых выборках.",
+      "target_text": "Cross-validation provides a more reliable estimate of model performance on small datasets.",
+      "alternatives": [
+        "Cross-validation gives a more reliable estimate of the model's performance on small datasets."
+      ],
+      "native_variant": "Cross-validation gives you a far more reliable performance estimate when data is scarce.",
+      "hint": "reliable estimate of model performance",
+      "explanation_ru": "В ML «качество модели» чаще всего называют «model performance» (а не quality).",
+      "error_category": "Лексика",
+      "cloze_sentence": "Cross-validation provides a more ___ estimate of model performance on small datasets.",
+      "cloze_answer": "reliable",
+      "difficulty": "B2"
+    },
+    {
+      "id": "jku_ml_10",
+      "topic_id": "jku_ai_ml",
+      "language_code": "en",
+      "prompt_ru": "Остаточные связи помогают преодолеть проблему затухающего градиента в глубоких сетях.",
+      "target_text": "Residual connections help overcome the vanishing gradient problem in deep networks.",
+      "alternatives": [
+        "Skip connections help mitigate the vanishing gradient problem in deep networks."
+      ],
+      "native_variant": "Residual connections effectively mitigate vanishing gradients in very deep networks.",
+      "hint": "Residual connections ... vanishing gradient problem",
+      "explanation_ru": "Residual / skip connections — остаточные связи (как в ResNet и Transformers).",
+      "error_category": "Лексика",
+      "cloze_sentence": "Residual connections help overcome the ___ gradient problem in deep networks.",
+      "cloze_answer": "vanishing",
+      "difficulty": "C1"
+    },
+    {
       "id": "jku_math_1",
       "topic_id": "jku_math",
       "language_code": "en",
@@ -1090,6 +1379,57 @@
       "difficulty": "B2"
     },
     {
+      "id": "jku_math_6",
+      "topic_id": "jku_math",
+      "language_code": "en",
+      "prompt_ru": "Квадратная матрица обратима тогда и только тогда, когда её определитель не равен нулю.",
+      "target_text": "A square matrix is invertible if and only if its determinant is non-zero.",
+      "alternatives": [
+        "A square matrix is invertible iff its determinant is not zero."
+      ],
+      "native_variant": "A square matrix is invertible if and only if its determinant does not vanish.",
+      "hint": "invertible if and only if ... determinant is non-zero",
+      "explanation_ru": "Математическая связка «тогда и только тогда» — строго «if and only if» (сокращённо iff).",
+      "error_category": "Лексика",
+      "cloze_sentence": "A square matrix is ___ if and only if its determinant is non-zero.",
+      "cloze_answer": "invertible",
+      "difficulty": "B2"
+    },
+    {
+      "id": "jku_math_7",
+      "topic_id": "jku_math",
+      "language_code": "en",
+      "prompt_ru": "Без ограничения общности предположим, что векторы нормализованы.",
+      "target_text": "Without loss of generality, assume that the vectors are normalized.",
+      "alternatives": [
+        "Without loss of generality, let us assume the vectors are normalized."
+      ],
+      "native_variant": "Without loss of generality, we may assume the vectors have unit norm.",
+      "hint": "Without loss of generality, assume that...",
+      "explanation_ru": "Классический оборот математических доказательств (WLOG): Without loss of generality.",
+      "error_category": "Конструкции",
+      "cloze_sentence": "Without loss of ___, assume that the vectors are normalized.",
+      "cloze_answer": "generality",
+      "difficulty": "C1"
+    },
+    {
+      "id": "jku_math_8",
+      "topic_id": "jku_math",
+      "language_code": "en",
+      "prompt_ru": "В многомерных пространствах седловые точки встречаются гораздо чаще локальных минимумов.",
+      "target_text": "In high-dimensional spaces, saddle points are much more common than local minima.",
+      "alternatives": [
+        "In high-dimensional spaces, saddle points occur far more frequently than local minima."
+      ],
+      "native_variant": "In high dimensions, saddle points vastly outnumber local minima.",
+      "hint": "saddle points ... local minima (мн. ч. от minimum!)",
+      "explanation_ru": "Латинское мн. ч.: minimum → minima, maximum → maxima, matrix → matrices.",
+      "error_category": "Лексика",
+      "cloze_sentence": "In high-dimensional spaces, ___ points are much more common than local minima.",
+      "cloze_answer": "saddle",
+      "difficulty": "C1"
+    },
+    {
       "id": "jku_stat_1",
       "topic_id": "jku_stats",
       "language_code": "en",
@@ -1160,6 +1500,74 @@
       "difficulty": "B2"
     },
     {
+      "id": "jku_stat_5",
+      "topic_id": "jku_stats",
+      "language_code": "en",
+      "prompt_ru": "Помните, что сильная корреляция не подразумевает причинно-следственной связи.",
+      "target_text": "Remember that strong correlation does not imply causation.",
+      "alternatives": [
+        "Keep in mind that strong correlation does not mean causation."
+      ],
+      "native_variant": "Bear in mind that correlation does not imply causation.",
+      "hint": "correlation does not imply causation",
+      "explanation_ru": "Знаменитая статистическая формула: correlation does not imply causation.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Remember that strong correlation does not ___ causation.",
+      "cloze_answer": "imply",
+      "difficulty": "B2"
+    },
+    {
+      "id": "jku_stat_6",
+      "topic_id": "jku_stats",
+      "language_code": "en",
+      "prompt_ru": "Для скошенного распределения медиана гораздо устойчивее к выбросам, чем среднее.",
+      "target_text": "For a skewed distribution, the median is much more robust to outliers than the mean.",
+      "alternatives": [
+        "For a skewed distribution, the median is far more robust to outliers than the average."
+      ],
+      "native_variant": "When a distribution is skewed, the median is far more resilient to outliers than the mean.",
+      "hint": "skewed distribution ... robust to outliers",
+      "explanation_ru": "Устойчивость к выбросам: robust TO outliers (предлог to).",
+      "error_category": "Предлоги",
+      "cloze_sentence": "For a skewed distribution, the median is much more ___ to outliers than the mean.",
+      "cloze_answer": "robust",
+      "difficulty": "B2"
+    },
+    {
+      "id": "jku_stat_7",
+      "topic_id": "jku_stats",
+      "language_code": "en",
+      "prompt_ru": "Увеличение размера выборки сужает ширину доверительного интервала.",
+      "target_text": "Increasing the sample size narrows the width of the confidence interval.",
+      "alternatives": [
+        "Increasing the sample size shrinks the confidence interval."
+      ],
+      "native_variant": "A larger sample size gives you a tighter confidence interval.",
+      "hint": "sample size ... confidence interval",
+      "explanation_ru": "Подлежащее-герундий «Increasing the sample size» требует глагол в единственном числе (narrows).",
+      "error_category": "Времена",
+      "cloze_sentence": "Increasing the sample size narrows the width of the ___ interval.",
+      "cloze_answer": "confidence",
+      "difficulty": "B2"
+    },
+    {
+      "id": "jku_stat_8",
+      "topic_id": "jku_stats",
+      "language_code": "en",
+      "prompt_ru": "Минимизация кросс-энтропии эквивалентна методу максимального правдоподобия.",
+      "target_text": "Minimizing cross-entropy is equivalent to maximum likelihood estimation.",
+      "alternatives": [
+        "Minimising cross-entropy is equivalent to maximum likelihood estimation."
+      ],
+      "native_variant": "Minimizing cross-entropy loss is mathematically equivalent to MLE.",
+      "hint": "is equivalent TO (предлог to!)",
+      "explanation_ru": "После equivalent всегда используется предлог TO: equivalent to.",
+      "error_category": "Предлоги",
+      "cloze_sentence": "Minimizing cross-entropy is equivalent ___ maximum likelihood estimation.",
+      "cloze_answer": "to",
+      "difficulty": "C1"
+    },
+    {
       "id": "jku_algo_1",
       "topic_id": "jku_algo_ds",
       "language_code": "en",
@@ -1227,6 +1635,74 @@
       "error_category": "Лексика",
       "cloze_sentence": "Breadth-first search finds the shortest path in an ___ graph.",
       "cloze_answer": "unweighted",
+      "difficulty": "B2"
+    },
+    {
+      "id": "jku_algo_5",
+      "topic_id": "jku_algo_ds",
+      "language_code": "en",
+      "prompt_ru": "Список смежности требует гораздо меньше памяти, чем матрица, для разреженных графов.",
+      "target_text": "An adjacency list requires much less memory than a matrix for sparse graphs.",
+      "alternatives": [
+        "An adjacency list uses far less memory than a matrix for sparse graphs."
+      ],
+      "native_variant": "For sparse graphs, an adjacency list is far more memory-efficient than an adjacency matrix.",
+      "hint": "adjacency list ... sparse graphs",
+      "explanation_ru": "Memory — неисчисляемое существительное, поэтому используем much less (НЕ many fewer).",
+      "error_category": "Лексика",
+      "cloze_sentence": "An adjacency list requires much less memory than a matrix for ___ graphs.",
+      "cloze_answer": "sparse",
+      "difficulty": "B2"
+    },
+    {
+      "id": "jku_algo_6",
+      "topic_id": "jku_algo_ds",
+      "language_code": "en",
+      "prompt_ru": "Алгоритм Дейкстры использует очередь с приоритетом для выбора ближайшей вершины.",
+      "target_text": "Dijkstra's algorithm uses a priority queue to select the closest vertex.",
+      "alternatives": [
+        "Dijkstra's algorithm uses a priority queue to pick the nearest vertex."
+      ],
+      "native_variant": "Dijkstra's algorithm relies on a min-heap priority queue to pop the closest node.",
+      "hint": "priority queue ... closest vertex",
+      "explanation_ru": "Vertex (мн. ч. vertices) или node — вершина графа.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Dijkstra's algorithm uses a ___ queue to select the closest vertex.",
+      "cloze_answer": "priority",
+      "difficulty": "B2"
+    },
+    {
+      "id": "jku_algo_7",
+      "topic_id": "jku_algo_ds",
+      "language_code": "en",
+      "prompt_ru": "Мы доказали корректность алгоритма с помощью инварианта цикла.",
+      "target_text": "We proved the correctness of the algorithm using a loop invariant.",
+      "alternatives": [
+        "We proved the algorithm's correctness with a loop invariant."
+      ],
+      "native_variant": "We established correctness via a clean loop invariant.",
+      "hint": "correctness ... loop invariant",
+      "explanation_ru": "Loop invariant — инвариант цикла (ключевой метод доказательства в Algorithms & DS).",
+      "error_category": "Лексика",
+      "cloze_sentence": "We proved the correctness of the algorithm using a loop ___.",
+      "cloze_answer": "invariant",
+      "difficulty": "C1"
+    },
+    {
+      "id": "jku_algo_8",
+      "topic_id": "jku_algo_ds",
+      "language_code": "en",
+      "prompt_ru": "Каждая рекурсивная функция нуждается в чётком базовом случае, чтобы избежать переполнения стека.",
+      "target_text": "Every recursive function needs a clear base case to avoid stack overflow.",
+      "alternatives": [
+        "Each recursive function requires a clear base case to prevent stack overflow."
+      ],
+      "native_variant": "Every recursion needs a proper base case so it doesn't blow the stack.",
+      "hint": "base case ... avoid stack overflow",
+      "explanation_ru": "После every + сущ. в ед. ч. глагол идёт с -s (needs).",
+      "error_category": "Времена",
+      "cloze_sentence": "Every recursive function needs a clear ___ case to avoid stack overflow.",
+      "cloze_answer": "base",
       "difficulty": "B2"
     },
     {

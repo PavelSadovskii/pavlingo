@@ -16,10 +16,54 @@ function shuffleWords(sentence) {
   return arr;
 }
 
+const TRIVIAL_SKIP = new Set(["i", "a", "it", "is", "to", "in", "of", "the", "and", "but", "or", "we", "he", "she", "you", "my", "our", "this", "that"]);
+
+/**
+ * Dynamic Smart Cloze Generator:
+ * - Works on EVERY exercise (even without a preset cloze_sentence)
+ * - Shifts the blank to a DIFFERENT key word when retrying mistakes or clicking "Другой пропуск"!
+ */
+function buildDynamicCloze(item, avoidWords = new Set(), forceNewBlank = false) {
+  if (!forceNewBlank && item.cloze_sentence && item.cloze_answer && !avoidWords.has(item.cloze_answer.toLowerCase())) {
+    return { sentence: item.cloze_sentence, answer: item.cloze_answer };
+  }
+
+  const text = item.target_text || "";
+  const matches = [];
+  const regex = /[A-Za-zÄÖÜäöüß'-]{2,}/g;
+  let m;
+  while ((m = regex.exec(text)) !== null) {
+    matches.push({ word: m[0], index: m.index, end: m.index + m[0].length });
+  }
+  if (!matches.length) {
+    return { sentence: item.cloze_sentence || "___", answer: item.cloze_answer || text };
+  }
+
+  // Prefer meaningful content/grammar words (length >= 4 or grammar keywords) not yet blanked
+  const freshMeaningful = matches.filter(
+    (x) => !avoidWords.has(x.word.toLowerCase()) && (x.word.length >= 4 || !TRIVIAL_SKIP.has(x.word.toLowerCase()))
+  );
+  const freshAny = matches.filter((x) => !avoidWords.has(x.word.toLowerCase()));
+  const pool = freshMeaningful.length ? freshMeaningful : (freshAny.length ? freshAny : matches);
+
+  // Pick a random candidate from the best pool
+  const picked = pool[Math.floor(Math.random() * pool.length)];
+  const sentence = text.slice(0, picked.index) + "___" + text.slice(picked.end);
+  return { sentence, answer: picked.word };
+}
+
+function renderClickableWords(sentence) {
+  return sentence.replace(/([A-Za-zÄÖÜäöüß'-]{2,})/g, (w) => {
+    const safe = escapeHtml(w);
+    return `<span class="clickable-word" data-quick-word="${safe}" title="Нажмите, чтобы добавить «${safe}» в словарь">${safe}</span>`;
+  });
+}
+
 export async function renderPractice(root, ctx) {
-  const { data, params = {}, navigate, toast, refresh } = ctx;
+  const { data, params = {}, navigate, toast, refresh, openWordModal } = ctx;
   const lang = data.language;
   const settings = data.settings;
+  const hasGemini = Boolean(settings.has_gemini_key && settings.ai_provider === "gemini");
   const ttsLang = lang === "de" ? (settings.tts_accent_de || "de-DE") : (settings.tts_accent_en || "en-US");
   let ttsRate = Number(settings.tts_rate || 1.0);
 
@@ -27,9 +71,9 @@ export async function renderPractice(root, ctx) {
   let queueMode = params.mode || (params.topicId ? "topic" : "mixed");
   let topicId = params.topicId || "";
 
-  root.innerHTML = `<div class="loading-state"><div class="spinner"></div><p>Подбираем упражнения...</p></div>`;
-  const qRes = await api.getPracticeQueue({ lang, topicId, mode: queueMode, limit: 15 });
-  const items = qRes.items || [];
+  root.innerHTML = `<div class="loading-state"><div class="spinner"></div><p>Подбираем 10 заданий для тренировки...</p></div>`;
+  const qRes = await api.getPracticeQueue({ lang, topicId, mode: queueMode, limit: 10 });
+  let items = qRes.items || [];
 
   if (!items.length) {
     root.innerHTML = `
@@ -49,17 +93,25 @@ export async function renderPractice(root, ctx) {
   }
 
   let idx = 0;
+  let roundNumber = 1;
+  let isRetryRound = false;
   let checkedResult = null;
   let sessionStats = { correct: 0, total: 0 };
+  let sessionMistakes = [];
+  const seenIds = new Set(items.map((x) => x.id));
+  const usedClozeByItem = new Map(); // item.id -> Set of previously blanked words
+  let currentCloze = { sentence: "", answer: "" };
+  let loadingBonus = false;
+
   let showHint = false;
-  let useAiCheck = Boolean(settings.has_gemini_key && settings.ai_provider === "gemini");
+  let useAiCheck = hasGemini;
   let selectedTiles = [];
   let poolTiles = [];
   let isRecording = false;
   let recognizer = null;
   let spokenDraft = "";
 
-  function resetCardState() {
+  function resetCardState(forceNewBlank = false) {
     checkedResult = null;
     showHint = false;
     selectedTiles = [];
@@ -73,6 +125,8 @@ export async function renderPractice(root, ctx) {
     const item = items[idx];
     if (item) {
       poolTiles = shuffleWords(item.target_text);
+      const avoid = usedClozeByItem.get(item.id) || new Set();
+      currentCloze = buildDynamicCloze(item, avoid, forceNewBlank || isRetryRound);
       if (mode === "dictation" || mode === "speaking") {
         setTimeout(() => speakText(item.target_text, { lang: ttsLang, rate: ttsRate }), 220);
       }
@@ -96,30 +150,98 @@ export async function renderPractice(root, ctx) {
   function draw() {
     if (idx >= items.length) {
       const pct = sessionStats.total ? Math.round((sessionStats.correct / sessionStats.total) * 100) : 100;
+      const hasMistakes = sessionMistakes.length > 0;
+      const activeTopicTitle = items[0]?.topic_title || "Тренировка";
+
       root.innerHTML = `
         <div class="practice-container">
           <div class="card practice-card" style="text-align:center;">
-            <div style="font-size:46px; margin-bottom:8px;">🎉</div>
-            <h1 class="page-title" style="margin-bottom:8px;">Тренировка завершена!</h1>
-            <p class="page-subtitle">Точность: <strong>${pct}%</strong> (${sessionStats.correct} из ${sessionStats.total} верно)</p>
-            <div style="display:flex; gap:10px; justify-content:center; margin-top:24px; flex-wrap:wrap;">
-              <button class="btn primary lg" id="repeat-btn">Ещё серия</button>
+            <div style="font-size:48px; margin-bottom:8px;">${hasMistakes ? "🎯" : "🎉"}</div>
+            <div style="display:flex; justify-content:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+              <span class="pill blue">Серия #${roundNumber}</span>
+              <span class="pill ${pct === 100 ? "green" : "orange"}">Точность: ${pct}%</span>
+              <span class="pill indigo">${sessionStats.correct} / ${sessionStats.total} верно</span>
+            </div>
+            <h1 class="page-title" style="margin-bottom:8px;">
+              ${hasMistakes ? "Серия завершена — закрепим ошибки!" : "Идеально! Серия пройдена без ошибок"}
+            </h1>
+            <p class="page-subtitle" style="max-width:540px; margin:0 auto 22px;">
+              ${
+                hasMistakes
+                  ? `В этой серии было ошибок: <strong>${sessionMistakes.length}</strong>. Можно сразу повторить именно эти предложения — в режиме «Пропуск» система <strong>поменяет пропущенные слова местами</strong>, чтобы закрепить всю конструкцию!`
+                  : `Отличный результат по теме «${escapeHtml(activeTopicTitle)}»! Готовы закрепить успех и получить ещё <strong>+5 новых заданий</strong>?`
+              }
+            </p>
+
+            <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+              ${
+                hasMistakes
+                  ? `<button class="btn primary lg" id="retry-mistakes-btn">🔁 Отработать ошибки (${sessionMistakes.length} • новые пропуски)</button>`
+                  : ""
+              }
+              <button class="btn ${hasMistakes ? "secondary" : "primary"} lg" id="bonus-5-btn" ${loadingBonus ? "disabled" : ""}>
+                ${loadingBonus ? "⏳ Генерируем +5 новых заданий..." : `⚡ Ещё +5 новых заданий ${hasGemini ? "(Gemini AI)" : ""}`}
+              </button>
               <button class="btn secondary lg" id="go-errors-btn">Журнал ошибок</button>
               <button class="btn ghost lg" id="go-home-btn">На главную</button>
             </div>
           </div>
         </div>`;
-      root.querySelector("#repeat-btn").addEventListener("click", () => navigate("practice", { mode: queueMode, topicId }));
-      root.querySelector("#go-errors-btn").addEventListener("click", () => navigate("errors"));
-      root.querySelector("#go-home-btn").addEventListener("click", () => navigate("dashboard"));
-      refresh();
+
+      // Silent refresh updates sidebar badges & streak WITHOUT unmounting this summary screen!
+      refresh({ silent: true });
+
+      root.querySelector("#retry-mistakes-btn")?.addEventListener("click", () => {
+        items = [...sessionMistakes];
+        sessionMistakes = [];
+        sessionStats = { correct: 0, total: 0 };
+        idx = 0;
+        roundNumber++;
+        isRetryRound = true;
+        resetCardState(true);
+        draw();
+      });
+
+      root.querySelector("#bonus-5-btn")?.addEventListener("click", async () => {
+        loadingBonus = true;
+        draw();
+        try {
+          const bonus = await api.generateMoreExercises({
+            language_code: lang,
+            topic_id: topicId,
+            topic_title: activeTopicTitle,
+            count: 5,
+            exclude_ids: Array.from(seenIds),
+          });
+          if (bonus.items?.length) {
+            items = bonus.items;
+            bonus.items.forEach((x) => seenIds.add(x.id));
+            sessionMistakes = [];
+            sessionStats = { correct: 0, total: 0 };
+            idx = 0;
+            roundNumber++;
+            isRetryRound = false;
+            toast(bonus.source === "ai" ? `✦ Gemini создал ${bonus.items.length} новых заданий!` : `Подобрано ${bonus.items.length} свежих заданий!`);
+            resetCardState(false);
+          } else {
+            toast("Новых заданий пока нет — попробуйте другую тему");
+          }
+        } catch (err) {
+          toast(`Ошибка: ${err.message}`);
+        } finally {
+          loadingBonus = false;
+          draw();
+        }
+      });
+
+      root.querySelector("#go-errors-btn")?.addEventListener("click", () => navigate("errors"));
+      root.querySelector("#go-home-btn")?.addEventListener("click", () => navigate("dashboard"));
       return;
     }
 
     const item = items[idx];
-    const progressPct = Math.round(((idx) / items.length) * 100);
-    const hasCloze = Boolean(item.cloze_sentence && item.cloze_answer);
-    const effectiveMode = mode === "cloze" && !hasCloze ? "typing" : mode;
+    const progressPct = Math.round((idx / items.length) * 100);
+    const nativeSentence = item.native_variant || item.target_text;
 
     root.innerHTML = `
       <div class="practice-container">
@@ -129,24 +251,29 @@ export async function renderPractice(root, ctx) {
             <div class="progress-track"><div class="progress-fill" style="width:${progressPct}%;"></div></div>
             <span style="font-size:13px; font-weight:700; color:var(--text-secondary); font-variant-numeric:tabular-nums; white-space:nowrap;">${idx + 1} / ${items.length}</span>
           </div>
-          <span class="pill blue">${escapeHtml(item.topic_title || item.error_category || "Практика")}</span>
+          <span class="pill ${isRetryRound ? "orange" : "blue"}">
+            ${isRetryRound ? "🔁 Повтор ошибок" : escapeHtml(item.topic_title || item.error_category || "Практика")}
+          </span>
         </div>
 
         <!-- Mode Switcher (Apple Segmented Control) -->
         <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
           <div class="segmented" id="mode-tabs">
-            <button class="seg-btn ${effectiveMode === "typing" ? "active" : ""}" data-m="typing">⌨️ Письмо</button>
-            <button class="seg-btn ${effectiveMode === "builder" ? "active" : ""}" data-m="builder">🧩 Сборка</button>
-            <button class="seg-btn ${effectiveMode === "dictation" ? "active" : ""}" data-m="dictation">🎧 Диктант</button>
-            <button class="seg-btn ${effectiveMode === "cloze" ? "active" : ""}" data-m="cloze" ${hasCloze ? "" : "disabled title='Для этой фразы пропуск не задан'"}>✏️ Пропуск</button>
-            <button class="seg-btn ${effectiveMode === "speaking" ? "active" : ""}" data-m="speaking">🎤 Голос / Shadowing</button>
+            <button class="seg-btn ${mode === "typing" ? "active" : ""}" data-m="typing">⌨️ Письмо</button>
+            <button class="seg-btn ${mode === "builder" ? "active" : ""}" data-m="builder">🧩 Сборка</button>
+            <button class="seg-btn ${mode === "dictation" ? "active" : ""}" data-m="dictation">🎧 Диктант</button>
+            <button class="seg-btn ${mode === "cloze" ? "active" : ""}" data-m="cloze">✏️ Пропуск</button>
+            <button class="seg-btn ${mode === "speaking" ? "active" : ""}" data-m="speaking">🎤 Голос</button>
           </div>
-          <button class="chip-btn" id="rate-toggle" title="Скорость озвучки">🔊 ${ttsRate}x</button>
+          <div style="display:flex; gap:6px; align-items:center;">
+            ${mode === "cloze" && !checkedResult ? `<button class="chip-btn" id="shuffle-blank-btn" title="Заменить пропущенное слово на другое в этой же фразе">🔀 Другой пропуск</button>` : ""}
+            <button class="chip-btn" id="rate-toggle" title="Скорость озвучки">🔊 ${ttsRate}x</button>
+          </div>
         </div>
 
         <div class="card practice-card">
           ${
-            effectiveMode === "dictation"
+            mode === "dictation"
               ? `
                 <div class="prompt-label">Прослушайте и запишите фразу</div>
                 <div style="display:flex; align-items:center; gap:12px; margin-bottom:18px; flex-wrap:wrap;">
@@ -154,18 +281,18 @@ export async function renderPractice(root, ctx) {
                   <button class="btn secondary sm" id="play-slow">🐢 Медленно (0.75x)</button>
                   <span style="font-size:13px; color:var(--text-secondary);">Ctrl+Space — повтор аудио</span>
                 </div>`
-              : effectiveMode === "cloze"
+              : mode === "cloze"
               ? `
-                <div class="prompt-label">Вставьте пропущенное слово</div>
-                <p class="prompt-sentence">${escapeHtml(item.cloze_sentence)}</p>
+                <div class="prompt-label">Вставьте пропущенное слово ${isRetryRound ? "(новый пропуск!)" : ""}</div>
+                <p class="prompt-sentence">${escapeHtml(currentCloze.sentence)}</p>
                 <p style="margin:-10px 0 16px; color:var(--text-secondary); font-size:14.5px;">Перевод: ${escapeHtml(item.prompt_ru)}</p>`
               : `
-                <div class="prompt-label">${effectiveMode === "speaking" ? "Произнесите перевод вслух (или повторите за диктором)" : `Переведите на ${lang === "de" ? "немецкий" : "английский"}`}</div>
+                <div class="prompt-label">${mode === "speaking" ? "Произнесите перевод вслух (или повторите за диктором)" : `Переведите на ${lang === "de" ? "немецкий" : "английский"}`}</div>
                 <p class="prompt-sentence">${escapeHtml(item.prompt_ru)}</p>`
           }
 
           ${
-            effectiveMode === "builder"
+            mode === "builder"
               ? `
                 <div class="word-bank-zone" id="selected-zone">
                   ${
@@ -182,7 +309,7 @@ export async function renderPractice(root, ctx) {
                     })
                     .join("")}
                 </div>`
-              : effectiveMode === "speaking"
+              : mode === "speaking"
               ? `
                 <div style="display:flex; flex-direction:column; align-items:center; gap:14px; padding:12px 0;">
                   <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:center;">
@@ -203,7 +330,7 @@ export async function renderPractice(root, ctx) {
                   <textarea class="answer-textarea" id="answer-input" placeholder="Здесь появится распознанная речь (можно подправить вручную)...">${escapeHtml(spokenDraft)}</textarea>
                 </div>`
               : `
-                <textarea class="answer-textarea" id="answer-input" placeholder="${effectiveMode === "cloze" ? "Введите пропущенное слово..." : "Напишите перевод здесь..."}" ${checkedResult ? "readonly" : ""}>${escapeHtml(spokenDraft)}</textarea>
+                <textarea class="answer-textarea" id="answer-input" placeholder="${mode === "cloze" ? "Введите пропущенное слово..." : "Напишите перевод здесь..."}" ${checkedResult ? "readonly" : ""}>${escapeHtml(spokenDraft)}</textarea>
                 ${
                   lang === "de"
                     ? `<div class="umlaut-bar">
@@ -223,7 +350,7 @@ export async function renderPractice(root, ctx) {
                     <button class="btn ghost sm" id="hint-btn">💡 Подсказка</button>
                     <button class="btn ghost sm" id="skip-btn">Показать ответ</button>
                     ${
-                      settings.has_gemini_key && settings.ai_provider === "gemini"
+                      hasGemini
                         ? `<label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; color:var(--text-secondary); cursor:pointer;">
                             <input type="checkbox" id="ai-check-toggle" ${useAiCheck ? "checked" : ""} /> AI-проверка синонимов
                           </label>`
@@ -252,17 +379,18 @@ export async function renderPractice(root, ctx) {
                     }
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
                       <div>
-                        <span style="font-size:12px; color:var(--text-secondary); display:block;">Как говорят носители:</span>
-                        <strong>${escapeHtml(item.native_variant || item.target_text)}</strong>
+                        <span style="font-size:12px; color:var(--text-secondary); display:block;">Как говорят носители (клик по слову → добавить в словарь):</span>
+                        <strong>${renderClickableWords(nativeSentence)}</strong>
                       </div>
-                      <div style="display:flex; gap:6px;">
+                      <div style="display:flex; gap:6px; flex-wrap:wrap;">
                         <button class="btn secondary sm" id="speak-native">${ICONS.volume} 1x</button>
                         <button class="btn secondary sm" id="speak-native-slow">0.75x</button>
+                        <button class="chip-btn" id="save-phrase-srs-btn">+ Фразу в словарь</button>
                       </div>
                     </div>
                     ${
                       checkedResult.logged_error
-                        ? `<div style="font-size:12.5px; color:var(--red);">🔖 Автоматически сохранено в «Журнал ошибок» (${escapeHtml(checkedResult.logged_error.category)})</div>`
+                        ? `<div style="font-size:12.5px; color:var(--red);">🔖 Сохранено в «Журнал ошибок» (${escapeHtml(checkedResult.logged_error.category)}) — вернётся на повтор в конце серии!</div>`
                         : checkedResult.rehab_result
                         ? `<div style="font-size:12.5px; color:var(--green);">🎯 Реабилитация ошибки: ${checkedResult.rehab_result.rehab_streak}/3 ${checkedResult.rehab_result.status === "resolved" ? "— Закрыто!" : ""}</div>`
                         : ""
@@ -286,11 +414,19 @@ export async function renderPractice(root, ctx) {
 
     root.querySelectorAll("#mode-tabs .seg-btn").forEach((b) => {
       b.addEventListener("click", () => {
-        if (b.disabled) return;
         mode = b.getAttribute("data-m");
-        resetCardState();
+        resetCardState(false);
         draw();
       });
+    });
+
+    root.querySelector("#shuffle-blank-btn")?.addEventListener("click", () => {
+      const set = usedClozeByItem.get(item.id) || new Set();
+      if (currentCloze.answer) set.add(currentCloze.answer.toLowerCase());
+      usedClozeByItem.set(item.id, set);
+      currentCloze = buildDynamicCloze(item, set, true);
+      spokenDraft = "";
+      draw();
     });
 
     root.querySelector("#rate-toggle")?.addEventListener("click", () => {
@@ -305,9 +441,7 @@ export async function renderPractice(root, ctx) {
     const textarea = root.querySelector("#answer-input");
     if (textarea && !checkedResult) {
       textarea.focus();
-      textarea.addEventListener("input", () => {
-        spokenDraft = textarea.value;
-      });
+      textarea.addEventListener("input", () => { spokenDraft = textarea.value; });
       textarea.addEventListener("keydown", (e) => {
         if (e.key === "Enter" && !e.shiftKey) {
           e.preventDefault();
@@ -334,18 +468,14 @@ export async function renderPractice(root, ctx) {
         if (checkedResult) return;
         const pid = Number(btn.getAttribute("data-pick-id"));
         const tile = poolTiles.find((t) => t.id === pid);
-        if (tile) {
-          selectedTiles.push(tile);
-          draw();
-        }
+        if (tile) { selectedTiles.push(tile); draw(); }
       });
     });
 
     root.querySelectorAll("[data-remove-idx]").forEach((btn) => {
       btn.addEventListener("click", () => {
         if (checkedResult) return;
-        const ri = Number(btn.getAttribute("data-remove-idx"));
-        selectedTiles.splice(ri, 1);
+        selectedTiles.splice(Number(btn.getAttribute("data-remove-idx")), 1);
         draw();
       });
     });
@@ -371,46 +501,47 @@ export async function renderPractice(root, ctx) {
           const ta = root.querySelector("#answer-input");
           if (ta) ta.value = txt;
         },
-        onFinal: (txt) => {
-          spokenDraft = txt;
-        },
-        onError: (err) => {
-          toast(`Микрофон: ${err}`);
-          isRecording = false;
-          draw();
-        },
-        onEnd: () => {
-          isRecording = false;
-          draw();
-        },
+        onFinal: (txt) => { spokenDraft = txt; },
+        onError: (err) => { toast(`Микрофон: ${err}`); isRecording = false; draw(); },
+        onEnd: () => { isRecording = false; draw(); },
       });
       if (recognizer) recognizer.start();
     });
 
-    root.querySelector("#hint-btn")?.addEventListener("click", () => {
-      showHint = !showHint;
-      draw();
-    });
-    root.querySelector("#ai-check-toggle")?.addEventListener("change", (e) => {
-      useAiCheck = e.target.checked;
-    });
-
+    root.querySelector("#hint-btn")?.addEventListener("click", () => { showHint = !showHint; draw(); });
+    root.querySelector("#ai-check-toggle")?.addEventListener("change", (e) => { useAiCheck = e.target.checked; });
     root.querySelector("#skip-btn")?.addEventListener("click", () => submitAnswer(true));
     root.querySelector("#check-btn")?.addEventListener("click", () => submitAnswer(false));
 
-    root.querySelector("#speak-native")?.addEventListener("click", () =>
-      speakText(item.native_variant || item.target_text, { lang: ttsLang, rate: 1.0 })
-    );
-    root.querySelector("#speak-native-slow")?.addEventListener("click", () =>
-      speakText(item.native_variant || item.target_text, { lang: ttsLang, rate: 0.75 })
-    );
+    root.querySelector("#speak-native")?.addEventListener("click", () => speakText(nativeSentence, { lang: ttsLang, rate: 1.0 }));
+    root.querySelector("#speak-native-slow")?.addEventListener("click", () => speakText(nativeSentence, { lang: ttsLang, rate: 0.75 }));
+
+    root.querySelector("#save-phrase-srs-btn")?.addEventListener("click", () => {
+      openWordModal({
+        term: mode === "cloze" ? currentCloze.answer : nativeSentence,
+        translation_ru: item.prompt_ru,
+        topic_tag: item.topic_title || "Конструкции",
+        example_target: nativeSentence,
+      });
+    });
+
+    root.querySelectorAll("[data-quick-word]").forEach((el) => {
+      el.addEventListener("click", () => {
+        openWordModal({
+          term: el.getAttribute("data-quick-word"),
+          translation_ru: "",
+          topic_tag: item.topic_title || "Из тренажёра",
+          example_target: nativeSentence,
+        });
+      });
+    });
+
     root.querySelector("#next-btn")?.addEventListener("click", () => {
       idx++;
-      resetCardState();
+      resetCardState(false);
       draw();
     });
 
-    // Hotkeys when answer already checked
     if (checkedResult) {
       root.querySelector("#next-btn")?.focus();
     }
@@ -418,45 +549,53 @@ export async function renderPractice(root, ctx) {
 
   async function submitAnswer(revealOnly = false) {
     const item = items[idx];
-    const hasCloze = Boolean(item.cloze_sentence && item.cloze_answer);
-    const effectiveMode = mode === "cloze" && !hasCloze ? "typing" : mode;
-
     let userAnswer = "";
     if (!revealOnly) {
-      if (effectiveMode === "builder") {
+      if (mode === "builder") {
         userAnswer = selectedTiles.map((t) => t.w).join(" ").replace(/\s+([.,?!;:])/g, "$1");
       } else {
         userAnswer = (root.querySelector("#answer-input")?.value || spokenDraft || "").trim();
       }
     }
 
-    const target = effectiveMode === "cloze" ? item.cloze_answer : item.target_text;
-    const alts = effectiveMode === "cloze" ? [] : (item.alternatives || []);
+    const target = mode === "cloze" ? currentCloze.answer : item.target_text;
+    const alts = mode === "cloze" ? [] : (item.alternatives || []);
+
+    // Remember which cloze word was just tested so retries shift to a NEW blank!
+    if (mode === "cloze" && currentCloze.answer) {
+      const set = usedClozeByItem.get(item.id) || new Set();
+      set.add(currentCloze.answer.toLowerCase());
+      usedClozeByItem.set(item.id, set);
+    }
 
     const res = await api.checkAnswer({
       user_answer: userAnswer,
       target_text: target,
       alternatives: alts,
       language_code: lang,
-      mode: effectiveMode,
+      mode,
       exercise_id: item.id,
       error_id: item.error_id || null,
       prompt_ru: item.prompt_ru,
       error_category: item.error_category,
       explanation_ru: item.explanation_ru,
-      use_ai_check: useAiCheck && effectiveMode === "typing",
+      use_ai_check: useAiCheck && mode === "typing",
     });
 
     checkedResult = res;
     sessionStats.total += 1;
-    if (res.is_correct) sessionStats.correct += 1;
+    if (res.is_correct) {
+      sessionStats.correct += 1;
+    } else if (!sessionMistakes.some((m) => m.id === item.id)) {
+      sessionMistakes.push(item);
+    }
+
     if (settings.auto_play_audio !== "false") {
       speakText(item.native_variant || item.target_text, { lang: ttsLang, rate: ttsRate });
     }
     draw();
   }
 
-  // Ctrl+Space hotkey for audio replay
   const onKey = (e) => {
     if (e.ctrlKey && e.code === "Space" && items[idx]) {
       e.preventDefault();
@@ -470,6 +609,6 @@ export async function renderPractice(root, ctx) {
     if (recognizer) try { recognizer.abort(); } catch (_) {}
   });
 
-  resetCardState();
+  resetCardState(false);
   draw();
 }

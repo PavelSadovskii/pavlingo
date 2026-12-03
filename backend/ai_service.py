@@ -597,3 +597,51 @@ Return STRICT JSON:
     if not parsed or not parsed.get("vocabulary"):
         return {"ok": False, "error": "Не удалось разобрать ответ AI", "vocabulary": []}
     return {"ok": True, "vocabulary": parsed["vocabulary"], "mode": settings.get("ai_provider", "gemini")}
+
+
+def generate_more_exercises(
+    settings: Dict[str, str],
+    language_code: str,
+    topic_title: str,
+    level: str = "B2",
+    existing_targets: List[str] = None,
+    count: int = 5,
+) -> Dict[str, Any]:
+    """Generate 5 brand-new exercises for a topic via Gemini/OpenAI/Ollama."""
+    lang_name = "English" if language_code == "en" else "German"
+    count = max(3, min(10, int(count or 5)))
+    avoid_list = "\n".join(f"- {s}" for s in (existing_targets or [])[:20])
+    system_prompt = f"""You are an expert {lang_name} teacher creating fresh Russian-to-{lang_name} translation & cloze drills.
+Topic: "{topic_title}" (CEFR level: {level}).
+Do NOT repeat any of these existing sentences:
+{avoid_list}
+
+Return STRICT JSON:
+{{
+  "exercises": [
+    {{
+      "prompt_ru": "Natural Russian sentence to translate",
+      "target_text": "Accurate {lang_name} sentence",
+      "alternatives": ["valid alternative phrasing"],
+      "native_variant": "Natural native/academic phrasing",
+      "hint": "Short grammar/vocab hint in Russian",
+      "explanation_ru": "Concise explanation in Russian",
+      "error_category": "one of: Артикли, Времена, Предлоги, Порядок слов, Лексика, Конструкции",
+      "cloze_sentence": "Same sentence with one key word replaced by ___",
+      "cloze_answer": "the exact removed word"
+    }}
+  ]
+}}
+Generate exactly {count} fresh, diverse, practical sentences."""
+    raw, err = call_llm(
+        settings,
+        system_prompt,
+        f"Generate {count} brand-new exercises for topic: {topic_title} ({level}).",
+        expect_json=True,
+    )
+    if err or not raw:
+        return {"ok": False, "error": err or "AI unavailable", "exercises": []}
+    parsed = _extract_json_block(raw)
+    if not parsed or not parsed.get("exercises"):
+        return {"ok": False, "error": "Не удалось разобрать задания от AI", "exercises": []}
+    return {"ok": True, "exercises": parsed["exercises"], "mode": settings.get("ai_provider", "gemini")}

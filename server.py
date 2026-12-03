@@ -320,7 +320,8 @@ class AppRequestHandler(BaseHTTPRequestHandler):
             if path == "/api/practice/queue":
                 mode = (qs.get("mode") or ["topic"])[0]
                 topic_id = (qs.get("topic_id") or [""])[0]
-                limit = int((qs.get("limit") or ["15"])[0])
+                limit = int((qs.get("limit") or ["10"])[0])
+                exclude_ids = {x for x in (qs.get("exclude") or [""])[0].split(",") if x}
                 conn = db.get_connection(self.db_path)
 
                 items: List[Dict[str, Any]] = []
@@ -355,48 +356,51 @@ class AppRequestHandler(BaseHTTPRequestHandler):
                 elif topic_id:
                     rows = conn.execute(
                         """
-                        SELECT e.*, t.title AS topic_title, t.level AS topic_level
+                        SELECT e.*, t.title AS topic_title, t.level AS topic_level, COALESCE(p.correct_count, 0) AS cc
                         FROM exercises e
                         JOIN topics t ON t.id = e.topic_id
+                        LEFT JOIN exercise_progress p ON p.exercise_id = e.id
                         WHERE e.topic_id = ?
-                        ORDER BY e.id ASC
-                        LIMIT ?
+                        ORDER BY cc ASC, RANDOM()
                         """,
-                        (topic_id, limit),
+                        (topic_id,),
                     ).fetchall()
-                    for r in rows:
+                    filtered = [r for r in rows if r["id"] not in exclude_ids] or rows
+                    for r in filtered[:limit]:
                         ed = dict(r)
                         ed["alternatives"] = json.loads(ed.pop("alternatives_json", "[]") or "[]")
                         items.append(ed)
                 elif mode == "jku":
                     rows = conn.execute(
                         """
-                        SELECT e.*, t.title AS topic_title, t.level AS topic_level
+                        SELECT e.*, t.title AS topic_title, t.level AS topic_level, COALESCE(p.correct_count, 0) AS cc
                         FROM exercises e
                         JOIN topics t ON t.id = e.topic_id
+                        LEFT JOIN exercise_progress p ON p.exercise_id = e.id
                         WHERE e.language_code = ? AND t.track = 'jku_ai'
-                        ORDER BY RANDOM()
-                        LIMIT ?
+                        ORDER BY cc ASC, RANDOM()
                         """,
-                        (lang, limit),
+                        (lang,),
                     ).fetchall()
-                    for r in rows:
+                    filtered = [r for r in rows if r["id"] not in exclude_ids] or rows
+                    for r in filtered[:limit]:
                         ed = dict(r)
                         ed["alternatives"] = json.loads(ed.pop("alternatives_json", "[]") or "[]")
                         items.append(ed)
                 else:
                     rows = conn.execute(
                         """
-                        SELECT e.*, t.title AS topic_title, t.level AS topic_level
+                        SELECT e.*, t.title AS topic_title, t.level AS topic_level, COALESCE(p.correct_count, 0) AS cc
                         FROM exercises e
                         JOIN topics t ON t.id = e.topic_id
+                        LEFT JOIN exercise_progress p ON p.exercise_id = e.id
                         WHERE e.language_code = ?
-                        ORDER BY RANDOM()
-                        LIMIT ?
+                        ORDER BY cc ASC, RANDOM()
                         """,
-                        (lang, limit),
+                        (lang,),
                     ).fetchall()
-                    for r in rows:
+                    filtered = [r for r in rows if r["id"] not in exclude_ids] or rows
+                    for r in filtered[:limit]:
                         ed = dict(r)
                         ed["alternatives"] = json.loads(ed.pop("alternatives_json", "[]") or "[]")
                         items.append(ed)
@@ -587,6 +591,86 @@ class AppRequestHandler(BaseHTTPRequestHandler):
                         settings[k] = str(body[k])
                 result = ai_service.test_ai_connection(settings)
                 return self._send_json(result)
+
+            if path == "/api/practice/generate":
+                lang = body.get("language_code", "en")
+                topic_id = body.get("topic_id", "")
+                topic_title = body.get("topic_title", "Academic English & AI")
+                level = body.get("level", "B2")
+                count = int(body.get("count") or 5)
+                exclude_ids = set(body.get("exclude_ids") or [])
+
+                conn = db.get_connection(self.db_path)
+                existing_targets = []
+                if topic_id:
+                    t_row = conn.execute("SELECT title, level FROM topics WHERE id = ?", (topic_id,)).fetchone()
+                    if t_row:
+                        topic_title = t_row["title"]
+                        level = t_row["level"]
+                    existing_targets = [
+                        r["target_text"]
+                        for r in conn.execute("SELECT target_text FROM exercises WHERE topic_id = ?", (topic_id,)).fetchall()
+                    ]
+
+                settings = db.get_settings(self.db_path)
+                gen = ai_service.generate_more_exercises(
+                    settings, lang, topic_title, level, existing_targets=existing_targets, count=count
+                )
+                created_items = []
+                if gen.get("ok") and gen.get("exercises"):
+                    save_topic_id = topic_id if topic_id else ("jku_ai_ml" if lang == "en" else "de_a1_start")
+                    for idx, ex in enumerate(gen["exercises"]):
+                        if not ex.get("target_text"):
+                            continue
+                        ex_id = f"ai_{uuid.uuid4().hex[:8]}_{idx}"
+                        conn.execute(
+                            """
+                            INSERT INTO exercises
+                            (id, topic_id, language_code, prompt_ru, target_text, alternatives_json, native_variant, hint, explanation_ru, error_category, cloze_sentence, cloze_answer, difficulty, is_custom)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+                            """,
+                            (
+                                ex_id, save_topic_id, lang,
+                                ex.get("prompt_ru", "Переведите фразу"),
+                                ex["target_text"].strip(),
+                                json.dumps(ex.get("alternatives", []), ensure_ascii=False),
+                                ex.get("native_variant", ex["target_text"]),
+                                ex.get("hint", ""),
+                                ex.get("explanation_ru", ""),
+                                ex.get("error_category", "Конструкции"),
+                                ex.get("cloze_sentence", ""),
+                                ex.get("cloze_answer", ""),
+                                level,
+                            ),
+                        )
+                        created_items.append({
+                            "id": ex_id, "topic_id": save_topic_id, "topic_title": f"✦ {topic_title}",
+                            "language_code": lang, **ex,
+                        })
+                    conn.commit()
+                    conn.close()
+                    return self._send_json({"items": created_items, "source": "ai", "count": len(created_items)}, 201)
+
+                # Offline fallback: pull fresh unseen exercises from DB
+                rows = conn.execute(
+                    """
+                    SELECT e.*, t.title AS topic_title, COALESCE(p.correct_count, 0) AS cc
+                    FROM exercises e
+                    JOIN topics t ON t.id = e.topic_id
+                    LEFT JOIN exercise_progress p ON p.exercise_id = e.id
+                    WHERE e.language_code = ?
+                    ORDER BY cc ASC, RANDOM()
+                    """,
+                    (lang,),
+                ).fetchall()
+                conn.close()
+                pool = [r for r in rows if r["id"] not in exclude_ids] or rows
+                out = []
+                for r in pool[:count]:
+                    ed = dict(r)
+                    ed["alternatives"] = json.loads(ed.pop("alternatives_json", "[]") or "[]")
+                    out.append(ed)
+                return self._send_json({"items": out, "source": "database", "count": len(out)})
 
             if path == "/api/practice/check":
                 user_answer = body.get("user_answer", "")

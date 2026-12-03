@@ -556,8 +556,9 @@ export const localEngine = {
     return { ok: true };
   },
 
-  async getPracticeQueue({ lang, topicId = "", mode = "topic", limit = 15 }) {
+  async getPracticeQueue({ lang, topicId = "", mode = "topic", limit = 10, exclude = [] }) {
     await ensureInit();
+    const excludeSet = new Set(exclude || []);
     if (mode === "weak_spots") {
       const items = dbState.error_journal
         .filter((e) => e.language_code === lang && e.status === "active")
@@ -573,12 +574,78 @@ export const localEngine = {
       return { items, count: items.length };
     }
     const topicsById = Object.fromEntries(allTopics(lang).map((t) => [t.id, t]));
-    let pool = allExercises(lang).map((e) => ({ ...e, topic_title: topicsById[e.topic_id]?.title || "" }));
+    let pool = allExercises(lang).map((e) => ({
+      ...e,
+      topic_title: topicsById[e.topic_id]?.title || "",
+      _cc: dbState.exercise_progress[e.id]?.correct_count || 0,
+    }));
     if (topicId) pool = pool.filter((e) => e.topic_id === topicId);
     else if (mode === "jku") pool = pool.filter((e) => topicsById[e.topic_id]?.track === "jku_ai");
-    if (!topicId) pool.sort(() => Math.random() - 0.5);
-    const items = pool.slice(0, limit);
+
+    // Prioritize unseen/unmastered exercises, shuffle within same mastery tier
+    pool.sort((a, b) => (a._cc - b._cc) || (Math.random() - 0.5));
+    const fresh = pool.filter((e) => !excludeSet.has(e.id));
+    const items = (fresh.length ? fresh : pool).slice(0, limit);
     return { items, count: items.length };
+  },
+
+  async generateMoreExercises({ language_code, topic_id = "", topic_title = "Academic English & AI", level = "B2", count = 5, exclude_ids = [] }) {
+    await ensureInit();
+    const topicsById = Object.fromEntries(allTopics(language_code).map((t) => [t.id, t]));
+    const tObj = topic_id ? topicsById[topic_id] : null;
+    const title = tObj?.title || topic_title;
+    const lvl = tObj?.level || level;
+    const existingTargets = allExercises(language_code)
+      .filter((e) => !topic_id || e.topic_id === topic_id)
+      .slice(0, 20)
+      .map((e) => `- ${e.target_text}`)
+      .join("\n");
+
+    const langName = language_code === "de" ? "German" : "English";
+    const sysPrompt = `You are an expert ${langName} teacher creating ${count} fresh Russian-to-${langName} translation & cloze drills for topic "${title}" (level ${lvl}).
+Do NOT repeat:\n${existingTargets}
+Return STRICT JSON: {"exercises":[{"prompt_ru":"","target_text":"","alternatives":[],"native_variant":"","hint":"","explanation_ru":"","error_category":"Конструкции","cloze_sentence":"sentence with ___","cloze_answer":"removed word"}]}`;
+
+    const { text, error } = await callDirectLLM(
+      dbState.settings,
+      sysPrompt,
+      `Generate ${count} brand-new exercises for "${title}" (${lvl}).`,
+      { expectJson: true }
+    );
+    const parsed = !error && text ? extractJson(text) : null;
+    if (parsed?.exercises?.length) {
+      const saveTopic = topic_id || (language_code === "de" ? "de_a1_start" : "jku_ai_ml");
+      const created = [];
+      for (let i = 0; i < parsed.exercises.length; i++) {
+        const ex = parsed.exercises[i];
+        if (!ex.target_text) continue;
+        const item = {
+          id: `ai_${Date.now().toString(36)}_${i}`,
+          topic_id: saveTopic,
+          topic_title: `✦ ${title}`,
+          language_code,
+          prompt_ru: ex.prompt_ru || "Переведите фразу",
+          target_text: ex.target_text.trim(),
+          alternatives: ex.alternatives || [],
+          native_variant: ex.native_variant || ex.target_text,
+          hint: ex.hint || "",
+          explanation_ru: ex.explanation_ru || "",
+          error_category: ex.error_category || "Конструкции",
+          cloze_sentence: ex.cloze_sentence || "",
+          cloze_answer: ex.cloze_answer || "",
+          difficulty: lvl,
+          is_custom: 1,
+        };
+        dbState.custom_exercises.push(item);
+        created.push(item);
+      }
+      saveDB();
+      return { items: created, source: "ai", count: created.length };
+    }
+
+    // Offline fallback: pick fresh unseen exercises from DB
+    const fallback = await this.getPracticeQueue({ lang: language_code, mode: "mixed", limit: count, exclude: exclude_ids });
+    return { items: fallback.items, source: "database", count: fallback.items.length };
   },
 
   async checkAnswer(payload) {

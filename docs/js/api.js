@@ -48,10 +48,12 @@ export const api = {
 
   getPracticeQueue: async (opts) => {
     if (await isStaticMode()) return localEngine.getPracticeQueue(opts);
-    const p = new URLSearchParams({ lang: opts.lang, mode: opts.mode || "topic", limit: String(opts.limit || 15) });
+    const p = new URLSearchParams({ lang: opts.lang, mode: opts.mode || "topic", limit: String(opts.limit || 10) });
     if (opts.topicId) p.set("topic_id", opts.topicId);
+    if (opts.exclude?.length) p.set("exclude", opts.exclude.join(","));
     return request(`./api/practice/queue?${p.toString()}`);
   },
+  generateMoreExercises: async (payload) => ((await isStaticMode()) ? localEngine.generateMoreExercises(payload) : request("./api/practice/generate", { method: "POST", body: JSON.stringify(payload) })),
   checkAnswer: async (payload) => ((await isStaticMode()) ? localEngine.checkAnswer(payload) : request("./api/practice/check", { method: "POST", body: JSON.stringify(payload) })),
 
   getVocab: async (opts) => {
