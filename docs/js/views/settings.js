@@ -1,5 +1,5 @@
 import { api } from "../api.js";
-import { getAvailableVoicesForLang, speakText } from "../speech.js";
+import { getAvailableVoicesForLang, onVoicesUpdated, speakText } from "../speech.js";
 
 function escapeHtml(s = "") {
   return String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
@@ -73,7 +73,8 @@ export async function renderSettings(root, ctx) {
           <span>Голос озвучки English (выберите самый естественный)</span>
           <div style="display:flex; gap:8px;">
             <select id="set-voice-en" style="flex:1;">
-              <option value="">✨ Авто (лучший доступный голос)</option>
+              <option value="" ${!s.tts_voice_en ? "selected" : ""}>✨ Авто (лучший доступный / системный iOS)</option>
+              <option value="__system__" ${s.tts_voice_en === "__system__" ? "selected" : ""}>📱 Системный голос iPhone/Mac (Zoe / Ava / Siri из iOS)</option>
               ${getAvailableVoicesForLang("en")
                 .map(
                   (v) => `<option value="${escapeHtml(v.name)}" ${s.tts_voice_en === v.name ? "selected" : ""}>${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`
@@ -84,7 +85,7 @@ export async function renderSettings(root, ctx) {
           </div>
         </label>
         <div style="font-size:12px; color:var(--text-secondary); margin-top:-6px; background:var(--bg-canvas); padding:9px 11px; border-radius:11px; border:1px solid var(--border-hairline);">
-          💡 <strong>Как получить студийный голос бесплатно (0 токенов):</strong> на Mac/iPhone откройте <em>Настройки → Универсальный доступ → Устный контент → Голоса → Английский</em> и скачайте бесплатный голос <strong>Ava (Premium)</strong>, <strong>Zoe (Premium)</strong> или <strong>Daniel (Enhanced)</strong> — либо откройте сайт в Chrome/Edge (там встроены нейронные голоса Google/Microsoft).
+          💡 <strong>Если скачали Zoe / Ava (Premium) на iPhone, но её нет в списке:</strong> Safari на iOS скрывает имена Premium-голосов из списка сайтов ради приватности. Просто поставьте синюю галочку ✓ напротив <strong>Zoe</strong> в <em>Настройках iPhone → Универсальный доступ → Устный контент → Голоса → Английский</em>, полностью закройте и заново откройте приложение, выберите здесь <strong>«📱 Системный голос iPhone/Mac»</strong> и нажмите <strong>«🔊 Тест»</strong>!
         </div>
 
         <div class="form-row-2">
@@ -207,6 +208,23 @@ export async function renderSettings(root, ctx) {
       applySettings({ ...s, theme: selectedTheme });
     });
   });
+
+  const populateVoices = () => {
+    const sel = root.querySelector("#set-voice-en");
+    if (!sel) return;
+    const curVal = sel.value || s.tts_voice_en || "";
+    const opts = [
+      `<option value="" ${!curVal ? "selected" : ""}>✨ Авто (лучший доступный / системный iOS)</option>`,
+      `<option value="__system__" ${curVal === "__system__" ? "selected" : ""}>📱 Системный голос iPhone/Mac (Zoe / Ava / Siri из iOS)</option>`,
+      ...getAvailableVoicesForLang("en").map(
+        (v) => `<option value="${escapeHtml(v.name)}" ${curVal === v.name ? "selected" : ""}>${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`
+      ),
+    ];
+    sel.innerHTML = opts.join("");
+  };
+  const unsubVoices = onVoicesUpdated(populateVoices);
+  setTimeout(populateVoices, 400);
+  ctx.onCleanup(() => unsubVoices());
 
   root.querySelector("#test-voice-btn")?.addEventListener("click", () => {
     const vName = root.querySelector("#set-voice-en")?.value || "";

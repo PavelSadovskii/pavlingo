@@ -1,17 +1,32 @@
-// Web Speech API wrapper with Smart Natural Voice Ranking + User Voice Picker (100% Free, Zero Tokens)
+// Web Speech API wrapper with iOS System Premium Voice support (Zoe/Ava/Siri) + Smart Natural Voice Ranking
 
-let cachedVoices = [];
-function loadVoices() {
+const voiceListeners = new Set();
+
+function getFreshVoices() {
   if (!("speechSynthesis" in window)) return [];
-  cachedVoices = window.speechSynthesis.getVoices() || [];
-  return cachedVoices;
+  return window.speechSynthesis.getVoices() || [];
 }
+
 if ("speechSynthesis" in window) {
-  loadVoices();
-  window.speechSynthesis.onvoiceschanged = loadVoices;
+  getFreshVoices();
+  window.speechSynthesis.onvoiceschanged = () => {
+    voiceListeners.forEach((cb) => {
+      try { cb(getFreshVoices()); } catch (_) {}
+    });
+  };
+}
+
+export function onVoicesUpdated(cb) {
+  voiceListeners.add(cb);
+  return () => voiceListeners.delete(cb);
 }
 
 const NOVELTY_VOICES = /albert|bad news|bahh|bells|boing|bubbles|cellos|eddy|flo|fred|good news|grandma|grandpa|jester|junior|kathy|organ|ralph|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox/i;
+
+function isAppleMobile() {
+  return /iPhone|iPad|iPod/i.test(navigator.userAgent || "") ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
 
 function scoreVoice(voice, targetLang) {
   const name = voice.name || "";
@@ -26,22 +41,18 @@ function scoreVoice(voice, targetLang) {
   if (vLang === exact) score += 40;
   else score += 15;
 
-  // Tier 1: Apple Premium / Siri / Microsoft Online Natural / Neural voices
   if (/premium|natural|neural|siri/i.test(name)) score += 120;
-  // Tier 2: Apple Enhanced or Chrome's built-in Google voices (much cleaner than legacy compact voices)
   if (/enhanced/i.test(name)) score += 95;
   if (/^google\s/i.test(name)) score += 85;
-  if (/(ava|zoe|evan|jamie|stephanie|matilda|allison|tom|serena|anna|petra|viktor|markus)/i.test(name)) score += 50;
+  if (/(ava|zoe|evan|jamie|stephanie|matilda|allison|tom|serena|anna|petra|viktor|markus|nicky|aaron)/i.test(name)) score += 55;
   if (/microsoft.*online/i.test(name)) score += 105;
-
-  // Penalize legacy compact robotic voices when better ones exist
   if (/^samantha$/i.test(name) || /^alex$/i.test(name) || /compact/i.test(name)) score -= 25;
 
   return score;
 }
 
 export function getAvailableVoicesForLang(langCode = "en") {
-  const voices = cachedVoices.length ? cachedVoices : loadVoices();
+  const voices = getFreshVoices();
   const prefix = langCode.toLowerCase().split("-")[0];
   return voices
     .filter((v) => (v.lang || "").toLowerCase().startsWith(prefix) && !NOVELTY_VOICES.test(v.name || ""))
@@ -49,7 +60,10 @@ export function getAvailableVoicesForLang(langCode = "en") {
 }
 
 export function pickBestVoice(lang = "en-US", preferredName = "") {
-  const voices = cachedVoices.length ? cachedVoices : loadVoices();
+  // "__system__" intentionally returns null so iOS/macOS uses the user's chosen system Premium voice (e.g. Zoe)!
+  if (preferredName === "__system__") return null;
+
+  const voices = getFreshVoices();
   if (!voices.length) return null;
 
   if (preferredName) {
@@ -65,6 +79,12 @@ export function pickBestVoice(lang = "en-US", preferredName = "") {
       bestScore = sc;
       best = v;
     }
+  }
+
+  // On iOS, Safari hides downloaded Premium voices (like Zoe/Ava) from getVoices().
+  // If getVoices() only exposes low-tier compact voices (score < 90), leave voice=null so iOS uses the system default!
+  if (isAppleMobile() && !preferredName && bestScore < 90) {
+    return null;
   }
   return best;
 }
