@@ -40,7 +40,9 @@ export function onVoicesUpdated(cb) {
   return () => voiceListeners.delete(cb);
 }
 
-const NOVELTY_VOICES = /albert|bad news|bahh|bells|boing|bubbles|cellos|eddy|flo|fred|good news|grandma|grandpa|jester|junior|kathy|organ|ralph|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox/i;
+const NOVELTY_VOICES = /albert|bad news|bahh|bells|boing|bubbles|cellos|eddy|flo|fred|good news|grandma|grandpa|jester|junior|kathy|organ|ralph|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox|альберт|плохие новости|хорошие новости|бах|колокольчик|прыг-скок|пузырьки|виолончель|эдди|фло|фред|бабушка|дедушка|шутник|джуниор|кэти|орган|ральф|рид|рокко|сэнди|шелли|суперзвезда|триноид|шепот|шёпот|воббл|зарвокс/i;
+
+const HUMAN_VOICE_WHITELIST = /(zoe|зои|ava|ава|evan|эван|jamie|джейми|stephanie|стефани|matilda|матильда|allison|эллисон|nicky|никки|aaron|аарон|arthur|артур|martha|марта|serena|серена|daniel|дэниэл|samantha|саманта|karen|карен|moira|мойра|tessa|тесса|rishi|риши|fiona|фиона|tom|том|anna|анна|petra|петра|viktor|виктор|markus|маркус|siri|google|microsoft|premium|enhanced|natural|neural|высшее качество|улучшен)/i;
 
 function scoreVoice(voice, targetLang) {
   const name = voice.name || "";
@@ -49,20 +51,21 @@ function scoreVoice(voice, targetLang) {
   const short = exact.split("-")[0];
 
   if (!vLang.startsWith(short)) return -999;
-  if (NOVELTY_VOICES.test(name)) return -200;
+  if (NOVELTY_VOICES.test(name)) return -500;
+  if (!HUMAN_VOICE_WHITELIST.test(name)) return -300;
 
   let score = 0;
   if (vLang === exact) score += 45;
   else score += 15;
 
-  if (/premium|natural|neural|siri/i.test(name)) score += 130;
-  if (/enhanced/i.test(name)) score += 105;
-  if (/microsoft.*online/i.test(name)) score += 110;
-  if (/^google\s/i.test(name)) score += 95;
-  // Best crisp built-in iOS/macOS English & German voices (much cleaner than legacy Samantha)
-  if (/(ava|zoe|evan|jamie|stephanie|matilda|allison|nicky|aaron|arthur|martha|serena|daniel|anna|petra|viktor|markus)/i.test(name)) score += 70;
-  if (/(karen|moira|tessa|fiona)/i.test(name)) score += 40;
-  if (/^samantha$/i.test(name) || /^alex$/i.test(name) || /compact/i.test(name)) score -= 25;
+  // Highest tier: Premium / Высшее качество / Neural / Natural / Siri (Zoe Premium automatically wins!)
+  if (/premium|высшее качество|natural|neural|siri/i.test(name)) score += 160;
+  if (/enhanced|улучшен/i.test(name)) score += 120;
+  if (/microsoft.*online/i.test(name)) score += 115;
+  if (/^google\s/i.test(name)) score += 100;
+  if (/(zoe|зои|ava|ава|evan|эван|jamie|джейми|stephanie|стефани|nicky|никки|aaron|аарон|arthur|артур|martha|марта|serena|серена|daniel|дэниэл|anna|анна|petra|петра)/i.test(name)) score += 70;
+  if (/(karen|карен|moira|мойра|tessa|тесса|rishi|риши|fiona|фиона)/i.test(name)) score += 35;
+  if (/^(samantha|саманта|alex|алекс)$/i.test(name.trim()) || /compact|компакт/i.test(name)) score -= 20;
 
   return score;
 }
@@ -71,7 +74,11 @@ export function getAvailableVoicesForLang(langCode = "en") {
   const voices = getFreshVoices();
   const prefix = langCode.toLowerCase().split("-")[0];
   return voices
-    .filter((v) => (v.lang || "").toLowerCase().startsWith(prefix) && !NOVELTY_VOICES.test(v.name || ""))
+    .filter((v) => {
+      const name = v.name || "";
+      const vLang = (v.lang || "").toLowerCase();
+      return vLang.startsWith(prefix) && !NOVELTY_VOICES.test(name) && HUMAN_VOICE_WHITELIST.test(name);
+    })
     .sort((a, b) => scoreVoice(b, langCode) - scoreVoice(a, langCode));
 }
 
