@@ -150,15 +150,67 @@ export async function renderVocabulary(root, ctx) {
     }
 
     // List mode
+    const hasGemini = Boolean(settings.has_gemini_key && settings.ai_provider === "gemini");
     root.innerHTML = `
       <div class="page-header">
         <div>
           <h1 class="page-title">Словарь и повторение (SRS)</h1>
-          <p class="page-subtitle">Алгоритм SM-2 • Лексика JKU AI, математика, статистика, алгоритмы, связки и ваши слова</p>
+          <p class="page-subtitle">Алгоритм SM-2 • Лимит новых слов: <strong>${vocabData.daily_new_limit || 50}/день</strong> • JKU AI, RL, математика, статистика, алгоритмы, связки и идиомы</p>
         </div>
-        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn secondary" id="gen-vocab-btn">${ICONS.sparkles} Сгенерировать (AI)</button>
           <button class="btn secondary" id="add-word-btn">${ICONS.plus} Добавить слово</button>
           <button class="btn primary" id="start-srs-btn">Повторять (${vocabData.due_count})</button>
+        </div>
+      </div>
+
+      <!-- AI Vocabulary Generator Modal -->
+      <div id="ai-vocab-modal" class="modal-backdrop" hidden>
+        <div class="modal-sheet">
+          <div class="modal-header">
+            <h3>✦ Сгенерировать набор слов (AI)</h3>
+            <button class="icon-btn" id="ai-vocab-close">✕</button>
+          </div>
+          <form id="ai-vocab-form" class="form-stack">
+            ${
+              !hasGemini
+                ? `<div style="font-size:13px; color:var(--orange); background:var(--orange-soft); padding:10px 12px; border-radius:12px;">
+                    Для генерации слов подключите ваш ключ Gemini API в разделе <strong>Настройки</strong>.
+                  </div>`
+                : ""
+            }
+            <label class="field">
+              <span>Тема набора слов</span>
+              <input type="text" id="aiv-topic" required placeholder="Например: Transformers & Attention / ML Interview / Сленг C1" />
+            </label>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:-6px;">
+              ${["Transformers & LLMs", "Linear Algebra Proofs", "Bayesian Networks", "ML Job Interview", "Academic Writing C1", "Everyday Idioms B2"]
+                .map((p) => `<button type="button" class="chip-btn" data-aiv-preset="${p}">${p}</button>`)
+                .join("")}
+            </div>
+            <div class="form-row-2">
+              <label class="field">
+                <span>Уровень CEFR</span>
+                <select id="aiv-level">
+                  <option value="B1">B1</option>
+                  <option value="B2" selected>B2</option>
+                  <option value="C1">C1</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Количество слов</span>
+                <select id="aiv-count">
+                  <option value="10">10 слов</option>
+                  <option value="15" selected>15 слов</option>
+                  <option value="20">20 слов</option>
+                </select>
+              </label>
+            </div>
+            <div class="modal-actions">
+              <button type="button" class="btn secondary" id="ai-vocab-cancel">Отмена</button>
+              <button type="submit" class="btn primary" id="ai-vocab-submit">Сгенерировать в словарь</button>
+            </div>
+          </form>
         </div>
       </div>
 
@@ -218,6 +270,42 @@ export async function renderVocabulary(root, ctx) {
 
     root.querySelector("#add-word-btn").addEventListener("click", () => {
       openWordModal({ topic_tag: activeTag || "Мои слова" }, () => loadVocab());
+    });
+
+    const aiModal = root.querySelector("#ai-vocab-modal");
+    const closeAiModal = () => { if (aiModal) aiModal.hidden = true; };
+    root.querySelector("#gen-vocab-btn")?.addEventListener("click", () => {
+      aiModal.hidden = false;
+      root.querySelector("#aiv-topic")?.focus();
+    });
+    root.querySelector("#ai-vocab-close")?.addEventListener("click", closeAiModal);
+    root.querySelector("#ai-vocab-cancel")?.addEventListener("click", closeAiModal);
+    aiModal?.addEventListener("click", (e) => { if (e.target === aiModal) closeAiModal(); });
+    root.querySelectorAll("[data-aiv-preset]").forEach((b) => {
+      b.addEventListener("click", () => {
+        root.querySelector("#aiv-topic").value = b.getAttribute("data-aiv-preset");
+      });
+    });
+    root.querySelector("#ai-vocab-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const topic = root.querySelector("#aiv-topic").value.trim();
+      const level = root.querySelector("#aiv-level").value;
+      const count = Number(root.querySelector("#aiv-count").value || 15);
+      const btn = root.querySelector("#ai-vocab-submit");
+      btn.disabled = true;
+      btn.textContent = "Gemini создаёт карточки...";
+      try {
+        const res = await api.generateVocab({ language_code: lang, topic, level, count });
+        toast(`Добавлено новых слов: ${res.added} (тема «${res.topic}»)`);
+        closeAiModal();
+        activeTag = res.topic;
+        await loadVocab();
+        refresh({ silent: true });
+      } catch (err) {
+        toast(`Ошибка: ${err.message}`);
+        btn.disabled = false;
+        btn.textContent = "Сгенерировать в словарь";
+      }
     });
     root.querySelector("#start-srs-btn").addEventListener("click", () => {
       viewMode = "review";

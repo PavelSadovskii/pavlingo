@@ -557,3 +557,43 @@ Produce 8-14 vocabulary items and 6-10 exercises."""
         "mode": "offline_parser",
         "fallback_reason": err or "",
     }
+
+
+def generate_vocab_pack(
+    settings: Dict[str, str],
+    language_code: str,
+    topic: str,
+    level: str = "B2",
+    count: int = 15,
+) -> Dict[str, Any]:
+    """Generate a curated vocabulary pack for any custom topic via Gemini/OpenAI/Ollama."""
+    lang_name = "English" if language_code == "en" else "German"
+    count = max(5, min(25, int(count or 15)))
+    system_prompt = f"""You are an expert {lang_name} vocabulary coach for a Russian-speaking AI university student.
+Generate exactly {count} genuinely useful, non-trivial {lang_name} words, collocations, or academic terms for topic: "{topic}" at CEFR level {level}.
+Return STRICT JSON:
+{{
+  "vocabulary": [
+    {{
+      "term": "word or collocation in {lang_name}",
+      "translation_ru": "accurate Russian translation",
+      "ipa": "IPA transcription",
+      "part_of_speech": "noun/verb/adjective/phrase/idiom",
+      "gender": "only for German nouns: der/die/das, else empty string",
+      "example_target": "Natural example sentence in {lang_name}",
+      "example_ru": "Russian translation of the example"
+    }}
+  ]
+}}"""
+    raw, err = call_llm(
+        settings,
+        system_prompt,
+        f"Create {count} {lang_name} flashcards for topic: {topic} (level {level}).",
+        expect_json=True,
+    )
+    if err or not raw:
+        return {"ok": False, "error": err or "AI provider returned empty response", "vocabulary": []}
+    parsed = _extract_json_block(raw)
+    if not parsed or not parsed.get("vocabulary"):
+        return {"ok": False, "error": "Не удалось разобрать ответ AI", "vocabulary": []}
+    return {"ok": True, "vocabulary": parsed["vocabulary"], "mode": settings.get("ai_provider", "gemini")}

@@ -95,6 +95,7 @@ function defaultSettings() {
     active_language: "en",
     daily_goal_xp: "60",
     daily_goal_minutes: "15",
+    daily_new_words_limit: "50",
     ai_provider: "gemini",
     gemini_api_key: "",
     gemini_model: "gemini-3.5-flash-lite",
@@ -152,6 +153,29 @@ async function ensureInit() {
         dbState.settings.gemini_model = "gemini-3.5-flash-lite";
       }
       dbState.writing_submissions = dbState.writing_submissions || [];
+      // Auto-merge newly added seed vocabulary without overwriting user progress
+      const existingKeys = new Set(
+        (dbState.vocabulary || []).map((v) => `${v.language_code}:${v.term.toLowerCase()}`)
+      );
+      let merged = 0;
+      for (const sv of seedCache.vocabulary || []) {
+        const key = `${sv.language_code}:${sv.term.toLowerCase()}`;
+        if (!existingKeys.has(key)) {
+          dbState.vocabulary.push({
+            id: nextId(),
+            ...sv,
+            is_custom: 0,
+            repetitions: 0,
+            ease_factor: 2.5,
+            interval_days: 0,
+            next_review_date: todayISO(),
+            last_reviewed_at: null,
+          });
+          existingKeys.add(key);
+          merged++;
+        }
+      }
+      if (merged > 0) saveDB();
     }
   }
   return dbState;
@@ -442,6 +466,11 @@ export const localEngine = {
     }
 
     const vocab = dbState.vocabulary.filter((v) => v.language_code === lang);
+    const newLimit = Math.max(1, Number(dbState.settings.daily_new_words_limit || 50));
+    const dueRevs = vocab.filter((v) => (v.repetitions > 0 && v.next_review_date <= today) || (v.repetitions === 0 && v.last_reviewed_at));
+    const introducedToday = vocab.filter((v) => v.repetitions <= 1 && v.last_reviewed_at && v.last_reviewed_at.startsWith(today)).length;
+    const unseenCount = vocab.filter((v) => v.repetitions === 0 && !v.last_reviewed_at).length;
+    const vocabDue = dueRevs.length + Math.min(unseenCount, Math.max(0, newLimit - introducedToday));
     const errors = dbState.error_journal.filter((e) => e.language_code === lang);
     const activeErrs = errors.filter((e) => e.status === "active");
     const progVals = Object.values(dbState.exercise_progress || {}).filter((p) => p.language_code === lang);
@@ -467,7 +496,7 @@ export const localEngine = {
       weekly,
       stats: {
         vocab_total: vocab.length,
-        vocab_due: vocab.filter((v) => v.next_review_date <= today).length,
+        vocab_due: vocabDue,
         vocab_mastered: vocab.filter((v) => v.repetitions >= 2).length,
         active_errors: activeErrs.length,
         resolved_errors: errors.filter((e) => e.status === "resolved").length,
@@ -597,20 +626,83 @@ export const localEngine = {
   async getVocab({ lang, filter = "all", tag = "", q = "" }) {
     await ensureInit();
     const today = todayISO();
+    const newLimit = Math.max(1, Number(dbState.settings.daily_new_words_limit || 50));
     const all = dbState.vocabulary.filter((v) => v.language_code === lang);
     const tagMap = {};
     for (const v of all) tagMap[v.topic_tag] = (tagMap[v.topic_tag] || 0) + 1;
     const tags = Object.entries(tagMap).map(([t, count]) => ({ tag: t, count })).sort((a, b) => b.count - a.count);
 
-    let items = all;
-    if (filter === "due") items = items.filter((v) => v.next_review_date <= today);
-    else if (filter === "mastered") items = items.filter((v) => v.repetitions >= 2);
-    if (tag) items = items.filter((v) => v.topic_tag === tag);
+    const introducedToday = all.filter((v) => v.repetitions <= 1 && v.last_reviewed_at && v.last_reviewed_at.startsWith(today)).length;
+    const quotaLeft = Math.max(0, newLimit - introducedToday);
+
+    const byTag = tag ? all.filter((v) => v.topic_tag === tag) : all;
+    let items = byTag;
+    if (filter === "due") {
+      const revs = byTag.filter((v) => (v.repetitions > 0 && v.next_review_date <= today) || (v.repetitions === 0 && v.last_reviewed_at));
+      const unseen = byTag.filter((v) => v.repetitions === 0 && !v.last_reviewed_at).slice(0, quotaLeft);
+      items = [...revs, ...unseen];
+    } else if (filter === "mastered") {
+      items = byTag.filter((v) => v.repetitions >= 2);
+    }
+
     if (q) {
       const ql = q.toLowerCase();
       items = items.filter((v) => v.term.toLowerCase().includes(ql) || v.translation_ru.toLowerCase().includes(ql) || v.topic_tag.toLowerCase().includes(ql));
     }
-    return { items, tags, due_count: all.filter((v) => v.next_review_date <= today).length };
+
+    const totalDueRevs = all.filter((v) => (v.repetitions > 0 && v.next_review_date <= today) || (v.repetitions === 0 && v.last_reviewed_at)).length;
+    const totalUnseen = all.filter((v) => v.repetitions === 0 && !v.last_reviewed_at).length;
+    const dueCount = totalDueRevs + Math.min(totalUnseen, quotaLeft);
+    return { items, tags, due_count: dueCount, daily_new_limit: newLimit };
+  },
+
+  async generateVocab({ language_code, topic, level = "B2", count = 15 }) {
+    await ensureInit();
+    const langName = language_code === "de" ? "German" : "English";
+    const cnt = Math.max(5, Math.min(25, Number(count || 15)));
+    const sysPrompt = `You are an expert ${langName} vocabulary coach for a Russian-speaking AI university student.
+Generate exactly ${cnt} useful ${langName} words, collocations, or academic terms for topic: "${topic}" at CEFR level ${level}.
+Return STRICT JSON: {"vocabulary":[{"term":"","translation_ru":"","ipa":"","part_of_speech":"noun","gender":"","example_target":"","example_ru":""}]}`;
+    const { text, error } = await callDirectLLM(
+      dbState.settings,
+      sysPrompt,
+      `Create ${cnt} ${langName} flashcards for topic: ${topic} (level ${level}).`,
+      { expectJson: true }
+    );
+    if (error || !text) throw new Error(error === "missing_gemini_key" ? "Подключите Gemini API ключ в Настройках для генерации слов" : (error || "Ошибка AI"));
+    const parsed = extractJson(text);
+    const list = parsed?.vocabulary || [];
+    if (!list.length) throw new Error("AI не вернул список слов — попробуйте другую формулировку темы");
+
+    let added = 0;
+    for (const v of list) {
+      if (!v.term || !v.translation_ru) continue;
+      const exists = dbState.vocabulary.some((x) => x.language_code === language_code && x.term.toLowerCase() === v.term.trim().toLowerCase());
+      if (!exists) {
+        dbState.vocabulary.unshift({
+          id: nextId(),
+          language_code,
+          term: v.term.trim(),
+          translation_ru: v.translation_ru.trim(),
+          ipa: v.ipa || "",
+          part_of_speech: v.part_of_speech || "",
+          gender: v.gender || "",
+          example_target: v.example_target || "",
+          example_ru: v.example_ru || "",
+          topic_tag: topic.trim(),
+          level,
+          is_custom: 1,
+          repetitions: 0,
+          ease_factor: 2.5,
+          interval_days: 0,
+          next_review_date: todayISO(),
+          last_reviewed_at: null,
+        });
+        added++;
+      }
+    }
+    saveDB();
+    return { ok: true, added, total_generated: list.length, topic };
   },
 
   async addVocab(payload) {
@@ -651,6 +743,7 @@ export const localEngine = {
     }
     item.ease_factor = Math.max(1.3, Math.round((item.ease_factor + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02))) * 100) / 100);
     item.next_review_date = addDaysISO(item.interval_days);
+    item.last_reviewed_at = new Date().toISOString();
     recordActivity(item.language_code, { xp: quality >= 3 ? 4 : 2, words: 1, minutes: 0.3 });
     saveDB();
     return { item };

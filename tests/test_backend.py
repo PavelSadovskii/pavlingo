@@ -32,7 +32,8 @@ class LanguageAppBackendTests(unittest.TestCase):
         self.assertIn("jku_math", topic_ids)
         self.assertIn("jku_stats", topic_ids)
         self.assertIn("jku_algo_ds", topic_ids)
-        self.assertGreaterEqual(en_boot["stats"]["vocab_total"], 30)
+        self.assertGreaterEqual(en_boot["stats"]["vocab_total"], 200)
+        self.assertEqual(en_boot["stats"]["vocab_due"], 50)
 
         de_boot = server.build_bootstrap("de", self.db_path)
         self.assertTrue(any(t["id"] == "de_a1_start" for t in de_boot["topics"]))

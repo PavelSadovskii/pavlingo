@@ -184,6 +184,7 @@ def init_db(db_path: str = DB_PATH) -> None:
         "active_language": "en",
         "daily_goal_xp": "60",
         "daily_goal_minutes": "15",
+        "daily_new_words_limit": "50",
         "ai_provider": "gemini",          # 'gemini', 'openai', 'ollama', 'offline'
         "gemini_api_key": os.environ.get("GEMINI_API_KEY", ""),
         "gemini_model": "gemini-3.5-flash-lite",

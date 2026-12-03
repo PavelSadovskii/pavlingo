@@ -62,6 +62,7 @@ export const api = {
     return request(`./api/vocab?${p.toString()}`);
   },
   addVocab: async (payload) => ((await isStaticMode()) ? localEngine.addVocab(payload) : request("./api/vocab", { method: "POST", body: JSON.stringify(payload) })),
+  generateVocab: async (payload) => ((await isStaticMode()) ? localEngine.generateVocab(payload) : request("./api/vocab/generate", { method: "POST", body: JSON.stringify(payload) })),
   deleteVocab: async (id) => ((await isStaticMode()) ? localEngine.deleteVocab(id) : request(`./api/vocab/${id}`, { method: "DELETE" })),
   reviewVocab: async (id, quality) => ((await isStaticMode()) ? localEngine.reviewVocab(id, quality) : request(`./api/vocab/${id}/review`, { method: "POST", body: JSON.stringify({ quality }) })),
 

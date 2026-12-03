@@ -98,12 +98,27 @@ def build_bootstrap(lang: str, db_path: str = db.DB_PATH) -> Dict[str, Any]:
             "drills": row["drills_completed"] if row else 0,
         })
 
-    # Counts & accuracy
+    # Counts & accuracy (with daily new-word limit for SRS)
+    new_limit = max(1, int(settings.get("daily_new_words_limit", "50") or 50))
     vocab_total = conn.execute("SELECT COUNT(*) FROM vocabulary WHERE language_code = ?", (lang,)).fetchone()[0]
-    vocab_due = conn.execute(
-        "SELECT COUNT(*) FROM vocabulary WHERE language_code = ? AND next_review_date <= ?",
+    due_reviews = conn.execute(
+        "SELECT COUNT(*) FROM vocabulary WHERE language_code = ? AND repetitions > 0 AND next_review_date <= ?",
         (lang, today_str),
     ).fetchone()[0]
+    unseen_total = conn.execute(
+        "SELECT COUNT(*) FROM vocabulary WHERE language_code = ? AND repetitions = 0 AND last_reviewed_at IS NULL",
+        (lang,),
+    ).fetchone()[0]
+    failed_today = conn.execute(
+        "SELECT COUNT(*) FROM vocabulary WHERE language_code = ? AND repetitions = 0 AND last_reviewed_at LIKE ?",
+        (lang, f"{today_str}%"),
+    ).fetchone()[0]
+    introduced_today = conn.execute(
+        "SELECT COUNT(*) FROM vocabulary WHERE language_code = ? AND repetitions <= 1 AND last_reviewed_at LIKE ?",
+        (lang, f"{today_str}%"),
+    ).fetchone()[0]
+    new_quota_left = max(0, new_limit - introduced_today)
+    vocab_due = due_reviews + failed_today + min(unseen_total, new_quota_left)
     vocab_mastered = conn.execute(
         "SELECT COUNT(*) FROM vocabulary WHERE language_code = ? AND repetitions >= 2",
         (lang,),
@@ -394,20 +409,45 @@ class AppRequestHandler(BaseHTTPRequestHandler):
                 tag = (qs.get("tag") or [""])[0]
                 search_q = (qs.get("q") or [""])[0].strip().lower()
                 today_str = date.today().isoformat()
+                settings = db.get_settings(self.db_path)
+                new_limit = max(1, int(settings.get("daily_new_words_limit", "50") or 50))
                 conn = db.get_connection(self.db_path)
 
-                sql = "SELECT * FROM vocabulary WHERE language_code = ?"
-                params: List[Any] = [lang]
+                introduced_today = conn.execute(
+                    "SELECT COUNT(*) FROM vocabulary WHERE language_code = ? AND repetitions <= 1 AND last_reviewed_at LIKE ?",
+                    (lang, f"{today_str}%"),
+                ).fetchone()[0]
+                new_quota_left = max(0, new_limit - introduced_today)
+
                 if flt == "due":
-                    sql += " AND next_review_date <= ?"
-                    params.append(today_str)
-                elif flt == "mastered":
-                    sql += " AND repetitions >= 2"
-                if tag:
-                    sql += " AND topic_tag = ?"
-                    params.append(tag)
-                sql += " ORDER BY next_review_date ASC, id DESC"
-                rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
+                    tag_sql = " AND topic_tag = ?" if tag else ""
+                    tag_p = [tag] if tag else []
+                    rev_rows = [
+                        dict(r)
+                        for r in conn.execute(
+                            f"SELECT * FROM vocabulary WHERE language_code = ? AND ((repetitions > 0 AND next_review_date <= ?) OR (repetitions = 0 AND last_reviewed_at IS NOT NULL)){tag_sql} ORDER BY next_review_date ASC, id ASC",
+                            [lang, today_str] + tag_p,
+                        ).fetchall()
+                    ]
+                    new_rows = [
+                        dict(r)
+                        for r in conn.execute(
+                            f"SELECT * FROM vocabulary WHERE language_code = ? AND repetitions = 0 AND last_reviewed_at IS NULL{tag_sql} ORDER BY id ASC LIMIT ?",
+                            [lang] + tag_p + [new_quota_left],
+                        ).fetchall()
+                    ] if new_quota_left > 0 else []
+                    rows = rev_rows + new_rows
+                else:
+                    sql = "SELECT * FROM vocabulary WHERE language_code = ?"
+                    params: List[Any] = [lang]
+                    if flt == "mastered":
+                        sql += " AND repetitions >= 2"
+                    if tag:
+                        sql += " AND topic_tag = ?"
+                        params.append(tag)
+                    sql += " ORDER BY next_review_date ASC, id DESC"
+                    rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
+
                 if search_q:
                     rows = [
                         r for r in rows
@@ -421,12 +461,17 @@ class AppRequestHandler(BaseHTTPRequestHandler):
                         (lang,),
                     ).fetchall()
                 ]
-                due_count = conn.execute(
-                    "SELECT COUNT(*) FROM vocabulary WHERE language_code = ? AND next_review_date <= ?",
+                due_rev_cnt = conn.execute(
+                    "SELECT COUNT(*) FROM vocabulary WHERE language_code = ? AND ((repetitions > 0 AND next_review_date <= ?) OR (repetitions = 0 AND last_reviewed_at IS NOT NULL))",
                     (lang, today_str),
                 ).fetchone()[0]
+                unseen_cnt = conn.execute(
+                    "SELECT COUNT(*) FROM vocabulary WHERE language_code = ? AND repetitions = 0 AND last_reviewed_at IS NULL",
+                    (lang,),
+                ).fetchone()[0]
+                due_count = due_rev_cnt + min(unseen_cnt, new_quota_left)
                 conn.close()
-                return self._send_json({"items": rows, "tags": tags, "due_count": due_count})
+                return self._send_json({"items": rows, "tags": tags, "due_count": due_count, "daily_new_limit": new_limit})
 
             if path == "/api/errors":
                 status_flt = (qs.get("status") or ["active"])[0]
@@ -676,6 +721,43 @@ class AppRequestHandler(BaseHTTPRequestHandler):
                 )
                 conn.close()
                 return self._send_json({"item": item}, 201)
+
+            if path == "/api/vocab/generate":
+                lang = body.get("language_code", "en")
+                topic = (body.get("topic") or "").strip()
+                level = body.get("level", "B2")
+                count = int(body.get("count") or 15)
+                if not topic:
+                    return self._send_json({"error": "Введите тему для генерации слов"}, 400)
+                settings = db.get_settings(self.db_path)
+                gen = ai_service.generate_vocab_pack(settings, lang, topic, level, count)
+                if not gen.get("ok"):
+                    return self._send_json({"error": gen.get("error", "Подключите Gemini API в Настройках для генерации слов")}, 400)
+                conn = db.get_connection(self.db_path)
+                today_str = date.today().isoformat()
+                added = 0
+                for v in gen.get("vocabulary", []):
+                    term = (v.get("term") or "").strip()
+                    trans = (v.get("translation_ru") or "").strip()
+                    if not term or not trans:
+                        continue
+                    cur = conn.execute(
+                        """
+                        INSERT OR IGNORE INTO vocabulary
+                        (language_code, term, translation_ru, ipa, part_of_speech, gender, example_target, example_ru, topic_tag, level, is_custom, next_review_date)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+                        """,
+                        (
+                            lang, term, trans, v.get("ipa", ""), v.get("part_of_speech", ""),
+                            v.get("gender", ""), v.get("example_target", ""), v.get("example_ru", ""),
+                            topic, level, today_str,
+                        ),
+                    )
+                    if cur.rowcount > 0:
+                        added += 1
+                conn.commit()
+                conn.close()
+                return self._send_json({"ok": True, "added": added, "total_generated": len(gen.get("vocabulary", [])), "topic": topic}, 201)
 
             m = re.match(r"^/api/vocab/(\d+)/review$", path)
             if m:

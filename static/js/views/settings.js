@@ -55,13 +55,18 @@ export async function renderSettings(root, ctx) {
             <input type="number" id="set-goal-xp" min="10" max="500" value="${escapeHtml(s.daily_goal_xp || "60")}" />
           </label>
           <label class="field">
-            <span>Акцент English (TTS)</span>
-            <select id="set-accent-en">
-              <option value="en-US" ${s.tts_accent_en === "en-US" ? "selected" : ""}>🇺🇸 American (en-US)</option>
-              <option value="en-GB" ${s.tts_accent_en === "en-GB" ? "selected" : ""}>🇬🇧 British (en-GB)</option>
-            </select>
+            <span>Новых слов в день (SRS)</span>
+            <input type="number" id="set-new-words" min="5" max="200" value="${escapeHtml(s.daily_new_words_limit || "50")}" />
           </label>
         </div>
+
+        <label class="field">
+          <span>Акцент English (TTS)</span>
+          <select id="set-accent-en">
+            <option value="en-US" ${s.tts_accent_en === "en-US" ? "selected" : ""}>🇺🇸 American (en-US)</option>
+            <option value="en-GB" ${s.tts_accent_en === "en-GB" ? "selected" : ""}>🇬🇧 British (en-GB)</option>
+          </select>
+        </label>
 
         <div class="form-row-2">
           <label class="field">
@@ -190,6 +195,7 @@ export async function renderSettings(root, ctx) {
       brand_name: root.querySelector("#set-brand").value.trim() || "Pavlingo",
       theme: selectedTheme,
       daily_goal_xp: root.querySelector("#set-goal-xp").value,
+      daily_new_words_limit: root.querySelector("#set-new-words").value,
       tts_accent_en: root.querySelector("#set-accent-en").value,
       tts_rate: root.querySelector("#set-rate").value,
       auto_play_audio: root.querySelector("#set-autoplay").value,
