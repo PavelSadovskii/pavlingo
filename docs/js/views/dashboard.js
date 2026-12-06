@@ -86,13 +86,13 @@ export function renderDashboard(root, ctx) {
     ? "Отличная работа! План на сегодня закрыт"
     : gp.practiced_today
     ? `Осталось ${gp.daily_remaining} заданий до цели дня`
-    : `Дневное задание: ${gp.daily_target} разных заданий`;
+    : `Ежедневные задания (${gp.daily_target})`;
 
   const heroCtaLabel = gp.daily_completed
     ? "⚡ Ещё +10 бонусных заданий"
     : gp.practiced_today
-    ? `▶ Продолжить дневной квест (${gp.daily_remaining} ост.)`
-    : `🚀 Начать дневное задание (${gp.daily_target})`;
+    ? `▶ Продолжить задания (${gp.daily_remaining} ост.)`
+    : `🚀 Начать ежедневные задания (${gp.daily_target})`;
 
   root.innerHTML = `
     <div class="page-header">
@@ -126,7 +126,7 @@ export function renderDashboard(root, ctx) {
 
       <h2 class="daily-hero-title">${heroTitle}</h2>
       <p class="daily-hero-desc">
-        Микс в стиле Duolingo: слова и коллокации (SRS), вставка пропусков, сборка фраз, диктант на слух, перевод RU → EN и работа над твоими ошибками. После него можно заниматься чем угодно дополнительно!
+        Ежедневные задания: слова и коллокации (SRS), вставка пропусков, сборка фраз, диктант на слух, перевод RU → EN и работа над ошибками. После них можно дополнительно позаниматься в любом разделе.
       </p>
 
       <div class="daily-bar-wrap">
@@ -138,7 +138,6 @@ export function renderDashboard(root, ctx) {
 
       <div class="daily-hero-actions">
         <button class="btn daily-cta-btn lg" id="start-daily-quest-btn">${heroCtaLabel}</button>
-        <button class="btn daily-ghost-btn" id="open-widget-guide-btn">📱 Виджет на экран iPhone</button>
       </div>
     </div>
 
@@ -157,7 +156,7 @@ export function renderDashboard(root, ctx) {
           </div>
           <h2 style="margin:8px 0 2px; font-size:20px; letter-spacing:-0.02em;">${escapeHtml(gp.title)}</h2>
           <div style="font-size:13px; color:var(--text-secondary);">
-            Сколько ещё осталось до достижения цели — обновляется автоматически после каждого задания и попадает в виджет iPhone.
+            Сколько ещё осталось до достижения цели — обновляется автоматически после каждого задания.
           </div>
         </div>
         <button class="btn secondary sm" id="toggle-goal-editor-btn">✏️ Настроить цель</button>
@@ -402,7 +401,7 @@ export function renderDashboard(root, ctx) {
             </div>
           </div>
           <button class="btn secondary sm" style="width:100%; margin-top:14px;" data-action="settings">
-            Настроить AI и виджет iPhone
+            Открыть настройки
           </button>
         </div>
       </div>

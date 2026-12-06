@@ -288,7 +288,7 @@ export async function renderDailyQuest(root, ctx) {
               <span class="pill orange" style="margin-bottom:10px;">Закрепление ошибок • ${mistakes.length} шт.</span>
               <h1 class="page-title" style="margin-bottom:8px;">Последний рывок!</h1>
               <p class="page-subtitle" style="max-width:480px; margin:0 auto 20px;">
-                Как в Duolingo — повторим <strong>${mistakes.length}</strong> заданий, где были ошибки, чтобы закрепить их в памяти (в пропусках слова поменяются местами).
+                Повторим <strong>${mistakes.length}</strong> заданий, где были ошибки, чтобы закрепить их в памяти (в пропусках слова поменяются местами).
               </p>
               <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
                 <button class="btn primary lg" id="dq-start-mistakes">Закрепить ошибки (${mistakes.length})</button>
@@ -329,7 +329,7 @@ export async function renderDailyQuest(root, ctx) {
               <div class="dq-progress-fill ${isMistakeRound ? "orange" : ""}" style="width:${Math.max(4, pct)}%;"></div>
             </div>
             <div class="dq-progress-meta">
-              <span>${isMistakeRound ? "🔁 Закрепление ошибок" : isBonus ? "⚡ Бонус-раунд" : "🎯 Дневной квест"}: <strong>${idx + 1} / ${items.length}</strong></span>
+              <span>${isMistakeRound ? "🔁 Закрепление ошибок" : isBonus ? "⚡ Бонус-раунд" : "🎯 Ежедневные задания"}: <strong>${idx + 1} / ${items.length}</strong></span>
               ${combo >= 3 ? `<span class="dq-combo">🔥 ${combo} подряд!</span>` : `<span>+${sessionXp} XP</span>`}
             </div>
           </div>
