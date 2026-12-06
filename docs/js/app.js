@@ -3,6 +3,7 @@ import { hydrateIcons, ICONS } from "./icons.js";
 import { configureSpeech, speakText } from "./speech.js";
 import { renderChat } from "./views/chat.js";
 import { renderCourses } from "./views/courses.js";
+import { renderDailyQuest } from "./views/daily.js";
 import { renderDashboard } from "./views/dashboard.js";
 import { renderErrors } from "./views/errors.js";
 import { renderPractice } from "./views/practice.js";
@@ -10,6 +11,7 @@ import { renderSettings } from "./views/settings.js";
 import { renderStudio } from "./views/studio.js";
 import { renderVocabulary } from "./views/vocabulary.js";
 import { renderWriting } from "./views/writing.js";
+import { updateAppBadge } from "./widget_sync.js";
 
 const state = {
   route: "dashboard",
@@ -22,6 +24,7 @@ const state = {
 
 const ROUTES = {
   dashboard: renderDashboard,
+  daily: renderDailyQuest,
   courses: renderCourses,
   practice: renderPractice,
   writing: renderWriting,
@@ -93,6 +96,14 @@ function updateNavChrome() {
   if (mLang) mLang.textContent = state.language === "de" ? "🇩🇪 DE" : "🇬🇧 EN";
 
   if (state.data) {
+    if (state.data.goal_progress) updateAppBadge(state.data.goal_progress);
+    const dailyBadge = document.getElementById("nav-badge-daily");
+    if (dailyBadge && state.data.goal_progress) {
+      const gp = state.data.goal_progress;
+      dailyBadge.textContent = gp.daily_completed ? "✓" : `${gp.daily_done}/${gp.daily_target}`;
+      dailyBadge.hidden = false;
+      dailyBadge.classList.toggle("done", gp.daily_completed);
+    }
     const srsBadge = document.getElementById("nav-badge-srs");
     const errBadge = document.getElementById("nav-badge-errors");
     if (srsBadge) {

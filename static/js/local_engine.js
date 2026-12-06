@@ -96,6 +96,15 @@ function defaultSettings() {
     daily_goal_xp: "60",
     daily_goal_minutes: "15",
     daily_new_words_limit: "50",
+    daily_quest_target: "30",
+    goal_title: "Уверенный C1 для учёбы в JKU AI",
+    goal_deadline: "",
+    goal_target_hours: "120",
+    goal_target_words: "1000",
+    goal_target_topics: "14",
+    goal_target_drills: "1500",
+    widget_gist_token: "",
+    widget_gist_id: "",
     ai_provider: "gemini",
     gemini_api_key: "",
     gemini_model: "gemini-3.5-flash-lite",
@@ -487,6 +496,85 @@ export const localEngine = {
     const s = { ...dbState.settings };
     s.has_gemini_key = Boolean((s.gemini_api_key || "").trim());
     s.has_openai_key = Boolean((s.openai_api_key || "").trim());
+    s.has_gist_token = Boolean((s.widget_gist_token || "").trim());
+
+    const allAct = Object.values(dbState.daily_activity || {}).filter((a) => a.language_code === lang);
+    const totalMinutes = Math.round(allAct.reduce((sum, a) => sum + Number(a.minutes_spent || 0), 0) * 10) / 10;
+    const totalDrills = allAct.reduce((sum, a) => sum + Number(a.drills_completed || 0), 0);
+    const totalWordsReviewed = allAct.reduce((sum, a) => sum + Number(a.words_reviewed || 0), 0);
+    const vocabMastered = vocab.filter((v) => v.repetitions >= 2).length;
+    const vocabStudied = vocab.filter((v) => v.repetitions >= 1).length;
+
+    const dailyTarget = Math.max(5, Math.round(Number(s.daily_quest_target || 30)));
+    const dailyDone = Number(todayAct.drills_completed || 0) + Number(todayAct.words_reviewed || 0) + Number(todayAct.speaking_turns || 0);
+    const dailyRemaining = Math.max(0, dailyTarget - dailyDone);
+    const dailyPct = dailyTarget ? Math.min(100, Math.round((dailyDone / dailyTarget) * 100)) : 100;
+
+    const hoursTarget = Math.max(1, Number(s.goal_target_hours || 120));
+    const hoursDone = Math.round((totalMinutes / 60) * 10) / 10;
+    const hoursLeft = Math.round(Math.max(0, hoursTarget - hoursDone) * 10) / 10;
+    const hoursPct = Math.min(100, Math.round((hoursDone / hoursTarget) * 100));
+
+    const wordsTarget = Math.max(10, Math.round(Number(s.goal_target_words || 1000)));
+    const wordsDone = vocabStudied;
+    const wordsLeft = Math.max(0, wordsTarget - wordsDone);
+    const wordsPct = Math.min(100, Math.round((wordsDone / wordsTarget) * 100));
+
+    const topicsTarget = Math.max(1, Math.round(Number(s.goal_target_topics || Math.max(1, topics.length))));
+    const topicsDone = topics.filter((t) => t.progress_pct >= 80).length;
+    const topicsLeft = Math.max(0, topicsTarget - topicsDone);
+    const topicsPct = Math.min(100, Math.round((topicsDone / topicsTarget) * 100));
+
+    const drillsTarget = Math.max(20, Math.round(Number(s.goal_target_drills || 1500)));
+    const drillsDone = totalDrills;
+    const drillsLeft = Math.max(0, drillsTarget - drillsDone);
+    const drillsPct = Math.min(100, Math.round((drillsDone / drillsTarget) * 100));
+
+    const overallPct = Math.round((hoursPct + wordsPct + topicsPct + drillsPct) / 4);
+    const deadlineStr = (s.goal_deadline || "").trim();
+    let daysToDeadline = null;
+    let estDailyMinutesNeeded = null;
+    if (deadlineStr) {
+      const dTarget = new Date(`${deadlineStr}T00:00:00`);
+      const dNow = new Date(`${today}T00:00:00`);
+      if (!Number.isNaN(dTarget.getTime())) {
+        daysToDeadline = Math.max(0, Math.round((dTarget - dNow) / 86400000));
+        if (daysToDeadline > 0 && hoursLeft > 0) {
+          estDailyMinutesNeeded = Math.round((hoursLeft * 60) / daysToDeadline);
+        }
+      }
+    }
+
+    const goalProgress = {
+      title: s.goal_title || "Уверенный C1 для учёбы в JKU AI",
+      deadline: deadlineStr,
+      days_to_deadline: daysToDeadline,
+      est_daily_minutes_needed: estDailyMinutesNeeded,
+      daily_done: dailyDone,
+      daily_target: dailyTarget,
+      daily_remaining: dailyRemaining,
+      daily_pct: dailyPct,
+      practiced_today: dailyDone > 0,
+      daily_completed: dailyDone >= dailyTarget,
+      hours_done: hoursDone,
+      hours_target: hoursTarget,
+      hours_left: hoursLeft,
+      hours_pct: hoursPct,
+      words_done: wordsDone,
+      words_mastered: vocabMastered,
+      words_target: wordsTarget,
+      words_left: wordsLeft,
+      words_pct: wordsPct,
+      topics_done: topicsDone,
+      topics_target: topicsTarget,
+      topics_left: topicsLeft,
+      topics_pct: topicsPct,
+      drills_done: drillsDone,
+      drills_target: drillsTarget,
+      drills_left: drillsLeft,
+      drills_pct: drillsPct,
+      overall_pct: overallPct,
+    };
 
     return {
       language: lang,
@@ -494,15 +582,20 @@ export const localEngine = {
       streak: calcStreak(lang),
       today: todayAct,
       weekly,
+      goal_progress: goalProgress,
       stats: {
         vocab_total: vocab.length,
         vocab_due: vocabDue,
-        vocab_mastered: vocab.filter((v) => v.repetitions >= 2).length,
+        vocab_mastered: vocabMastered,
+        vocab_studied: vocabStudied,
         active_errors: activeErrs.length,
         resolved_errors: errors.filter((e) => e.status === "resolved").length,
         writing_count: dbState.writing_submissions.filter((w) => w.language_code === lang).length,
         accuracy: totAtt ? Math.round((totCorr / totAtt) * 100) : 100,
         total_attempts: totAtt,
+        total_minutes: totalMinutes,
+        total_drills: totalDrills,
+        total_words_reviewed: totalWordsReviewed,
       },
       topics,
       weak_spots: [],
@@ -510,11 +603,161 @@ export const localEngine = {
     };
   },
 
+  async getWidgetPayload(lang) {
+    const boot = await this.bootstrap(lang);
+    const g = boot.goal_progress;
+    return {
+      brand: boot.settings.brand_name || "Pavlingo",
+      language: lang,
+      date: todayISO(),
+      updated_at: new Date().toISOString(),
+      streak: boot.streak,
+      practiced_today: g.practiced_today,
+      daily_completed: g.daily_completed,
+      daily_done: g.daily_done,
+      daily_target: g.daily_target,
+      daily_remaining: g.daily_remaining,
+      daily_pct: g.daily_pct,
+      today_xp: boot.today.xp || 0,
+      today_words: boot.today.words_reviewed || 0,
+      today_drills: boot.today.drills_completed || 0,
+      goal_title: g.title,
+      goal_deadline: g.deadline,
+      days_to_deadline: g.days_to_deadline,
+      overall_pct: g.overall_pct,
+      hours_done: g.hours_done,
+      hours_target: g.hours_target,
+      hours_left: g.hours_left,
+      words_done: g.words_done,
+      words_target: g.words_target,
+      words_left: g.words_left,
+      topics_done: g.topics_done,
+      topics_target: g.topics_target,
+      topics_left: g.topics_left,
+      drills_done: g.drills_done,
+      drills_target: g.drills_target,
+      drills_left: g.drills_left,
+    };
+  },
+
+  async getDailyQuest({ lang, count = 30 }) {
+    await ensureInit();
+    const targetCount = Math.max(5, Math.min(60, Number(count || 30)));
+    const today = todayISO();
+    const shuffle = (arr) => {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    };
+
+    // 1) Active errors for rehab
+    const errLimit = Math.min(4, Math.max(1, Math.floor(targetCount / 7)));
+    const errTasks = dbState.error_journal
+      .filter((e) => e.language_code === lang && e.status === "active")
+      .sort((a, b) => (b.mistake_count || 1) - (a.mistake_count || 1))
+      .slice(0, errLimit)
+      .map((er) => ({
+        task_type: "weak_spot",
+        id: er.exercise_id || `err_${er.id}`,
+        error_id: er.id,
+        topic_id: "weak_spots",
+        topic_title: `Работа над ошибками • ${er.category}`,
+        language_code: er.language_code,
+        prompt_ru: er.prompt_ru || `Исправьте фразу (было: «${er.user_answer}»)`,
+        target_text: er.correct_answer,
+        alternatives: [],
+        native_variant: er.correct_answer,
+        hint: `Категория: ${er.category} • Реабилитация: ${er.rehab_streak}/3`,
+        explanation_ru: er.explanation_ru || `Ошибок ранее: ${er.mistake_count}`,
+        error_category: er.category,
+        cloze_sentence: "",
+        cloze_answer: "",
+      }));
+
+    // 2) Vocabulary 4-choice SRS quiz (~30%)
+    const vocabLimit = Math.max(3, Math.round(targetCount * 0.30));
+    const allVocab = dbState.vocabulary
+      .filter((v) => v.language_code === lang)
+      .sort((a, b) => {
+        const tier = (v) => (v.repetitions > 0 && v.next_review_date <= today ? 0 : v.repetitions === 0 && !v.last_reviewed_at ? 1 : 2);
+        return (tier(a) - tier(b)) || (Math.random() - 0.5);
+      });
+
+    const vocabTasks = [];
+    if (allVocab.length >= 4) {
+      allVocab.slice(0, vocabLimit).forEach((v, idxV) => {
+        const distractors = shuffle(
+          allVocab.filter((x) => x.id !== v.id && x.translation_ru.toLowerCase() !== v.translation_ru.toLowerCase())
+        ).slice(0, 3);
+        const direction = idxV % 2 === 0 ? "en_to_ru" : "ru_to_en";
+        const options = shuffle(
+          direction === "en_to_ru"
+            ? [{ label: v.translation_ru, is_correct: true }, ...distractors.map((d) => ({ label: d.translation_ru, is_correct: false }))]
+            : [{ label: v.term, is_correct: true }, ...distractors.map((d) => ({ label: d.term, is_correct: false }))]
+        );
+        vocabTasks.push({
+          task_type: "vocab_choice",
+          direction,
+          vocab_id: v.id,
+          id: `vq_${v.id}`,
+          language_code: lang,
+          term: v.term,
+          translation_ru: v.translation_ru,
+          ipa: v.ipa || "",
+          topic_tag: v.topic_tag || "Словарь",
+          example_target: v.example_target || "",
+          example_ru: v.example_ru || "",
+          options,
+        });
+      });
+    }
+
+    // 3) Exercises across cloze, builder, typing, dictation
+    const exNeeded = Math.max(1, targetCount - errTasks.length - vocabTasks.length);
+    const topicsById = Object.fromEntries(allTopics(lang).map((t) => [t.id, t]));
+    const exPool = allExercises(lang)
+      .map((e) => ({
+        ...e,
+        topic_title: topicsById[e.topic_id]?.title || "",
+        _cc: dbState.exercise_progress[e.id]?.correct_count || 0,
+      }))
+      .sort((a, b) => (a._cc - b._cc) || (Math.random() - 0.5));
+
+    const modesCycle = ["cloze", "builder", "typing", "dictation", "cloze", "typing", "builder"];
+    const exTasks = [];
+    for (let i = 0; i < exNeeded && exPool.length; i++) {
+      exTasks.push({ ...exPool[i % exPool.length], task_type: modesCycle[i % modesCycle.length] });
+    }
+
+    const buckets = [
+      vocabTasks,
+      exTasks.filter((t) => t.task_type === "cloze"),
+      exTasks.filter((t) => t.task_type === "builder"),
+      exTasks.filter((t) => t.task_type === "typing"),
+      exTasks.filter((t) => t.task_type === "dictation"),
+      errTasks,
+    ];
+    const interleaved = [];
+    while (interleaved.length < targetCount && buckets.some((b) => b.length)) {
+      for (const b of buckets) {
+        if (b.length && interleaved.length < targetCount) interleaved.push(b.shift());
+      }
+    }
+
+    const breakdown = {};
+    for (const t of interleaved) breakdown[t.task_type] = (breakdown[t.task_type] || 0) + 1;
+    return { items: interleaved, count: interleaved.length, breakdown };
+  },
+
   async getSettings() {
     await ensureInit();
     const s = { ...dbState.settings };
     s.has_gemini_key = Boolean((s.gemini_api_key || "").trim());
     s.has_openai_key = Boolean((s.openai_api_key || "").trim());
+    s.has_gist_token = Boolean((s.widget_gist_token || "").trim());
     return s;
   },
 

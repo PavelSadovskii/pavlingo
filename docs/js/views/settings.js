@@ -1,13 +1,21 @@
 import { api } from "../api.js";
 import { getAvailableVoicesForLang, onVoicesUpdated, speakText } from "../speech.js";
+import { buildScriptableSyncUrl, generateScriptableCode, pullBackupFromGist, syncWidgetToGist } from "../widget_sync.js";
 
 function escapeHtml(s = "") {
   return String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
 }
 
 export async function renderSettings(root, ctx) {
-  const { data, applySettings, toast, refresh } = ctx;
+  const { data, params = {}, applySettings, toast, refresh } = ctx;
   const s = data.settings;
+  const lang = data.language;
+  const gp = data.goal_progress || {
+    title: s.goal_title || "Уверенный C1 для учёбы в JKU AI",
+    daily_done: 0, daily_target: Number(s.daily_quest_target || 30), daily_remaining: 30, daily_pct: 0,
+    practiced_today: false, daily_completed: false,
+    hours_left: 120, words_left: 1000, topics_left: 14, drills_left: 1500, overall_pct: 0,
+  };
   let lanIp = "127.0.0.1";
   let isStatic = false;
   try {
@@ -17,6 +25,12 @@ export async function renderSettings(root, ctx) {
   } catch (_) {}
   const port = window.location.port || "8765";
   const mobileUrl = isStatic ? window.location.href.split("#")[0] : `http://${lanIp}:${port}`;
+  const publicAppUrl = window.location.hostname.endsWith("github.io")
+    ? window.location.href.split("#")[0]
+    : "https://pavelsadovskii.github.io/pavlingo/";
+  const localWidgetApi = !isStatic && lanIp !== "127.0.0.1" ? `http://${lanIp}:${port}/api/widget?lang=${lang}` : "";
+  const widgetPayload = await api.getWidgetPayload(lang);
+  const scriptableUrl = buildScriptableSyncUrl(widgetPayload);
 
   root.innerHTML = `
     <div class="page-header">
@@ -52,14 +66,15 @@ export async function renderSettings(root, ctx) {
 
         <div class="form-row-2">
           <label class="field">
-            <span>Дневная цель XP</span>
-            <input type="number" id="set-goal-xp" min="10" max="500" value="${escapeHtml(s.daily_goal_xp || "60")}" />
+            <span>Заданий в дневном квесте</span>
+            <input type="number" id="set-daily-quest" min="5" max="100" value="${escapeHtml(s.daily_quest_target || "30")}" />
           </label>
           <label class="field">
             <span>Новых слов в день (SRS)</span>
             <input type="number" id="set-new-words" min="5" max="200" value="${escapeHtml(s.daily_new_words_limit || "50")}" />
           </label>
         </div>
+        <input type="hidden" id="set-goal-xp" value="${escapeHtml(s.daily_goal_xp || "60")}" />
 
         <label class="field">
           <span>Акцент English (TTS)</span>
@@ -172,7 +187,7 @@ export async function renderSettings(root, ctx) {
       <div class="card form-stack">
         <div class="section-title"><span>💾 Бэкап прогресса и словаря</span></div>
         <p style="margin:0; font-size:14px; color:var(--text-secondary);">
-          Все данные хранятся локально в базе <code>data/app.db</code>. Вы можете в любой момент скачать резервную копию в JSON или восстановить словарь.
+          Все данные хранятся локально. Вы можете в любой момент скачать резервную копию в JSON или восстановить словарь.
         </p>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
           <button class="btn secondary" id="export-json-btn">Скачать бэкап (.json)</button>
@@ -182,6 +197,84 @@ export async function renderSettings(root, ctx) {
           </label>
         </div>
       </div>
+    </div>
+
+    <!-- Виджет на рабочий стол iPhone (как у Duolingo) + Авто-синхронизация -->
+    <div class="card form-stack" id="widget-studio-card" style="margin-top:20px;">
+      <div class="section-title">
+        <span>📱 Виджет на экран iPhone (как у Duolingo) + Синхронизация Mac ↔ iPhone</span>
+        <span class="pill ${s.has_gist_token ? "green" : "blue"}">${s.has_gist_token ? "Авто-обновление 24/7" : "Scriptable iOS"}</span>
+      </div>
+
+      <p style="margin:0; font-size:14px; color:var(--text-secondary);">
+        Safari PWA на iOS не умеет создавать системные виджеты напрямую, но через бесплатное приложение <strong>Scriptable</strong> (из App Store) мы делаем <strong>настоящий нативный виджет на рабочий стол и экран блокировки iPhone</strong>! Он сам меняет цвет утром на напоминание («Ещё не занимался!»), показывает страйк и сколько осталось часов, слов и тем до вашей цели.
+      </p>
+
+      <!-- Live Interactive Widget Preview -->
+      <div class="widget-preview-row">
+        <div class="ios-widget-mock ${gp.daily_completed ? "done" : gp.practiced_today ? "active" : "remind"}" id="ios-widget-preview">
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; opacity:0.9; font-weight:700;">
+            <span>${escapeHtml(s.brand_name || "Pavlingo")}</span>
+            <span style="color:#FDE047;">🔥 ${data.streak} дн.</span>
+          </div>
+          <div style="font-size:16px; font-weight:800; margin-top:6px;">
+            ${gp.daily_completed ? "✅ Цель на сегодня выполнена!" : gp.practiced_today ? `⚡ В процессе: ${gp.daily_done} / ${gp.daily_target}` : "⏰ Ещё не занимался сегодня!"}
+          </div>
+          <div style="font-size:12px; opacity:0.82; margin-top:2px;">
+            ${gp.daily_completed ? "Страйк защищён • Можно ещё попрактиковаться" : `Осталось заданий сегодня: ${gp.daily_remaining} из ${gp.daily_target}`}
+          </div>
+          <div class="ios-widget-bar">
+            <div class="ios-widget-bar-fill" style="width:${Math.max(gp.daily_done ? 6 : 0, gp.daily_pct)}%;"></div>
+          </div>
+          <div style="font-size:12px; font-weight:700; margin-top:8px; opacity:0.95;">
+            🎯 ${escapeHtml(gp.title)} (${gp.overall_pct}%)
+          </div>
+          <div style="font-size:11.5px; opacity:0.8; margin-top:2px;">
+            ⏳ Осталось: ${gp.hours_left} ч • ${gp.words_left} слов • ${gp.topics_left} тем • ${gp.drills_left} фраз
+          </div>
+        </div>
+
+        <div class="widget-setup-steps">
+          <strong style="font-size:14px;">Установка за 2 минуты (100% бесплатно):</strong>
+          <ol style="margin:6px 0 12px; padding-left:18px; font-size:13px; color:var(--text-secondary); display:flex; flex-direction:column; gap:5px;">
+            <li>Скачайте бесплатное приложение <strong>Scriptable</strong> в App Store на iPhone.</li>
+            <li>Нажмите <strong>«📋 Скопировать код виджета»</strong> ниже.</li>
+            <li>В Scriptable нажмите <strong>«+»</strong>, вставьте код и назовите скрипт ровно <code>PavlingoWidget</code>.</li>
+            <li>На рабочем столе iPhone зажмите пустое место → <strong>«+»</strong> → выберите <strong>Scriptable (Средний или Малый)</strong> → в настройках виджета укажите Script: <code>PavlingoWidget</code>.</li>
+          </ol>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn primary sm" id="copy-widget-code-btn">📋 Скопировать код виджета</button>
+            <button type="button" class="btn secondary sm" id="download-widget-code-btn">⬇️ Скачать PavlingoWidget.js</button>
+            <a class="btn secondary sm" href="${escapeHtml(scriptableUrl)}" id="push-scriptable-now-btn">📲 Обновить виджет сейчас (без токена)</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Optional Free Cloud Auto-Sync via Secret GitHub Gist -->
+      <form id="gist-sync-form" class="goal-editor-box" style="margin-top:6px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+          <strong style="font-size:14px;">☁️ Авто-обновление виджета 24/7 + Синхронизация Mac ↔ iPhone (бесплатный секретный GitHub Gist)</strong>
+          <span class="pill ${s.widget_gist_id ? "green" : "orange"}">${s.widget_gist_id ? "Gist подключён" : "Опционально"}</span>
+        </div>
+        <p style="margin:0 0 10px; font-size:12.5px; color:var(--text-secondary);">
+          Чтобы виджет обновлялся <strong>сам без нажатий</strong> и ваш прогресс синхронизировался между MacBook и iPhone: откройте <code>github.com/settings/tokens/new</code>, поставьте <strong>1 галочку <code>gist</code></strong>, создайте токен и вставьте сюда (Gist создастся автоматически, его увидите только вы). После подключения снова скопируйте код виджета — ключ встроится сам!
+        </p>
+        <div class="form-row-2" style="margin-bottom:10px;">
+          <label class="field">
+            <span>GitHub Token (только право gist)</span>
+            <input type="password" id="set-gist-token" value="${escapeHtml(s.widget_gist_token || "")}" placeholder="ghp_... или github_pat_..." autocomplete="off" />
+          </label>
+          <label class="field">
+            <span>Gist ID (создаётся сам при первом сохранении)</span>
+            <input type="text" id="set-gist-id" value="${escapeHtml(s.widget_gist_id || "")}" placeholder="Оставьте пустым для авто-создания" />
+          </label>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <button type="submit" class="btn primary sm">☁️ Сохранить и отправить в облако</button>
+          <button type="button" class="btn secondary sm" id="pull-gist-btn">⬇️ Загрузить прогресс из облака</button>
+          <span id="gist-sync-status" style="font-size:12.5px; color:var(--text-secondary);"></span>
+        </div>
+      </form>
     </div>
   `;
 
@@ -248,6 +341,7 @@ export async function renderSettings(root, ctx) {
       brand_name: root.querySelector("#set-brand").value.trim() || "Pavlingo",
       theme: selectedTheme,
       daily_goal_xp: root.querySelector("#set-goal-xp").value,
+      daily_quest_target: String(Math.max(5, Number(root.querySelector("#set-daily-quest")?.value || 30))),
       daily_new_words_limit: root.querySelector("#set-new-words").value,
       tts_accent_en: root.querySelector("#set-accent-en").value,
       tts_voice_en: root.querySelector("#set-voice-en")?.value || "",
@@ -325,4 +419,100 @@ export async function renderSettings(root, ctx) {
       toast(`Ошибка импорта: ${err.message}`);
     }
   });
+
+  // ---- iPhone Scriptable Widget & GitHub Gist Sync ----
+  const getFreshScriptableCode = () => {
+    const gistToken = root.querySelector("#set-gist-token")?.value?.trim() || s.widget_gist_token || "";
+    const gistId = root.querySelector("#set-gist-id")?.value?.trim() || s.widget_gist_id || "";
+    const brandName = root.querySelector("#set-brand")?.value?.trim() || s.brand_name || "Pavlingo";
+    return generateScriptableCode({
+      gistId,
+      gistToken,
+      localApiUrl: localWidgetApi,
+      appUrl: publicAppUrl,
+      brandName,
+      samplePayload: widgetPayload,
+    });
+  };
+
+  root.querySelector("#copy-widget-code-btn")?.addEventListener("click", async () => {
+    const code = getFreshScriptableCode();
+    try {
+      await navigator.clipboard.writeText(code);
+      toast("Код виджета PavlingoWidget скопирован! Вставьте его в Scriptable на iPhone.");
+    } catch (_) {
+      const ta = document.createElement("textarea");
+      ta.value = code;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+      toast("Код виджета скопирован!");
+    }
+  });
+
+  root.querySelector("#download-widget-code-btn")?.addEventListener("click", () => {
+    const code = getFreshScriptableCode();
+    const blob = new Blob([code], { type: "text/javascript;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "PavlingoWidget.js";
+    a.click();
+    URL.revokeObjectURL(url);
+    toast("Файл PavlingoWidget.js скачан!");
+  });
+
+  root.querySelector("#gist-sync-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const statusEl = root.querySelector("#gist-sync-status");
+    const token = root.querySelector("#set-gist-token").value.trim();
+    const gistId = root.querySelector("#set-gist-id").value.trim();
+    statusEl.textContent = "⏳ Сохраняем и отправляем в секретный Gist...";
+    statusEl.style.color = "var(--text-secondary)";
+    try {
+      await api.saveSettings({ widget_gist_token: token, widget_gist_id: gistId });
+      if (!token) {
+        statusEl.textContent = "Настройки Gist очищены.";
+        return;
+      }
+      const res = await syncWidgetToGist(lang, { force: true, includeBackup: true });
+      if (res.gist_id) root.querySelector("#set-gist-id").value = res.gist_id;
+      statusEl.textContent = `✅ Готово! Gist ID: ${res.gist_id} — теперь нажмите «Скопировать код виджета» выше.`;
+      statusEl.style.color = "var(--green)";
+      toast("Виджет и бэкап отправлены в GitHub Gist!");
+      await refresh({ silent: true });
+    } catch (err) {
+      statusEl.textContent = `⚠️ Ошибка Gist: ${err.message}`;
+      statusEl.style.color = "var(--red)";
+    }
+  });
+
+  root.querySelector("#pull-gist-btn")?.addEventListener("click", async () => {
+    const statusEl = root.querySelector("#gist-sync-status");
+    const token = root.querySelector("#set-gist-token").value.trim();
+    const gistId = root.querySelector("#set-gist-id").value.trim();
+    if (!token || !gistId) {
+      toast("Введите GitHub Token и Gist ID с первого устройства");
+      return;
+    }
+    statusEl.textContent = "⏳ Загружаем прогресс из облака...";
+    try {
+      await api.saveSettings({ widget_gist_token: token, widget_gist_id: gistId });
+      await pullBackupFromGist();
+      statusEl.textContent = "✅ Прогресс успешно синхронизирован из облака!";
+      statusEl.style.color = "var(--green)";
+      toast("Прогресс загружен из облака!");
+      await refresh();
+    } catch (err) {
+      statusEl.textContent = `⚠️ Ошибка загрузки: ${err.message}`;
+      statusEl.style.color = "var(--red)";
+    }
+  });
+
+  if (params.focusSection === "widget") {
+    setTimeout(() => {
+      root.querySelector("#widget-studio-card")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 100);
+  }
 }

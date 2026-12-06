@@ -1,12 +1,67 @@
+import { api } from "../api.js";
 import { ICONS } from "../icons.js";
+import { updateAppBadge } from "../widget_sync.js";
 
 function escapeHtml(s = "") {
   return String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
 }
 
+const GOAL_PRESETS = [
+  {
+    id: "jku_c1",
+    label: "🎓 C1 для JKU AI",
+    title: "Уверенный C1 для учёбы в JKU AI",
+    daily_quest_target: "30",
+    goal_target_hours: "120",
+    goal_target_words: "1000",
+    goal_target_topics: "14",
+    goal_target_drills: "1500",
+  },
+  {
+    id: "sprint_90",
+    label: "🚀 Интенсив 90 дней",
+    title: "Рывок за 90 дней: свободная речь и термины",
+    daily_quest_target: "30",
+    goal_target_hours: "45",
+    goal_target_words: "500",
+    goal_target_topics: "10",
+    goal_target_drills: "900",
+  },
+  {
+    id: "b2_solid",
+    label: "💼 Крепкий B2",
+    title: "Уверенный Upper-Intermediate (B2)",
+    daily_quest_target: "20",
+    goal_target_hours: "80",
+    goal_target_words: "700",
+    goal_target_topics: "12",
+    goal_target_drills: "1000",
+  },
+];
+
 export function renderDashboard(root, ctx) {
-  const { data, navigate } = ctx;
+  const { data, navigate, refresh, toast } = ctx;
   const { streak, today, weekly, stats, topics, settings, language } = data;
+  const gp = data.goal_progress || {
+    title: settings.goal_title || "Уверенный C1 для учёбы в JKU AI",
+    deadline: settings.goal_deadline || "",
+    days_to_deadline: null,
+    est_daily_minutes_needed: null,
+    daily_done: (today.drills_completed || 0) + (today.words_reviewed || 0) + (today.speaking_turns || 0),
+    daily_target: Number(settings.daily_quest_target || 30),
+    daily_remaining: Math.max(0, Number(settings.daily_quest_target || 30) - ((today.drills_completed || 0) + (today.words_reviewed || 0))),
+    daily_pct: 0,
+    practiced_today: false,
+    daily_completed: false,
+    hours_done: 0, hours_target: 120, hours_left: 120, hours_pct: 0,
+    words_done: stats.vocab_mastered || 0, words_target: 1000, words_left: 1000, words_pct: 0,
+    topics_done: 0, topics_target: Math.max(1, topics.length), topics_left: topics.length, topics_pct: 0,
+    drills_done: 0, drills_target: 1500, drills_left: 1500, drills_pct: 0,
+    overall_pct: 0,
+  };
+
+  updateAppBadge(gp);
+
   const goalXp = Number(settings.daily_goal_xp || 60);
   const xpPct = Math.min(100, Math.round(((today.xp || 0) / goalXp) * 100));
   const ringDash = 100.5;
@@ -15,15 +70,35 @@ export function renderDashboard(root, ctx) {
   const jkuTopics = topics.filter((t) => t.track === "jku_ai");
   const grammarTopics = topics.filter((t) => t.track === "grammar");
   const cefrTopics = topics.filter((t) => t.track === "cefr");
-
   const maxWeeklyXp = Math.max(20, ...weekly.map((w) => w.xp));
   const langLabel = language === "de" ? "Deutsch (DE)" : "English (EN)";
+
+  const heroMood = gp.daily_completed ? "done" : gp.practiced_today ? "active" : "remind";
+  const heroBadgeText = gp.daily_completed
+    ? "✅ Дневное задание выполнено • Страйк защищён"
+    : gp.practiced_today
+    ? `⚡ В процессе: выполнено ${gp.daily_done} из ${gp.daily_target}`
+    : streak > 0
+    ? `⏰ Сегодня ещё не занимался — защити страйк 🔥 ${streak} дн.`
+    : "⏰ Начни сегодняшнюю тренировку и запусти страйк!";
+
+  const heroTitle = gp.daily_completed
+    ? "Отличная работа! План на сегодня закрыт"
+    : gp.practiced_today
+    ? `Осталось ${gp.daily_remaining} заданий до цели дня`
+    : `Дневное задание: ${gp.daily_target} разных заданий`;
+
+  const heroCtaLabel = gp.daily_completed
+    ? "⚡ Ещё +10 бонусных заданий"
+    : gp.practiced_today
+    ? `▶ Продолжить дневной квест (${gp.daily_remaining} ост.)`
+    : `🚀 Начать дневное задание (${gp.daily_target})`;
 
   root.innerHTML = `
     <div class="page-header">
       <div>
         <h1 class="page-title">Привет! Готов к практике?</h1>
-        <p class="page-subtitle">Активный язык: <strong>${langLabel}</strong> • ${today.drills_completed} фраз и ${today.words_reviewed} слов сегодня</p>
+        <p class="page-subtitle">Активный язык: <strong>${langLabel}</strong> • Сегодня: ${gp.daily_done} заданий (${today.xp || 0} XP)</p>
       </div>
       <div class="hero-metrics">
         <div class="streak-pill" title="Дней практики подряд">
@@ -42,10 +117,137 @@ export function renderDashboard(root, ctx) {
       </div>
     </div>
 
-    <!-- План на сегодня -->
+    <!-- 1. DUOLINGO-STYLE DAILY QUEST HERO -->
+    <div class="daily-hero ${heroMood}">
+      <div class="daily-hero-top">
+        <span class="daily-status-chip">${heroBadgeText}</span>
+        <span class="daily-counter-chip">${gp.daily_done} / ${gp.daily_target} заданий</span>
+      </div>
+
+      <h2 class="daily-hero-title">${heroTitle}</h2>
+      <p class="daily-hero-desc">
+        Микс в стиле Duolingo: слова и коллокации (SRS), вставка пропусков, сборка фраз, диктант на слух, перевод RU → EN и работа над твоими ошибками. После него можно заниматься чем угодно дополнительно!
+      </p>
+
+      <div class="daily-bar-wrap">
+        <div class="daily-bar-track">
+          <div class="daily-bar-fill" style="width:${Math.max(gp.daily_done ? 5 : 0, gp.daily_pct)}%;"></div>
+        </div>
+        <span class="daily-bar-pct">${gp.daily_pct}%</span>
+      </div>
+
+      <div class="daily-hero-actions">
+        <button class="btn daily-cta-btn lg" id="start-daily-quest-btn">${heroCtaLabel}</button>
+        <button class="btn daily-ghost-btn" id="open-widget-guide-btn">📱 Виджет на экран iPhone</button>
+      </div>
+    </div>
+
+    <!-- 2. MEASURABLE PERSONAL GOAL & COUNTDOWN -->
+    <div class="card goal-card" style="margin-bottom: 24px;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+        <div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span class="pill indigo">🎯 Моя измеримая цель</span>
+            <span class="pill green">${gp.overall_pct}% выполнено</span>
+            ${
+              gp.days_to_deadline !== null
+                ? `<span class="pill orange">📅 До дедлайна: ${gp.days_to_deadline} дн.${gp.est_daily_minutes_needed ? ` (~${gp.est_daily_minutes_needed} мин/день)` : ""}</span>`
+                : ""
+            }
+          </div>
+          <h2 style="margin:8px 0 2px; font-size:20px; letter-spacing:-0.02em;">${escapeHtml(gp.title)}</h2>
+          <div style="font-size:13px; color:var(--text-secondary);">
+            Сколько ещё осталось до достижения цели — обновляется автоматически после каждого задания и попадает в виджет iPhone.
+          </div>
+        </div>
+        <button class="btn secondary sm" id="toggle-goal-editor-btn">✏️ Настроить цель</button>
+      </div>
+
+      <div class="progress-track" style="height:9px; margin-bottom:14px;">
+        <div class="progress-fill ${gp.overall_pct >= 100 ? "green" : ""}" style="width:${Math.max(2, gp.overall_pct)}%;"></div>
+      </div>
+
+      <div class="grid-4 goal-metrics-grid">
+        <div class="goal-metric-tile">
+          <div class="goal-metric-label">⏱ Часы изучения</div>
+          <div class="goal-metric-left">Осталось ${gp.hours_left} ч</div>
+          <div class="goal-metric-sub">${gp.hours_done} из ${gp.hours_target} ч (${gp.hours_pct}%)</div>
+          <div class="progress-track" style="margin-top:6px;"><div class="progress-fill" style="width:${gp.hours_pct}%;"></div></div>
+        </div>
+
+        <div class="goal-metric-tile">
+          <div class="goal-metric-label">📚 Слова и коллокации</div>
+          <div class="goal-metric-left">Осталось ${gp.words_left}</div>
+          <div class="goal-metric-sub">Изучено ${gp.words_done} из ${gp.words_target} (${gp.words_pct}%)</div>
+          <div class="progress-track" style="margin-top:6px;"><div class="progress-fill green" style="width:${gp.words_pct}%;"></div></div>
+        </div>
+
+        <div class="goal-metric-tile">
+          <div class="goal-metric-label">🧩 Освоенные темы</div>
+          <div class="goal-metric-left">Осталось ${gp.topics_left}</div>
+          <div class="goal-metric-sub">${gp.topics_done} из ${gp.topics_target} тем ≥80% (${gp.topics_pct}%)</div>
+          <div class="progress-track" style="margin-top:6px;"><div class="progress-fill" style="width:${gp.topics_pct}%;"></div></div>
+        </div>
+
+        <div class="goal-metric-tile">
+          <div class="goal-metric-label">✍️ Обороты и задания</div>
+          <div class="goal-metric-left">Осталось ${gp.drills_left}</div>
+          <div class="goal-metric-sub">Выполнено ${gp.drills_done} из ${gp.drills_target} (${gp.drills_pct}%)</div>
+          <div class="progress-track" style="margin-top:6px;"><div class="progress-fill green" style="width:${gp.drills_pct}%;"></div></div>
+        </div>
+      </div>
+
+      <!-- Inline Goal Editor (collapsible) -->
+      <form id="goal-editor-form" class="goal-editor-box" hidden>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <strong style="font-size:14.5px;">Задай измеримую цель и норму на день</strong>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            ${GOAL_PRESETS.map((p) => `<button type="button" class="chip-btn" data-goal-preset="${p.id}">${p.label}</button>`).join("")}
+          </div>
+        </div>
+        <div class="form-row-2" style="margin-bottom:10px;">
+          <label class="field">
+            <span>Название цели</span>
+            <input type="text" id="g-title" value="${escapeHtml(gp.title)}" placeholder="Например: Уверенный C1 для JKU AI" />
+          </label>
+          <label class="field">
+            <span>Дедлайн (опционально)</span>
+            <input type="date" id="g-deadline" value="${escapeHtml(gp.deadline || "")}" />
+          </label>
+        </div>
+        <div class="grid-5-compact" style="margin-bottom:12px;">
+          <label class="field">
+            <span>Заданий в день</span>
+            <input type="number" id="g-daily" min="5" max="100" value="${gp.daily_target}" />
+          </label>
+          <label class="field">
+            <span>Цель: часов</span>
+            <input type="number" id="g-hours" min="5" max="2000" value="${gp.hours_target}" />
+          </label>
+          <label class="field">
+            <span>Цель: слов/фраз</span>
+            <input type="number" id="g-words" min="20" max="10000" value="${gp.words_target}" />
+          </label>
+          <label class="field">
+            <span>Цель: тем</span>
+            <input type="number" id="g-topics" min="1" max="200" value="${gp.topics_target}" />
+          </label>
+          <label class="field">
+            <span>Цель: заданий</span>
+            <input type="number" id="g-drills" min="50" max="20000" value="${gp.drills_target}" />
+          </label>
+        </div>
+        <div style="display:flex; gap:8px; justify-content:flex-end;">
+          <button type="button" class="btn ghost sm" id="cancel-goal-editor">Отмена</button>
+          <button type="submit" class="btn primary sm">Сохранить цель</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- 3. Свободная дополнительная тренировка -->
     <div class="section-title">
-      <span>План на сегодня</span>
-      <span class="pill blue">${xpPct}% цели выполнено</span>
+      <span>Дополнительная практика — выбери что хочешь</span>
+      <span class="pill blue">Свободный режим</span>
     </div>
     <div class="grid-4" style="margin-bottom: 24px;">
       <div class="card interactive plan-card" data-action="srs">
@@ -125,7 +327,6 @@ export function renderDashboard(root, ctx) {
             : ""
         }
 
-        <!-- Карта курса и продвинутой грамматики -->
         <div class="card">
           <div class="section-title">
             <span>Карта курса и грамматики</span>
@@ -157,7 +358,6 @@ export function renderDashboard(root, ctx) {
         </div>
       </div>
 
-      <!-- Правая колонка: Активность и быстрая сводка -->
       <div style="display:flex; flex-direction:column; gap:18px;">
         <div class="card">
           <div class="section-title">
@@ -202,12 +402,61 @@ export function renderDashboard(root, ctx) {
             </div>
           </div>
           <button class="btn secondary sm" style="width:100%; margin-top:14px;" data-action="settings">
-            Настроить Gemini API и iPhone PWA
+            Настроить AI и виджет iPhone
           </button>
         </div>
       </div>
     </div>
   `;
+
+  // Daily Quest launch
+  root.querySelector("#start-daily-quest-btn")?.addEventListener("click", () => {
+    if (gp.daily_completed) {
+      navigate("daily", { count: 10, isBonus: true });
+    } else {
+      navigate("daily", { count: gp.daily_remaining || gp.daily_target });
+    }
+  });
+
+  root.querySelector("#open-widget-guide-btn")?.addEventListener("click", () => {
+    navigate("settings", { focusSection: "widget" });
+  });
+
+  // Goal Editor toggle & submit
+  const editorForm = root.querySelector("#goal-editor-form");
+  root.querySelector("#toggle-goal-editor-btn")?.addEventListener("click", () => {
+    editorForm.hidden = !editorForm.hidden;
+  });
+  root.querySelector("#cancel-goal-editor")?.addEventListener("click", () => {
+    editorForm.hidden = true;
+  });
+  root.querySelectorAll("[data-goal-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const p = GOAL_PRESETS.find((x) => x.id === btn.getAttribute("data-goal-preset"));
+      if (!p) return;
+      root.querySelector("#g-title").value = p.title;
+      root.querySelector("#g-daily").value = p.daily_quest_target;
+      root.querySelector("#g-hours").value = p.goal_target_hours;
+      root.querySelector("#g-words").value = p.goal_target_words;
+      root.querySelector("#g-topics").value = p.goal_target_topics;
+      root.querySelector("#g-drills").value = p.goal_target_drills;
+    });
+  });
+
+  editorForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    await api.saveSettings({
+      goal_title: root.querySelector("#g-title").value.trim() || "Моя цель",
+      goal_deadline: root.querySelector("#g-deadline").value || "",
+      daily_quest_target: String(Math.max(5, Number(root.querySelector("#g-daily").value || 30))),
+      goal_target_hours: String(Math.max(1, Number(root.querySelector("#g-hours").value || 120))),
+      goal_target_words: String(Math.max(10, Number(root.querySelector("#g-words").value || 1000))),
+      goal_target_topics: String(Math.max(1, Number(root.querySelector("#g-topics").value || 14))),
+      goal_target_drills: String(Math.max(20, Number(root.querySelector("#g-drills").value || 1500))),
+    });
+    toast("Измеримая цель обновлена!");
+    await refresh();
+  });
 
   root.querySelector('[data-action="srs"]')?.addEventListener("click", () => navigate("vocabulary", { startReview: true }));
   root.querySelector('[data-action="mixed-drill"]')?.addEventListener("click", () => navigate("practice", { mode: "mixed" }));

@@ -185,6 +185,15 @@ def init_db(db_path: str = DB_PATH) -> None:
         "daily_goal_xp": "60",
         "daily_goal_minutes": "15",
         "daily_new_words_limit": "50",
+        "daily_quest_target": "30",
+        "goal_title": "Уверенный C1 для учёбы в JKU AI",
+        "goal_deadline": "",
+        "goal_target_hours": "120",
+        "goal_target_words": "1000",
+        "goal_target_topics": "14",
+        "goal_target_drills": "1500",
+        "widget_gist_token": "",
+        "widget_gist_id": "",
         "ai_provider": "gemini",          # 'gemini', 'openai', 'ollama', 'offline'
         "gemini_api_key": os.environ.get("GEMINI_API_KEY", ""),
         "gemini_model": "gemini-3.5-flash-lite",
@@ -537,7 +546,7 @@ def export_all_data(db_path: str = DB_PATH) -> Dict[str, Any]:
     data = {
         "exported_at": datetime.now(timezone.utc).isoformat(),
         "settings": {
-            r["key"]: ("" if "api_key" in r["key"] else r["value"])
+            r["key"]: ("" if ("api_key" in r["key"] or "token" in r["key"]) else r["value"])
             for r in conn.execute("SELECT key, value FROM settings").fetchall()
         },
         "custom_topics": [dict(r) for r in conn.execute("SELECT * FROM topics WHERE is_custom = 1").fetchall()],

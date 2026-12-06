@@ -36,6 +36,11 @@ export const api = {
   isStaticMode,
   health: async () => ((await isStaticMode()) ? localEngine.health() : request("./api/health")),
   bootstrap: async (lang) => ((await isStaticMode()) ? localEngine.bootstrap(lang) : request(`./api/bootstrap?lang=${encodeURIComponent(lang)}`)),
+  getWidgetPayload: async (lang) => ((await isStaticMode()) ? localEngine.getWidgetPayload(lang) : request(`./api/widget?lang=${encodeURIComponent(lang)}`)),
+  getDailyQuest: async ({ lang, count = 30 }) =>
+    (await isStaticMode())
+      ? localEngine.getDailyQuest({ lang, count })
+      : request(`./api/daily/quest?lang=${encodeURIComponent(lang)}&count=${encodeURIComponent(count)}`),
   getSettings: async () => ((await isStaticMode()) ? localEngine.getSettings() : request("./api/settings")),
   saveSettings: async (updates) => ((await isStaticMode()) ? localEngine.saveSettings(updates) : request("./api/settings", { method: "POST", body: JSON.stringify(updates) })),
   testAI: async (cfg) => ((await isStaticMode()) ? localEngine.testAI(cfg) : request("./api/ai/test", { method: "POST", body: JSON.stringify(cfg) })),

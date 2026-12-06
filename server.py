@@ -123,6 +123,18 @@ def build_bootstrap(lang: str, db_path: str = db.DB_PATH) -> Dict[str, Any]:
         "SELECT COUNT(*) FROM vocabulary WHERE language_code = ? AND repetitions >= 2",
         (lang,),
     ).fetchone()[0]
+    vocab_studied = conn.execute(
+        "SELECT COUNT(*) FROM vocabulary WHERE language_code = ? AND repetitions >= 1",
+        (lang,),
+    ).fetchone()[0]
+
+    cum_row = conn.execute(
+        "SELECT COALESCE(SUM(minutes_spent), 0) AS mins, COALESCE(SUM(drills_completed), 0) AS dr, COALESCE(SUM(words_reviewed), 0) AS wr FROM daily_activity WHERE language_code = ?",
+        (lang,),
+    ).fetchone()
+    total_minutes = round(float(cum_row["mins"] or 0), 1)
+    total_drills = int(cum_row["dr"] or 0)
+    total_words_reviewed = int(cum_row["wr"] or 0)
 
     active_errors = conn.execute(
         "SELECT COUNT(*) FROM error_journal WHERE language_code = ? AND status = 'active'",
@@ -188,6 +200,77 @@ def build_bootstrap(lang: str, db_path: str = db.DB_PATH) -> Dict[str, Any]:
     safe_settings = dict(settings)
     safe_settings["has_gemini_key"] = bool(settings.get("gemini_api_key", "").strip())
     safe_settings["has_openai_key"] = bool(settings.get("openai_api_key", "").strip())
+    safe_settings["has_gist_token"] = bool(settings.get("widget_gist_token", "").strip())
+
+    # Measurable Personal Goal & Daily Quest metrics
+    daily_target = max(5, int(float(settings.get("daily_quest_target", "30") or 30)))
+    daily_done = int(today_activity.get("drills_completed", 0)) + int(today_activity.get("words_reviewed", 0)) + int(today_activity.get("speaking_turns", 0))
+    daily_remaining = max(0, daily_target - daily_done)
+    daily_pct = min(100, round((daily_done / daily_target) * 100)) if daily_target else 100
+
+    hours_target = max(1.0, float(settings.get("goal_target_hours", "120") or 120))
+    hours_done = round(total_minutes / 60.0, 1)
+    hours_left = round(max(0.0, hours_target - hours_done), 1)
+    hours_pct = min(100, round((hours_done / hours_target) * 100))
+
+    words_target = max(10, int(float(settings.get("goal_target_words", "1000") or 1000)))
+    words_done = vocab_studied
+    words_left = max(0, words_target - words_done)
+    words_pct = min(100, round((words_done / words_target) * 100))
+
+    topics_target = max(1, int(float(settings.get("goal_target_topics", str(max(1, len(topics_out)))) or max(1, len(topics_out)))))
+    topics_done = sum(1 for t in topics_out if t.get("progress_pct", 0) >= 80)
+    topics_left = max(0, topics_target - topics_done)
+    topics_pct = min(100, round((topics_done / topics_target) * 100))
+
+    drills_target = max(20, int(float(settings.get("goal_target_drills", "1500") or 1500)))
+    drills_done = total_drills
+    drills_left = max(0, drills_target - drills_done)
+    drills_pct = min(100, round((drills_done / drills_target) * 100))
+
+    overall_pct = round((hours_pct + words_pct + topics_pct + drills_pct) / 4)
+    deadline_str = (settings.get("goal_deadline", "") or "").strip()
+    days_to_deadline = None
+    est_daily_minutes_needed = None
+    if deadline_str:
+        try:
+            d_obj = date.fromisoformat(deadline_str)
+            days_to_deadline = max(0, (d_obj - date.today()).days)
+            if days_to_deadline > 0 and hours_left > 0:
+                est_daily_minutes_needed = round((hours_left * 60.0) / days_to_deadline)
+        except Exception:
+            days_to_deadline = None
+
+    goal_progress = {
+        "title": settings.get("goal_title", "Уверенный C1 для учёбы в JKU AI") or "Моя цель",
+        "deadline": deadline_str,
+        "days_to_deadline": days_to_deadline,
+        "est_daily_minutes_needed": est_daily_minutes_needed,
+        "daily_done": daily_done,
+        "daily_target": daily_target,
+        "daily_remaining": daily_remaining,
+        "daily_pct": daily_pct,
+        "practiced_today": daily_done > 0,
+        "daily_completed": daily_done >= daily_target,
+        "hours_done": hours_done,
+        "hours_target": hours_target,
+        "hours_left": hours_left,
+        "hours_pct": hours_pct,
+        "words_done": words_done,
+        "words_mastered": vocab_mastered,
+        "words_target": words_target,
+        "words_left": words_left,
+        "words_pct": words_pct,
+        "topics_done": topics_done,
+        "topics_target": topics_target,
+        "topics_left": topics_left,
+        "topics_pct": topics_pct,
+        "drills_done": drills_done,
+        "drills_target": drills_target,
+        "drills_left": drills_left,
+        "drills_pct": drills_pct,
+        "overall_pct": overall_pct,
+    }
 
     return {
         "language": lang,
@@ -195,20 +278,200 @@ def build_bootstrap(lang: str, db_path: str = db.DB_PATH) -> Dict[str, Any]:
         "streak": streak,
         "today": today_activity,
         "weekly": weekly,
+        "goal_progress": goal_progress,
         "stats": {
             "vocab_total": vocab_total,
             "vocab_due": vocab_due,
             "vocab_mastered": vocab_mastered,
+            "vocab_studied": vocab_studied,
             "active_errors": active_errors,
             "resolved_errors": resolved_errors,
             "writing_count": writing_count,
             "accuracy": accuracy,
             "total_attempts": total_attempts,
+            "total_minutes": total_minutes,
+            "total_drills": total_drills,
+            "total_words_reviewed": total_words_reviewed,
         },
         "topics": topics_out,
         "weak_spots": weak_spots,
         "scenarios": [s for s in SCENARIOS if s["language_code"] == lang],
     }
+
+
+def build_widget_payload(lang: str, db_path: str = db.DB_PATH) -> Dict[str, Any]:
+    boot = build_bootstrap(lang, db_path)
+    g = boot["goal_progress"]
+    return {
+        "brand": boot["settings"].get("brand_name", "Pavlingo"),
+        "language": lang,
+        "date": date.today().isoformat(),
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "streak": boot["streak"],
+        "practiced_today": g["practiced_today"],
+        "daily_completed": g["daily_completed"],
+        "daily_done": g["daily_done"],
+        "daily_target": g["daily_target"],
+        "daily_remaining": g["daily_remaining"],
+        "daily_pct": g["daily_pct"],
+        "today_xp": boot["today"].get("xp", 0),
+        "today_words": boot["today"].get("words_reviewed", 0),
+        "today_drills": boot["today"].get("drills_completed", 0),
+        "goal_title": g["title"],
+        "goal_deadline": g["deadline"],
+        "days_to_deadline": g["days_to_deadline"],
+        "overall_pct": g["overall_pct"],
+        "hours_done": g["hours_done"],
+        "hours_target": g["hours_target"],
+        "hours_left": g["hours_left"],
+        "words_done": g["words_done"],
+        "words_target": g["words_target"],
+        "words_left": g["words_left"],
+        "topics_done": g["topics_done"],
+        "topics_target": g["topics_target"],
+        "topics_left": g["topics_left"],
+        "drills_done": g["drills_done"],
+        "drills_target": g["drills_target"],
+        "drills_left": g["drills_left"],
+    }
+
+
+def build_daily_quest(lang: str, count: int = 30, db_path: str = db.DB_PATH) -> Dict[str, Any]:
+    import random
+
+    count = max(5, min(60, int(count or 30)))
+    conn = db.get_connection(db_path)
+    today_str = date.today().isoformat()
+
+    # 1) Active errors for rehab (up to ~15% of quest)
+    err_limit = min(4, max(1, count // 7))
+    err_rows = conn.execute(
+        """
+        SELECT * FROM error_journal
+        WHERE language_code = ? AND status = 'active'
+        ORDER BY mistake_count DESC, updated_at DESC
+        LIMIT ?
+        """,
+        (lang, err_limit),
+    ).fetchall()
+    err_tasks = []
+    for er in err_rows:
+        err_tasks.append({
+            "task_type": "weak_spot",
+            "id": er["exercise_id"] or f"err_{er['id']}",
+            "error_id": er["id"],
+            "topic_id": "weak_spots",
+            "topic_title": f"Работа над ошибками • {er['category']}",
+            "language_code": er["language_code"],
+            "prompt_ru": er["prompt_ru"] or f"Исправьте фразу (было: «{er['user_answer']}»)",
+            "target_text": er["correct_answer"],
+            "alternatives": [],
+            "native_variant": er["correct_answer"],
+            "hint": f"Категория: {er['category']} • Реабилитация: {er['rehab_streak']}/3",
+            "explanation_ru": er["explanation_ru"] or f"Ошибок ранее: {er['mistake_count']}",
+            "error_category": er["category"],
+            "cloze_sentence": "",
+            "cloze_answer": "",
+        })
+
+    # 2) Vocabulary cards for 4-choice SRS quiz (~30% of quest)
+    vocab_target = max(3, round(count * 0.30))
+    all_vocab = [dict(r) for r in conn.execute(
+        """
+        SELECT * FROM vocabulary
+        WHERE language_code = ?
+        ORDER BY
+          CASE WHEN repetitions > 0 AND next_review_date <= ? THEN 0
+               WHEN repetitions = 0 AND last_reviewed_at IS NULL THEN 1
+               ELSE 2 END,
+          next_review_date ASC, RANDOM()
+        """,
+        (lang, today_str),
+    ).fetchall()]
+
+    vocab_tasks = []
+    if len(all_vocab) >= 4:
+        chosen_vocab = all_vocab[:vocab_target]
+        for idx_v, v in enumerate(chosen_vocab):
+            distractor_pool = [x for x in all_vocab if x["id"] != v["id"] and x["translation_ru"].lower() != v["translation_ru"].lower()]
+            random.shuffle(distractor_pool)
+            distractors = distractor_pool[:3]
+            # Alternate direction: EN->RU (pick translation) and RU->EN (pick term)
+            direction = "en_to_ru" if idx_v % 2 == 0 else "ru_to_en"
+            if direction == "en_to_ru":
+                options = [{"label": v["translation_ru"], "is_correct": True}] + [
+                    {"label": d["translation_ru"], "is_correct": False} for d in distractors
+                ]
+            else:
+                options = [{"label": v["term"], "is_correct": True}] + [
+                    {"label": d["term"], "is_correct": False} for d in distractors
+                ]
+            random.shuffle(options)
+            vocab_tasks.append({
+                "task_type": "vocab_choice",
+                "direction": direction,
+                "vocab_id": v["id"],
+                "id": f"vq_{v['id']}",
+                "language_code": lang,
+                "term": v["term"],
+                "translation_ru": v["translation_ru"],
+                "ipa": v.get("ipa", ""),
+                "topic_tag": v.get("topic_tag", "Словарь"),
+                "example_target": v.get("example_target", ""),
+                "example_ru": v.get("example_ru", ""),
+                "options": options,
+            })
+
+    # 3) Remaining slots: exercises split across cloze, builder, dictation, typing
+    ex_needed = max(1, count - len(err_tasks) - len(vocab_tasks))
+    ex_rows = conn.execute(
+        """
+        SELECT e.*, t.title AS topic_title, t.level AS topic_level, COALESCE(p.correct_count, 0) AS cc
+        FROM exercises e
+        JOIN topics t ON t.id = e.topic_id
+        LEFT JOIN exercise_progress p ON p.exercise_id = e.id
+        WHERE e.language_code = ?
+        ORDER BY cc ASC, RANDOM()
+        LIMIT ?
+        """,
+        (lang, ex_needed * 2),
+    ).fetchall()
+    conn.close()
+
+    ex_pool = []
+    for r in ex_rows:
+        ed = dict(r)
+        ed["alternatives"] = json.loads(ed.pop("alternatives_json", "[]") or "[]")
+        ex_pool.append(ed)
+    if not ex_pool:
+        ex_pool = []
+
+    modes_cycle = ["cloze", "builder", "typing", "dictation", "cloze", "typing", "builder"]
+    ex_tasks = []
+    for i in range(ex_needed):
+        if not ex_pool:
+            break
+        base = dict(ex_pool[i % len(ex_pool)])
+        base["task_type"] = modes_cycle[i % len(modes_cycle)]
+        ex_tasks.append(base)
+
+    # Interleave buckets for a Duolingo-style varied rhythm
+    buckets = [vocab_tasks, [t for t in ex_tasks if t["task_type"] == "cloze"],
+               [t for t in ex_tasks if t["task_type"] == "builder"],
+               [t for t in ex_tasks if t["task_type"] == "typing"],
+               [t for t in ex_tasks if t["task_type"] == "dictation"],
+               err_tasks]
+    interleaved = []
+    while len(interleaved) < count and any(buckets):
+        for b in buckets:
+            if b and len(interleaved) < count:
+                interleaved.append(b.pop(0))
+
+    breakdown = {}
+    for t in interleaved:
+        breakdown[t["task_type"]] = breakdown.get(t["task_type"], 0) + 1
+
+    return {"items": interleaved, "count": len(interleaved), "breakdown": breakdown}
 
 
 class AppRequestHandler(BaseHTTPRequestHandler):
@@ -274,10 +537,18 @@ class AppRequestHandler(BaseHTTPRequestHandler):
             if path == "/api/bootstrap":
                 return self._send_json(build_bootstrap(lang, self.db_path))
 
+            if path == "/api/widget":
+                return self._send_json(build_widget_payload(lang, self.db_path))
+
+            if path == "/api/daily/quest":
+                count = int((qs.get("count") or ["30"])[0])
+                return self._send_json(build_daily_quest(lang, count, self.db_path))
+
             if path == "/api/settings":
                 s = db.get_settings(self.db_path)
                 s["has_gemini_key"] = bool(s.get("gemini_api_key", "").strip())
                 s["has_openai_key"] = bool(s.get("openai_api_key", "").strip())
+                s["has_gist_token"] = bool(s.get("widget_gist_token", "").strip())
                 return self._send_json(s)
 
             if path == "/api/topics":
