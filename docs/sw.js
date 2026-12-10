@@ -1,4 +1,4 @@
-const CACHE_NAME = "pavlingo-v13";
+const CACHE_NAME = "pavlingo-v14";
 const ASSETS = ["./icon.svg", "./manifest.json"];
 
 self.addEventListener("install", (event) => {

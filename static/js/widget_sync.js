@@ -128,11 +128,11 @@ export function computeWidgetPresentation(raw, { now = new Date(), forcedMood = 
   const headline = list[slot % list.length];
 
   const artMap = {
-    done: "mascot_happy.jpg",
-    working: "mascot_working.jpg",
-    judging: "mascot_judging.jpg",
-    urgent: "mascot_urgent.jpg",
-    sad: "mascot_sad.jpg",
+    done: "art_done.jpg",
+    working: "art_working.jpg",
+    judging: "art_day.jpg",
+    urgent: "art_urgent.jpg",
+    sad: "art_reset.jpg",
   };
 
   const subLine =
@@ -272,7 +272,7 @@ export function buildScriptableSyncUrl(widgetPayload) {
 
 /**
  * Generates the ready-to-paste native iOS Scriptable Widget JS code
- * with dynamic Duolingo-style rotating phrases, 5 illustrated owl mascots,
+ * with dynamic rotating phrases, optional Apple-style 3D status icons,
  * and strict 1-day-missed streak reset.
  */
 export function generateScriptableCode({
@@ -283,6 +283,7 @@ export function generateScriptableCode({
   brandName = "Pavlingo",
   userName = "Павел",
   noSafariOnTap = true,
+  showArt = true,
   samplePayload = null,
 }) {
   const cleanAppBase = (appUrl || "https://pavelsadovskii.github.io/pavlingo/").replace(/\/?$/, "/");
@@ -307,8 +308,8 @@ export function generateScriptableCode({
 
   return `// ============================================================
 // ${brandName} v2 — Dynamic iOS Home Screen & Lock Screen Widget
-// • Меняет фразы по времени суток и дням (как в Duolingo)
-// • 5 выразительных картинок совы под текущее настроение (кэш в iCloud)
+// • Меняет фразы по времени суток и дням
+// • 5 минималистичных 3D-иконок статуса (можно отключить в Настройках)
 // • Строго обнуляет счётчик дней (0 дн.), если пропущен 1 полный день
 // ============================================================
 
@@ -319,6 +320,7 @@ const APP_URL = ${JSON.stringify(cleanAppBase)};
 const ART_BASE = ${JSON.stringify(artBaseUrl)};
 const DEFAULT_NAME = ${JSON.stringify(userName || "Павел")};
 const OPEN_SAFARI_ON_TAP = ${noSafariOnTap ? "false" : "true"};
+const SHOW_ART = ${showArt ? "true" : "false"};
 
 const fm = FileManager.iCloud();
 const docsDir = fm.documentsDirectory();
@@ -503,11 +505,11 @@ const msgList = POOLS[mood] || POOLS.judging;
 const headline = msgList[slot % msgList.length];
 
 const ART_FILES = {
-  done: "mascot_happy.jpg",
-  working: "mascot_working.jpg",
-  judging: "mascot_judging.jpg",
-  urgent: "mascot_urgent.jpg",
-  sad: "mascot_sad.jpg",
+  done: "art_done.jpg",
+  working: "art_working.jpg",
+  judging: "art_day.jpg",
+  urgent: "art_urgent.jpg",
+  sad: "art_reset.jpg",
 };
 const GRADIENTS = {
   done: ["#0B2A1E", "#134E3A"],
@@ -517,7 +519,7 @@ const GRADIENTS = {
   sad: ["#1F2437", "#334155"],
 };
 
-const mascotImg = await loadMascotImage(ART_FILES[mood]);
+const statusArtImg = SHOW_ART ? await loadMascotImage(ART_FILES[mood]) : null;
 
 const bgGrad = new LinearGradient();
 bgGrad.locations = [0, 1];
@@ -546,8 +548,8 @@ if (fam === "accessoryRectangular") {
   sBadge.font = Font.boldSystemFont(13);
   sBadge.textColor = streak > 0 ? new Color("#FDE047") : new Color("#CBD5E1");
   top.addSpacer();
-  if (mascotImg) {
-    const im = top.addImage(mascotImg);
+  if (statusArtImg) {
+    const im = top.addImage(statusArtImg);
     im.imageSize = new Size(42, 42);
     im.cornerRadius = 11;
   }
@@ -563,7 +565,7 @@ if (fam === "accessoryRectangular") {
   fTxt.textColor = new Color("#FFFFFF", 0.78);
   fTxt.lineLimit = 1;
 } else {
-  // Medium / Large — Expressive Duolingo-style layout with 3D Owl Mascot on the right!
+  // Medium / Large — Clean Apple-style layout with optional 3D status icon on the right
   const body = w.addStack();
   body.layoutHorizontally();
   body.centerAlignContent();
@@ -584,7 +586,7 @@ if (fam === "accessoryRectangular") {
   left.addSpacer(5);
 
   const headEl = left.addText(headline);
-  headEl.font = Font.boldSystemFont(14.5);
+  headEl.font = Font.boldSystemFont(statusArtImg ? 14.5 : 15.5);
   headEl.textColor = Color.white();
   headEl.lineLimit = 3;
   headEl.minimumScaleFactor = 0.76;
@@ -592,7 +594,7 @@ if (fam === "accessoryRectangular") {
   left.addSpacer(7);
 
   // Progress bar
-  const barW = 195;
+  const barW = statusArtImg ? 195 : 285;
   const ctx = new DrawContext();
   ctx.size = new Size(barW, 7);
   ctx.opaque = false;
@@ -621,10 +623,9 @@ if (fam === "accessoryRectangular") {
   footEl.lineLimit = 1;
   footEl.minimumScaleFactor = 0.8;
 
-  body.addSpacer(10);
-
-  if (mascotImg) {
-    const art = body.addImage(mascotImg);
+  if (statusArtImg) {
+    body.addSpacer(10);
+    const art = body.addImage(statusArtImg);
     art.imageSize = new Size(86, 86);
     art.cornerRadius = 18;
   }

@@ -202,12 +202,12 @@ export async function renderSettings(root, ctx) {
     <!-- Виджет на рабочий стол iPhone + Авто-синхронизация -->
     <div class="card form-stack" id="widget-studio-card" style="margin-top:20px;">
       <div class="section-title">
-        <span>📱 Виджет на экран iPhone (динамические фразы + сова + авто-обнуление страйка)</span>
+        <span>📱 Виджет на экран iPhone (динамические фразы + авто-обнуление страйка)</span>
         <span class="pill ${s.has_gist_token ? "green" : "blue"}">${s.has_gist_token ? "Авто-обновление 24/7" : "Scriptable iOS v2"}</span>
       </div>
 
       <p style="margin:0; font-size:14px; color:var(--text-secondary);">
-        Виджет сам меняет <strong>фразы и 3D-картинку совы</strong> в зависимости от времени суток, остатка часов до полуночи и твоего прогресса. Если пропустить 1 полный день — <strong>счётчик дней автоматически обнуляется до 0</strong> прямо на виджете!
+        Виджет сам меняет <strong>фразы и минималистичную 3D-иконку статуса</strong> (часы, песочные часы в огне, погасший огонёк, молния, кубок) в зависимости от времени суток и прогресса. Иконку можно отключить, если хочется чистый текст. При пропуске 1 полного дня <strong>счётчик автоматически обнуляется до 0</strong>.
       </p>
 
       <!-- Live Interactive Widget Preview -->
@@ -216,35 +216,39 @@ export async function renderSettings(root, ctx) {
           <div class="ios-widget-mock judging" id="ios-widget-preview"></div>
           <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; align-items:center;">
             <button type="button" class="chip-btn active" data-wmood="">✨ Сейчас</button>
-            <button type="button" class="chip-btn" data-wmood="judging">🤨 День</button>
+            <button type="button" class="chip-btn" data-wmood="judging">⏰ День</button>
             <button type="button" class="chip-btn" data-wmood="urgent">🔥 &lt;5 ч</button>
-            <button type="button" class="chip-btn" data-wmood="sad">😢 0 дн.</button>
+            <button type="button" class="chip-btn" data-wmood="sad">💨 0 дн.</button>
             <button type="button" class="chip-btn" data-wmood="working">⚡ В процессе</button>
-            <button type="button" class="chip-btn" data-wmood="done">👑 Готово</button>
+            <button type="button" class="chip-btn" data-wmood="done">🏆 Готово</button>
             <button type="button" class="chip-btn" id="next-widget-phrase-btn">🎲 Другая фраза</button>
           </div>
         </div>
 
         <div class="widget-setup-steps">
-          <div class="form-row-2" style="margin-bottom:10px;">
+          <div class="form-row-2" style="margin-bottom:8px;">
             <label class="field">
               <span>Имя в сообщениях виджета</span>
               <input type="text" id="set-user-name" value="${escapeHtml(s.user_name || "Павел")}" placeholder="Павел" />
             </label>
-            <label class="field" style="justify-content:center;">
-              <span>Поведение при тапе по виджету</span>
-              <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-primary); cursor:pointer; padding-top:6px;">
-                <input type="checkbox" id="set-no-safari" ${s.widget_no_safari !== "false" ? "checked" : ""} />
-                <span>Не открывать вкладку Safari (только обновлять цифры)</span>
+            <div class="field" style="justify-content:center; gap:6px;">
+              <span>Оформление и нажатие</span>
+              <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--text-primary); cursor:pointer;">
+                <input type="checkbox" id="set-show-art" ${s.widget_show_art !== "false" ? "checked" : ""} />
+                <span>Показывать 3D-иконку (часы / кубок / огонь)</span>
               </label>
-            </label>
+              <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--text-primary); cursor:pointer;">
+                <input type="checkbox" id="set-no-safari" ${s.widget_no_safari !== "false" ? "checked" : ""} />
+                <span>Не открывать Safari при нажатии на виджет</span>
+              </label>
+            </div>
           </div>
 
           <strong style="font-size:13.5px;">Обновление виджета в Scriptable на iPhone:</strong>
           <ol style="margin:5px 0 12px; padding-left:18px; font-size:12.5px; color:var(--text-secondary); display:flex; flex-direction:column; gap:4px;">
             <li>Нажмите <strong>«📋 Скопировать новый код виджета»</strong> ниже.</li>
-            <li>Откройте скрипт <code>PavlingoWidget</code> в <strong>Scriptable</strong>, выделите старый код, удалите и вставьте новый.</li>
-            <li>Нажмите ▶ один раз — сова и новые фразы сразу загрузятся и закэшируются в iCloud!</li>
+            <li>Откройте скрипт <code>PavlingoWidget</code> в <strong>Scriptable</strong>, замените старый код на новый.</li>
+            <li>Нажмите ▶ один раз — свежие фразы и иконки сразу применятся и закэшируются в iCloud!</li>
           </ol>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn primary sm" id="copy-widget-code-btn">📋 Скопировать новый код виджета</button>
@@ -433,6 +437,7 @@ export async function renderSettings(root, ctx) {
     if (!box) return;
     const uName = root.querySelector("#set-user-name")?.value?.trim() || s.user_name || "Павел";
     const bName = root.querySelector("#set-brand")?.value?.trim() || s.brand_name || "Pavlingo";
+    const showArt = root.querySelector("#set-show-art")?.checked ?? (s.widget_show_art !== "false");
     const pres = computeWidgetPresentation({ ...widgetPayload, user_name: uName }, { forcedMood: previewMood, slotOffset: previewSlotOffset });
     box.className = `ios-widget-mock ${pres.mood}`;
     box.innerHTML = `
@@ -450,7 +455,7 @@ export async function renderSettings(root, ctx) {
             ⏳ До цели: ${pres.hoursLeft} ч • ${pres.wordsLeft} слов • ${pres.topicsLeft} тем
           </div>
         </div>
-        <img class="ios-widget-art" src="./widget-art/${escapeHtml(pres.artFile)}" alt="Mascot" />
+        ${showArt ? `<img class="ios-widget-art" src="./widget-art/${escapeHtml(pres.artFile)}" alt="Status Icon" />` : ""}
       </div>
     `;
   };
@@ -473,7 +478,8 @@ export async function renderSettings(root, ctx) {
   const saveWidgetPrefs = async () => {
     const uName = root.querySelector("#set-user-name")?.value?.trim() || "Павел";
     const noSafari = root.querySelector("#set-no-safari")?.checked ? "true" : "false";
-    await api.saveSettings({ user_name: uName, widget_no_safari: noSafari });
+    const showArt = root.querySelector("#set-show-art")?.checked ? "true" : "false";
+    await api.saveSettings({ user_name: uName, widget_no_safari: noSafari, widget_show_art: showArt });
     const freshPayload = await api.getWidgetPayload(lang);
     const pushBtn = root.querySelector("#push-scriptable-now-btn");
     if (pushBtn) pushBtn.setAttribute("href", buildScriptableSyncUrl(freshPayload));
@@ -482,6 +488,7 @@ export async function renderSettings(root, ctx) {
   root.querySelector("#set-user-name")?.addEventListener("input", renderWidgetPreview);
   root.querySelector("#set-user-name")?.addEventListener("change", saveWidgetPrefs);
   root.querySelector("#set-no-safari")?.addEventListener("change", saveWidgetPrefs);
+  root.querySelector("#set-show-art")?.addEventListener("change", saveWidgetPrefs);
 
   const getFreshScriptableCode = () => {
     const gistToken = root.querySelector("#set-gist-token")?.value?.trim() || s.widget_gist_token || "";
@@ -489,6 +496,7 @@ export async function renderSettings(root, ctx) {
     const brandName = root.querySelector("#set-brand")?.value?.trim() || s.brand_name || "Pavlingo";
     const userName = root.querySelector("#set-user-name")?.value?.trim() || s.user_name || "Павел";
     const noSafariOnTap = root.querySelector("#set-no-safari")?.checked ?? (s.widget_no_safari !== "false");
+    const showArt = root.querySelector("#set-show-art")?.checked ?? (s.widget_show_art !== "false");
     return generateScriptableCode({
       gistId,
       gistToken,
@@ -497,6 +505,7 @@ export async function renderSettings(root, ctx) {
       brandName,
       userName,
       noSafariOnTap,
+      showArt,
       samplePayload: { ...widgetPayload, user_name: userName },
     });
   };

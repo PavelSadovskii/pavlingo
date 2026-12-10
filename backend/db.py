@@ -182,6 +182,7 @@ def init_db(db_path: str = DB_PATH) -> None:
         "brand_tagline": "Personal Language Studio",
         "user_name": "Павел",
         "widget_no_safari": "true",
+        "widget_show_art": "true",
         "theme": "system",
         "active_language": "en",
         "daily_goal_xp": "60",
