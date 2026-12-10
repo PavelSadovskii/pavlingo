@@ -180,6 +180,8 @@ def init_db(db_path: str = DB_PATH) -> None:
     default_settings = {
         "brand_name": "Pavlingo",
         "brand_tagline": "Personal Language Studio",
+        "user_name": "Павел",
+        "widget_no_safari": "true",
         "theme": "system",
         "active_language": "en",
         "daily_goal_xp": "60",
@@ -385,6 +387,19 @@ def calculate_streak(language_code: str, db_path: str = DB_PATH) -> int:
         streak += 1
         cursor_day -= timedelta(days=1)
     return streak
+
+
+def get_last_active_date(language_code: str, db_path: str = DB_PATH) -> str:
+    conn = get_connection(db_path)
+    row = conn.execute(
+        """
+        SELECT MAX(activity_date) AS last_date FROM daily_activity
+        WHERE language_code = ? AND (xp > 0 OR drills_completed > 0 OR words_reviewed > 0 OR speaking_turns > 0)
+        """,
+        (language_code,),
+    ).fetchone()
+    conn.close()
+    return (row["last_date"] or "") if row else ""
 
 
 # ---- SM-2 Spaced Repetition ----

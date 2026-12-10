@@ -1,6 +1,6 @@
 import { api } from "../api.js";
 import { getAvailableVoicesForLang, onVoicesUpdated, speakText } from "../speech.js";
-import { buildScriptableSyncUrl, generateScriptableCode, pullBackupFromGist, syncWidgetToGist } from "../widget_sync.js";
+import { buildScriptableSyncUrl, computeWidgetPresentation, generateScriptableCode, pullBackupFromGist, syncWidgetToGist } from "../widget_sync.js";
 
 function escapeHtml(s = "") {
   return String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
@@ -199,53 +199,57 @@ export async function renderSettings(root, ctx) {
       </div>
     </div>
 
-    <!-- Виджет на рабочий стол iPhone (как у Duolingo) + Авто-синхронизация -->
+    <!-- Виджет на рабочий стол iPhone + Авто-синхронизация -->
     <div class="card form-stack" id="widget-studio-card" style="margin-top:20px;">
       <div class="section-title">
-        <span>📱 Виджет на экран iPhone (как у Duolingo) + Синхронизация Mac ↔ iPhone</span>
-        <span class="pill ${s.has_gist_token ? "green" : "blue"}">${s.has_gist_token ? "Авто-обновление 24/7" : "Scriptable iOS"}</span>
+        <span>📱 Виджет на экран iPhone (динамические фразы + сова + авто-обнуление страйка)</span>
+        <span class="pill ${s.has_gist_token ? "green" : "blue"}">${s.has_gist_token ? "Авто-обновление 24/7" : "Scriptable iOS v2"}</span>
       </div>
 
       <p style="margin:0; font-size:14px; color:var(--text-secondary);">
-        Safari PWA на iOS не умеет создавать системные виджеты напрямую, но через бесплатное приложение <strong>Scriptable</strong> (из App Store) мы делаем <strong>настоящий нативный виджет на рабочий стол и экран блокировки iPhone</strong>! Он сам меняет цвет утром на напоминание («Ещё не занимался!»), показывает страйк и сколько осталось часов, слов и тем до вашей цели.
+        Виджет сам меняет <strong>фразы и 3D-картинку совы</strong> в зависимости от времени суток, остатка часов до полуночи и твоего прогресса. Если пропустить 1 полный день — <strong>счётчик дней автоматически обнуляется до 0</strong> прямо на виджете!
       </p>
 
       <!-- Live Interactive Widget Preview -->
       <div class="widget-preview-row">
-        <div class="ios-widget-mock ${gp.daily_completed ? "done" : gp.practiced_today ? "active" : "remind"}" id="ios-widget-preview">
-          <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; opacity:0.9; font-weight:700;">
-            <span>${escapeHtml(s.brand_name || "Pavlingo")}</span>
-            <span style="color:#FDE047;">🔥 ${data.streak} дн.</span>
-          </div>
-          <div style="font-size:16px; font-weight:800; margin-top:6px;">
-            ${gp.daily_completed ? "✅ Цель на сегодня выполнена!" : gp.practiced_today ? `⚡ В процессе: ${gp.daily_done} / ${gp.daily_target}` : "⏰ Ещё не занимался сегодня!"}
-          </div>
-          <div style="font-size:12px; opacity:0.82; margin-top:2px;">
-            ${gp.daily_completed ? "Страйк защищён • Можно ещё попрактиковаться" : `Осталось заданий сегодня: ${gp.daily_remaining} из ${gp.daily_target}`}
-          </div>
-          <div class="ios-widget-bar">
-            <div class="ios-widget-bar-fill" style="width:${Math.max(gp.daily_done ? 6 : 0, gp.daily_pct)}%;"></div>
-          </div>
-          <div style="font-size:12px; font-weight:700; margin-top:8px; opacity:0.95;">
-            🎯 ${escapeHtml(gp.title)} (${gp.overall_pct}%)
-          </div>
-          <div style="font-size:11.5px; opacity:0.8; margin-top:2px;">
-            ⏳ Осталось: ${gp.hours_left} ч • ${gp.words_left} слов • ${gp.topics_left} тем • ${gp.drills_left} фраз
+        <div>
+          <div class="ios-widget-mock judging" id="ios-widget-preview"></div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; align-items:center;">
+            <button type="button" class="chip-btn active" data-wmood="">✨ Сейчас</button>
+            <button type="button" class="chip-btn" data-wmood="judging">🤨 День</button>
+            <button type="button" class="chip-btn" data-wmood="urgent">🔥 &lt;5 ч</button>
+            <button type="button" class="chip-btn" data-wmood="sad">😢 0 дн.</button>
+            <button type="button" class="chip-btn" data-wmood="working">⚡ В процессе</button>
+            <button type="button" class="chip-btn" data-wmood="done">👑 Готово</button>
+            <button type="button" class="chip-btn" id="next-widget-phrase-btn">🎲 Другая фраза</button>
           </div>
         </div>
 
         <div class="widget-setup-steps">
-          <strong style="font-size:14px;">Установка за 2 минуты (100% бесплатно):</strong>
-          <ol style="margin:6px 0 12px; padding-left:18px; font-size:13px; color:var(--text-secondary); display:flex; flex-direction:column; gap:5px;">
-            <li>Скачайте бесплатное приложение <strong>Scriptable</strong> в App Store на iPhone.</li>
-            <li>Нажмите <strong>«📋 Скопировать код виджета»</strong> ниже.</li>
-            <li>В Scriptable нажмите <strong>«+»</strong>, вставьте код и назовите скрипт ровно <code>PavlingoWidget</code>.</li>
-            <li>На рабочем столе iPhone зажмите пустое место → <strong>«+»</strong> → выберите <strong>Scriptable (Средний или Малый)</strong> → в настройках виджета укажите Script: <code>PavlingoWidget</code>.</li>
+          <div class="form-row-2" style="margin-bottom:10px;">
+            <label class="field">
+              <span>Имя в сообщениях виджета</span>
+              <input type="text" id="set-user-name" value="${escapeHtml(s.user_name || "Павел")}" placeholder="Павел" />
+            </label>
+            <label class="field" style="justify-content:center;">
+              <span>Поведение при тапе по виджету</span>
+              <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-primary); cursor:pointer; padding-top:6px;">
+                <input type="checkbox" id="set-no-safari" ${s.widget_no_safari !== "false" ? "checked" : ""} />
+                <span>Не открывать вкладку Safari (только обновлять цифры)</span>
+              </label>
+            </label>
+          </div>
+
+          <strong style="font-size:13.5px;">Обновление виджета в Scriptable на iPhone:</strong>
+          <ol style="margin:5px 0 12px; padding-left:18px; font-size:12.5px; color:var(--text-secondary); display:flex; flex-direction:column; gap:4px;">
+            <li>Нажмите <strong>«📋 Скопировать новый код виджета»</strong> ниже.</li>
+            <li>Откройте скрипт <code>PavlingoWidget</code> в <strong>Scriptable</strong>, выделите старый код, удалите и вставьте новый.</li>
+            <li>Нажмите ▶ один раз — сова и новые фразы сразу загрузятся и закэшируются в iCloud!</li>
           </ol>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="btn primary sm" id="copy-widget-code-btn">📋 Скопировать код виджета</button>
+            <button type="button" class="btn primary sm" id="copy-widget-code-btn">📋 Скопировать новый код виджета</button>
             <button type="button" class="btn secondary sm" id="download-widget-code-btn">⬇️ Скачать PavlingoWidget.js</button>
-            <a class="btn secondary sm" href="${escapeHtml(scriptableUrl)}" id="push-scriptable-now-btn">📲 Обновить виджет сейчас (без токена)</a>
+            <a class="btn secondary sm" href="${escapeHtml(scriptableUrl)}" id="push-scriptable-now-btn">📲 Обновить данные сейчас</a>
           </div>
         </div>
       </div>
@@ -421,25 +425,88 @@ export async function renderSettings(root, ctx) {
   });
 
   // ---- iPhone Scriptable Widget & GitHub Gist Sync ----
+  let previewMood = "";
+  let previewSlotOffset = 0;
+
+  const renderWidgetPreview = () => {
+    const box = root.querySelector("#ios-widget-preview");
+    if (!box) return;
+    const uName = root.querySelector("#set-user-name")?.value?.trim() || s.user_name || "Павел";
+    const bName = root.querySelector("#set-brand")?.value?.trim() || s.brand_name || "Pavlingo";
+    const pres = computeWidgetPresentation({ ...widgetPayload, user_name: uName }, { forcedMood: previewMood, slotOffset: previewSlotOffset });
+    box.className = `ios-widget-mock ${pres.mood}`;
+    box.innerHTML = `
+      <div class="ios-widget-body">
+        <div class="ios-widget-left">
+          <div style="display:flex; align-items:center; gap:8px; font-size:11.5px; font-weight:700; opacity:0.9;">
+            <span>${escapeHtml(bName)}</span>
+            <span style="color:${pres.streak > 0 ? "#FDE047" : "#CBD5E1"};">${pres.streak > 0 ? "🔥" : "💨"} ${pres.streak} дн. • ${pres.dailyDone}/${pres.dailyTarget}</span>
+          </div>
+          <div class="ios-widget-headline">${escapeHtml(pres.headline)}</div>
+          <div class="ios-widget-bar">
+            <div class="ios-widget-bar-fill" style="width:${Math.max(pres.dailyDone ? 6 : 0, pres.dailyPct)}%;"></div>
+          </div>
+          <div style="font-size:11px; opacity:0.84; margin-top:6px; font-weight:600;">
+            ⏳ До цели: ${pres.hoursLeft} ч • ${pres.wordsLeft} слов • ${pres.topicsLeft} тем
+          </div>
+        </div>
+        <img class="ios-widget-art" src="./widget-art/${escapeHtml(pres.artFile)}" alt="Mascot" />
+      </div>
+    `;
+  };
+  renderWidgetPreview();
+
+  root.querySelectorAll("[data-wmood]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      previewMood = btn.getAttribute("data-wmood") || "";
+      previewSlotOffset = 0;
+      root.querySelectorAll("[data-wmood]").forEach((b) => b.classList.toggle("active", b === btn));
+      renderWidgetPreview();
+    });
+  });
+
+  root.querySelector("#next-widget-phrase-btn")?.addEventListener("click", () => {
+    previewSlotOffset += 1;
+    renderWidgetPreview();
+  });
+
+  const saveWidgetPrefs = async () => {
+    const uName = root.querySelector("#set-user-name")?.value?.trim() || "Павел";
+    const noSafari = root.querySelector("#set-no-safari")?.checked ? "true" : "false";
+    await api.saveSettings({ user_name: uName, widget_no_safari: noSafari });
+    const freshPayload = await api.getWidgetPayload(lang);
+    const pushBtn = root.querySelector("#push-scriptable-now-btn");
+    if (pushBtn) pushBtn.setAttribute("href", buildScriptableSyncUrl(freshPayload));
+    renderWidgetPreview();
+  };
+  root.querySelector("#set-user-name")?.addEventListener("input", renderWidgetPreview);
+  root.querySelector("#set-user-name")?.addEventListener("change", saveWidgetPrefs);
+  root.querySelector("#set-no-safari")?.addEventListener("change", saveWidgetPrefs);
+
   const getFreshScriptableCode = () => {
     const gistToken = root.querySelector("#set-gist-token")?.value?.trim() || s.widget_gist_token || "";
     const gistId = root.querySelector("#set-gist-id")?.value?.trim() || s.widget_gist_id || "";
     const brandName = root.querySelector("#set-brand")?.value?.trim() || s.brand_name || "Pavlingo";
+    const userName = root.querySelector("#set-user-name")?.value?.trim() || s.user_name || "Павел";
+    const noSafariOnTap = root.querySelector("#set-no-safari")?.checked ?? (s.widget_no_safari !== "false");
     return generateScriptableCode({
       gistId,
       gistToken,
       localApiUrl: localWidgetApi,
       appUrl: publicAppUrl,
       brandName,
-      samplePayload: widgetPayload,
+      userName,
+      noSafariOnTap,
+      samplePayload: { ...widgetPayload, user_name: userName },
     });
   };
 
   root.querySelector("#copy-widget-code-btn")?.addEventListener("click", async () => {
+    await saveWidgetPrefs();
     const code = getFreshScriptableCode();
     try {
       await navigator.clipboard.writeText(code);
-      toast("Код виджета PavlingoWidget скопирован! Вставьте его в Scriptable на iPhone.");
+      toast("Новый код PavlingoWidget v2 скопирован! Вставьте его в Scriptable на iPhone.");
     } catch (_) {
       const ta = document.createElement("textarea");
       ta.value = code;
@@ -447,7 +514,7 @@ export async function renderSettings(root, ctx) {
       ta.select();
       document.execCommand("copy");
       ta.remove();
-      toast("Код виджета скопирован!");
+      toast("Новый код виджета скопирован!");
     }
   });
 

@@ -302,10 +302,13 @@ def build_bootstrap(lang: str, db_path: str = db.DB_PATH) -> Dict[str, Any]:
 def build_widget_payload(lang: str, db_path: str = db.DB_PATH) -> Dict[str, Any]:
     boot = build_bootstrap(lang, db_path)
     g = boot["goal_progress"]
+    last_active = db.get_last_active_date(lang, db_path)
     return {
         "brand": boot["settings"].get("brand_name", "Pavlingo"),
+        "user_name": boot["settings"].get("user_name", "Павел") or "Павел",
         "language": lang,
         "date": date.today().isoformat(),
+        "last_active_date": last_active,
         "updated_at": datetime.now(timezone.utc).isoformat(),
         "streak": boot["streak"],
         "practiced_today": g["practiced_today"],

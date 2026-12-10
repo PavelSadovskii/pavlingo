@@ -77,20 +77,27 @@ const INFORMAL_RULES = [
 let seedCache = null;
 let dbState = null;
 
+function toLocalISO(d = new Date()) {
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 function todayISO() {
-  return new Date().toISOString().slice(0, 10);
+  return toLocalISO(new Date());
 }
 
 function addDaysISO(days) {
   const d = new Date();
   d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
+  return toLocalISO(d);
 }
 
 function defaultSettings() {
   return {
     brand_name: "Pavlingo",
     brand_tagline: "Personal Language Studio",
+    user_name: "Павел",
+    widget_no_safari: "true",
     theme: "system",
     active_language: "en",
     daily_goal_xp: "60",
@@ -228,20 +235,28 @@ function recordActivity(lang, { xp = 0, drills = 0, words = 0, speaking = 0, min
 function calcStreak(lang) {
   const activeDates = new Set(
     Object.values(dbState.daily_activity || {})
-      .filter((a) => a.language_code === lang && (a.xp > 0 || a.drills_completed > 0 || a.words_reviewed > 0))
+      .filter((a) => a.language_code === lang && (a.xp > 0 || a.drills_completed > 0 || a.words_reviewed > 0 || a.speaking_turns > 0))
       .map((a) => a.activity_date)
   );
-  let cursor = new Date();
-  if (!activeDates.has(cursor.toISOString().slice(0, 10))) {
+  const cursor = new Date();
+  if (!activeDates.has(toLocalISO(cursor))) {
     cursor.setDate(cursor.getDate() - 1);
-    if (!activeDates.has(cursor.toISOString().slice(0, 10))) return 0;
+    if (!activeDates.has(toLocalISO(cursor))) return 0;
   }
   let streak = 0;
-  while (activeDates.has(cursor.toISOString().slice(0, 10))) {
+  while (activeDates.has(toLocalISO(cursor))) {
     streak++;
     cursor.setDate(cursor.getDate() - 1);
   }
   return streak;
+}
+
+function getLastActiveDate(lang) {
+  const dates = Object.values(dbState.daily_activity || {})
+    .filter((a) => a.language_code === lang && (a.xp > 0 || a.drills_completed > 0 || a.words_reviewed > 0 || a.speaking_turns > 0))
+    .map((a) => a.activity_date)
+    .sort();
+  return dates.length ? dates[dates.length - 1] : "";
 }
 
 // ---- Smart Diff Evaluator ----
@@ -469,7 +484,7 @@ export const localEngine = {
     for (let i = 6; i >= 0; i--) {
       const d = new Date();
       d.setDate(d.getDate() - i);
-      const iso = d.toISOString().slice(0, 10);
+      const iso = toLocalISO(d);
       const a = dbState.daily_activity[`${iso}_${lang}`];
       weekly.push({ date: iso, label: dayNames[d.getDay()], xp: a?.xp || 0, minutes: a?.minutes_spent || 0, drills: a?.drills_completed || 0 });
     }
@@ -608,8 +623,10 @@ export const localEngine = {
     const g = boot.goal_progress;
     return {
       brand: boot.settings.brand_name || "Pavlingo",
+      user_name: boot.settings.user_name || "Павел",
       language: lang,
       date: todayISO(),
+      last_active_date: getLastActiveDate(lang),
       updated_at: new Date().toISOString(),
       streak: boot.streak,
       practiced_today: g.practiced_today,
