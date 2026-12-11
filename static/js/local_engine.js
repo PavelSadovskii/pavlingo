@@ -193,6 +193,25 @@ async function ensureInit() {
         }
       }
       if (merged > 0) saveDB();
+
+      // Auto-heal any error_journal rows previously logged with a single cloze word instead of the full sentence
+      const exPoolAll = [...(seedCache.exercises || []), ...(dbState.custom_exercises || [])];
+      const exById = new Map(exPoolAll.map((e) => [e.id, e]));
+      const exByPrompt = new Map(exPoolAll.map((e) => [`${e.language_code}:${(e.prompt_ru || "").trim().toLowerCase()}`, e]));
+      let healedErrors = 0;
+      for (const er of dbState.error_journal || []) {
+        const orig = exById.get(er.exercise_id) || exByPrompt.get(`${er.language_code}:${(er.prompt_ru || "").trim().toLowerCase()}`);
+        if (orig && orig.target_text) {
+          const curWords = (er.correct_answer || "").trim().split(/\s+/).filter(Boolean).length;
+          const origWords = orig.target_text.trim().split(/\s+/).filter(Boolean).length;
+          if (curWords <= 2 && origWords >= 4) {
+            er.correct_answer = orig.target_text;
+            er.exercise_id = orig.id;
+            healedErrors++;
+          }
+        }
+      }
+      if (healedErrors > 0) saveDB();
     }
   }
   return dbState;
@@ -671,29 +690,34 @@ export const localEngine = {
       return a;
     };
 
-    // 1) Active errors for rehab
+    // 1) Active errors for rehab (enrich with full exercise alternatives & native_variant!)
+    const exByIdMap = new Map(allExercises(lang).map((e) => [e.id, e]));
     const errLimit = Math.min(4, Math.max(1, Math.floor(targetCount / 7)));
     const errTasks = dbState.error_journal
       .filter((e) => e.language_code === lang && e.status === "active")
       .sort((a, b) => (b.mistake_count || 1) - (a.mistake_count || 1))
       .slice(0, errLimit)
-      .map((er) => ({
-        task_type: "weak_spot",
-        id: er.exercise_id || `err_${er.id}`,
-        error_id: er.id,
-        topic_id: "weak_spots",
-        topic_title: `Работа над ошибками • ${er.category}`,
-        language_code: er.language_code,
-        prompt_ru: er.prompt_ru || `Исправьте фразу (было: «${er.user_answer}»)`,
-        target_text: er.correct_answer,
-        alternatives: [],
-        native_variant: er.correct_answer,
-        hint: `Категория: ${er.category} • Реабилитация: ${er.rehab_streak}/3`,
-        explanation_ru: er.explanation_ru || `Ошибок ранее: ${er.mistake_count}`,
-        error_category: er.category,
-        cloze_sentence: "",
-        cloze_answer: "",
-      }));
+      .map((er) => {
+        const orig = exByIdMap.get(er.exercise_id);
+        const fullTarget = orig?.target_text || er.correct_answer;
+        return {
+          task_type: "weak_spot",
+          id: er.exercise_id || `err_${er.id}`,
+          error_id: er.id,
+          topic_id: "weak_spots",
+          topic_title: `Работа над ошибками • ${er.category}`,
+          language_code: er.language_code,
+          prompt_ru: er.prompt_ru || orig?.prompt_ru || `Исправьте фразу (было: «${er.user_answer}»)`,
+          target_text: fullTarget,
+          alternatives: orig?.alternatives || [],
+          native_variant: orig?.native_variant || fullTarget,
+          hint: `Категория: ${er.category} • Реабилитация: ${er.rehab_streak}/3`,
+          explanation_ru: er.explanation_ru || orig?.explanation_ru || `Ошибок ранее: ${er.mistake_count}`,
+          error_category: er.category,
+          cloze_sentence: orig?.cloze_sentence || "",
+          cloze_answer: orig?.cloze_answer || "",
+        };
+      });
 
     // 2) Vocabulary 4-choice SRS quiz (~30%)
     const vocabLimit = Math.max(3, Math.round(targetCount * 0.30));
@@ -821,17 +845,23 @@ export const localEngine = {
     await ensureInit();
     const excludeSet = new Set(exclude || []);
     if (mode === "weak_spots") {
+      const exByIdMap = new Map(allExercises(lang).map((e) => [e.id, e]));
       const items = dbState.error_journal
         .filter((e) => e.language_code === lang && e.status === "active")
         .slice(0, limit)
-        .map((er) => ({
-          id: er.exercise_id || `err_${er.id}`, error_id: er.id, topic_id: "weak_spots",
-          topic_title: `Работа над ошибками • ${er.category}`, language_code: er.language_code,
-          prompt_ru: er.prompt_ru || `Исправьте фразу (было: «${er.user_answer}»)`,
-          target_text: er.correct_answer, alternatives: [], native_variant: er.correct_answer,
-          hint: `Категория: ${er.category} • Реабилитация: ${er.rehab_streak}/3`,
-          explanation_ru: er.explanation_ru, error_category: er.category, cloze_sentence: "", cloze_answer: "",
-        }));
+        .map((er) => {
+          const orig = exByIdMap.get(er.exercise_id);
+          const fullTarget = orig?.target_text || er.correct_answer;
+          return {
+            id: er.exercise_id || `err_${er.id}`, error_id: er.id, topic_id: "weak_spots",
+            topic_title: `Работа над ошибками • ${er.category}`, language_code: er.language_code,
+            prompt_ru: er.prompt_ru || orig?.prompt_ru || `Исправьте фразу (было: «${er.user_answer}»)`,
+            target_text: fullTarget, alternatives: orig?.alternatives || [], native_variant: orig?.native_variant || fullTarget,
+            hint: `Категория: ${er.category} • Реабилитация: ${er.rehab_streak}/3`,
+            explanation_ru: er.explanation_ru || orig?.explanation_ru || "", error_category: er.category,
+            cloze_sentence: orig?.cloze_sentence || "", cloze_answer: orig?.cloze_answer || "",
+          };
+        });
       return { items, count: items.length };
     }
     const topicsById = Object.fromEntries(allTopics(lang).map((t) => [t.id, t]));
@@ -936,11 +966,19 @@ Return STRICT JSON: {"exercises":[{"prompt_ru":"","target_text":"","alternatives
 
     let logged_error = null, rehab_result = null;
     if (!res.is_correct && payload.user_answer?.trim()) {
+      const fullCorrect = (payload.full_target_text || "").trim() || res.matched_target;
+      const loggedUserAns = payload.mode === "cloze"
+        ? `Пропуск: «${payload.user_answer.trim()}» вместо «${payload.target_text}»`
+        : payload.user_answer;
       logged_error = logErrorLocal({
-        language_code: payload.language_code, user_answer: payload.user_answer,
-        correct_answer: res.matched_target, category: res.inferred_category,
-        prompt_ru: payload.prompt_ru, explanation_ru: payload.explanation_ru,
-        exercise_id: payload.exercise_id, source: payload.mode,
+        language_code: payload.language_code,
+        user_answer: loggedUserAns,
+        correct_answer: fullCorrect,
+        category: res.inferred_category,
+        prompt_ru: payload.prompt_ru,
+        explanation_ru: payload.explanation_ru,
+        exercise_id: payload.exercise_id,
+        source: payload.mode,
       });
     } else if (res.is_correct && payload.error_id) {
       rehab_result = (await this.rehabError(payload.error_id, { is_correct: true })).item;

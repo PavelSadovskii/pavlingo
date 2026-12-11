@@ -100,6 +100,7 @@ export async function renderDailyQuest(root, ctx) {
   const usedClozeByItem = new Map();
   let showHint = false;
   let skipAudioForSession = false;
+  let draftText = "";
 
   ctx.onCleanup(() => stopSpeaking());
 
@@ -113,6 +114,7 @@ export async function renderDailyQuest(root, ctx) {
     chosenOptionIdx = null;
     selectedTiles = [];
     showHint = false;
+    draftText = "";
     stopSpeaking();
     const item = items[idx];
     if (!item) return;
@@ -388,7 +390,7 @@ export async function renderDailyQuest(root, ctx) {
                 </div>
                 <button class="btn ghost sm" id="dq-cant-listen">🔇 Не могу слушать сейчас (заменить на пропуск)</button>
               </div>
-              <input type="text" class="answer-input" id="dq-text-input" placeholder="Введите услышанную фразу..." autocomplete="off" ${checkedResult ? "disabled" : ""} />
+              <input type="text" class="answer-input" id="dq-text-input" value="${escapeHtml(draftText)}" placeholder="Введите услышанную фразу..." autocomplete="off" ${checkedResult ? "disabled" : ""} />
               `
               : tType === "cloze"
               ? `
@@ -396,7 +398,7 @@ export async function renderDailyQuest(root, ctx) {
               <div class="practice-prompt" style="font-size:21px; margin-bottom:14px;">
                 ${escapeHtml(currentCloze.sentence).replace("___", '<span style="display:inline-block; min-width:95px; border-bottom:3px solid var(--accent); color:var(--accent); text-align:center; padding:0 8px;">___</span>')}
               </div>
-              <input type="text" class="answer-input" id="dq-text-input" placeholder="Вставьте пропущенное слово..." autocomplete="off" ${checkedResult ? "disabled" : ""} />
+              <input type="text" class="answer-input" id="dq-text-input" value="${escapeHtml(draftText)}" placeholder="Вставьте пропущенное слово..." autocomplete="off" ${checkedResult ? "disabled" : ""} />
               `
               : tType === "builder"
               ? `
@@ -420,7 +422,7 @@ export async function renderDailyQuest(root, ctx) {
               : `
               <div class="practice-prompt" style="margin-bottom:12px;">${escapeHtml(item.prompt_ru)}</div>
               ${item.hint && showHint ? `<div class="pill orange" style="margin-bottom:12px;">💡 ${escapeHtml(item.hint)}</div>` : ""}
-              <textarea class="answer-input" id="dq-text-input" rows="2" placeholder="${lang === "de" ? "Переведите на немецкий..." : "Переведите на английский..."}" ${checkedResult ? "disabled" : ""}></textarea>
+              <textarea class="answer-textarea" id="dq-text-input" rows="2" placeholder="${lang === "de" ? "Переведите на немецкий..." : "Переведите на английский..."}" ${checkedResult ? "disabled" : ""}>${escapeHtml(draftText)}</textarea>
               `
           }
 
@@ -559,6 +561,7 @@ export async function renderDailyQuest(root, ctx) {
       if (forceEmpty) userAnswer = "";
       else if (tType === "builder") userAnswer = selectedTiles.map((t) => t.w).join(" ").replace(/\s+([.,?!;:])/g, "$1");
       else userAnswer = root.querySelector("#dq-text-input")?.value?.trim() || "";
+      draftText = userAnswer;
 
       const isCloze = tType === "cloze";
       const res = await api.checkAnswer({
@@ -568,6 +571,7 @@ export async function renderDailyQuest(root, ctx) {
         mode: tType,
         prompt_ru: item.prompt_ru,
         target_text: isCloze ? currentCloze.answer : item.target_text,
+        full_target_text: item.target_text,
         alternatives: isCloze ? [] : item.alternatives || [],
         user_answer: userAnswer,
         explanation_ru: item.explanation_ru,
@@ -601,6 +605,7 @@ export async function renderDailyQuest(root, ctx) {
     const inp = root.querySelector("#dq-text-input");
     if (inp && !checkedResult) {
       inp.focus();
+      inp.addEventListener("input", () => { draftText = inp.value; });
       inp.addEventListener("keydown", (e) => {
         if (e.key === "Enter" && !e.shiftKey) {
           e.preventDefault();

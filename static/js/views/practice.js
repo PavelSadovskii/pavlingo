@@ -573,6 +573,7 @@ export async function renderPractice(root, ctx) {
     const res = await api.checkAnswer({
       user_answer: userAnswer,
       target_text: target,
+      full_target_text: item.target_text,
       alternatives: alts,
       language_code: lang,
       mode,

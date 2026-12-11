@@ -359,22 +359,33 @@ def build_daily_quest(lang: str, count: int = 30, db_path: str = db.DB_PATH) -> 
     ).fetchall()
     err_tasks = []
     for er in err_rows:
+        orig = None
+        if er["exercise_id"]:
+            orig = conn.execute("SELECT * FROM exercises WHERE id = ?", (er["exercise_id"],)).fetchone()
+        if not orig and er["prompt_ru"]:
+            orig = conn.execute(
+                "SELECT * FROM exercises WHERE language_code = ? AND lower(prompt_ru) = lower(?) LIMIT 1",
+                (lang, er["prompt_ru"].strip()),
+            ).fetchone()
+        full_target = orig["target_text"] if orig else er["correct_answer"]
+        alts = json.loads(orig["alternatives_json"] or "[]") if orig else []
+        native_var = (orig["native_variant"] or full_target) if orig else full_target
         err_tasks.append({
             "task_type": "weak_spot",
-            "id": er["exercise_id"] or f"err_{er['id']}",
+            "id": (orig["id"] if orig else er["exercise_id"]) or f"err_{er['id']}",
             "error_id": er["id"],
             "topic_id": "weak_spots",
             "topic_title": f"Работа над ошибками • {er['category']}",
             "language_code": er["language_code"],
-            "prompt_ru": er["prompt_ru"] or f"Исправьте фразу (было: «{er['user_answer']}»)",
-            "target_text": er["correct_answer"],
-            "alternatives": [],
-            "native_variant": er["correct_answer"],
+            "prompt_ru": er["prompt_ru"] or (orig["prompt_ru"] if orig else f"Исправьте фразу (было: «{er['user_answer']}»)"),
+            "target_text": full_target,
+            "alternatives": alts,
+            "native_variant": native_var,
             "hint": f"Категория: {er['category']} • Реабилитация: {er['rehab_streak']}/3",
-            "explanation_ru": er["explanation_ru"] or f"Ошибок ранее: {er['mistake_count']}",
+            "explanation_ru": er["explanation_ru"] or (orig["explanation_ru"] if orig else f"Ошибок ранее: {er['mistake_count']}"),
             "error_category": er["category"],
-            "cloze_sentence": "",
-            "cloze_answer": "",
+            "cloze_sentence": orig["cloze_sentence"] if orig else "",
+            "cloze_answer": orig["cloze_answer"] if orig else "",
         })
 
     # 2) Vocabulary cards for 4-choice SRS quiz (~30% of quest)
@@ -1006,10 +1017,16 @@ class AppRequestHandler(BaseHTTPRequestHandler):
                 logged_error = None
                 rehab_result = None
                 if not res["is_correct"] and user_answer.strip():
+                    full_correct = (body.get("full_target_text") or "").strip() or res["matched_target"]
+                    logged_user_ans = (
+                        f"Пропуск: «{user_answer.strip()}» вместо «{target_text}»"
+                        if mode == "cloze"
+                        else user_answer
+                    )
                     logged_error = db.log_error(
                         language_code=lang,
-                        user_answer=user_answer,
-                        correct_answer=res["matched_target"],
+                        user_answer=logged_user_ans,
+                        correct_answer=full_correct,
                         category=res["inferred_category"],
                         prompt_ru=prompt_ru,
                         explanation_ru=explanation_ru,
