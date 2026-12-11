@@ -2,6 +2,7 @@ import { api } from "../api.js";
 import { ICONS } from "../icons.js";
 import { speakText, stopSpeaking } from "../speech.js";
 import { buildScriptableSyncUrl, syncWidgetToGist, updateAppBadge } from "../widget_sync.js";
+import { attachWordBuilderDnD } from "../word_builder_dnd.js";
 
 function escapeHtml(s = "") {
   return String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
@@ -406,18 +407,19 @@ export async function renderDailyQuest(root, ctx) {
               <div class="word-bank-zone" id="dq-selected-zone">
                 ${
                   selectedTiles.length
-                    ? selectedTiles.map((t, i) => `<button type="button" class="word-tile" data-rm="${i}">${escapeHtml(t.w)}</button>`).join("")
-                    : `<span style="color:var(--text-tertiary); font-size:14px; align-self:center;">Нажимайте на слова ниже по порядку...</span>`
+                    ? selectedTiles.map((t, i) => `<button type="button" class="word-tile" data-sel-idx="${i}" ${checkedResult ? "disabled" : ""}>${escapeHtml(t.w)}</button>`).join("")
+                    : `<span style="color:var(--text-tertiary); font-size:14px; align-self:center;">Нажимайте или перетаскивайте слова сюда...</span>`
                 }
               </div>
-              <div class="word-pool">
+              <div class="word-pool" id="dq-pool-zone">
                 ${poolTiles
                   .map((t) => {
                     const used = selectedTiles.some((s) => s.id === t.id);
-                    return `<button type="button" class="word-tile ${used ? "used" : ""}" data-add="${t.id}" ${checkedResult ? "disabled" : ""}>${escapeHtml(t.w)}</button>`;
+                    return `<button type="button" class="word-tile ${used ? "used" : ""}" data-pool-id="${t.id}" ${checkedResult ? "disabled" : ""}>${escapeHtml(t.w)}</button>`;
                   })
                   .join("")}
               </div>
+              ${!checkedResult ? `<div class="builder-dnd-hint">💡 Тап — добавить/убрать • Зажмите и перетащите слово в любое место предложения</div>` : ""}
               `
               : `
               <div class="practice-prompt" style="margin-bottom:12px;">${escapeHtml(item.prompt_ru)}</div>
@@ -509,23 +511,18 @@ export async function renderDailyQuest(root, ctx) {
       draw();
     });
 
-    // Word builder clicks
-    root.querySelectorAll("[data-add]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const tid = Number(btn.getAttribute("data-add"));
-        const tile = poolTiles.find((x) => x.id === tid);
-        if (tile && !selectedTiles.some((s) => s.id === tid)) {
-          selectedTiles.push(tile);
-          draw();
-        }
+    // Word builder tap + touch/mouse drag-and-drop
+    if (tType === "builder") {
+      attachWordBuilderDnD({
+        root,
+        zoneSelector: "#dq-selected-zone",
+        poolSelector: "#dq-pool-zone",
+        getSelected: () => selectedTiles,
+        getPool: () => poolTiles,
+        isLocked: () => Boolean(checkedResult),
+        onChange: () => draw(),
       });
-    });
-    root.querySelectorAll("[data-rm]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        selectedTiles.splice(Number(btn.getAttribute("data-rm")), 1);
-        draw();
-      });
-    });
+    }
 
     // Vocab 4-choice clicks
     root.querySelectorAll("[data-opt-idx]").forEach((btn) => {

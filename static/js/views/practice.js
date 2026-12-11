@@ -1,6 +1,7 @@
 import { api } from "../api.js";
 import { ICONS } from "../icons.js";
 import { createSpeechRecognizer, isSpeechRecognitionSupported, speakText, stopSpeaking } from "../speech.js";
+import { attachWordBuilderDnD } from "../word_builder_dnd.js";
 
 function escapeHtml(s = "") {
   return String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
@@ -299,18 +300,19 @@ export async function renderPractice(root, ctx) {
                 <div class="word-bank-zone" id="selected-zone">
                   ${
                     selectedTiles.length
-                      ? selectedTiles.map((t, i) => `<button class="word-tile" data-remove-idx="${i}">${escapeHtml(t.w)}</button>`).join("")
-                      : `<span style="color:var(--text-tertiary); align-self:center; font-size:14px;">Нажимайте на слова ниже, чтобы собрать фразу...</span>`
+                      ? selectedTiles.map((t, i) => `<button type="button" class="word-tile" data-sel-idx="${i}" ${checkedResult ? "disabled" : ""}>${escapeHtml(t.w)}</button>`).join("")
+                      : `<span style="color:var(--text-tertiary); align-self:center; font-size:14px;">Нажимайте или перетаскивайте слова сюда...</span>`
                   }
                 </div>
                 <div class="word-pool" id="pool-zone">
                   ${poolTiles
                     .map((t) => {
                       const isUsed = selectedTiles.some((s) => s.id === t.id);
-                      return `<button class="word-tile ${isUsed ? "used" : ""}" data-pick-id="${t.id}">${escapeHtml(t.w)}</button>`;
+                      return `<button type="button" class="word-tile ${isUsed ? "used" : ""}" data-pool-id="${t.id}" ${checkedResult ? "disabled" : ""}>${escapeHtml(t.w)}</button>`;
                     })
                     .join("")}
-                </div>`
+                </div>
+                ${!checkedResult ? `<div class="builder-dnd-hint">💡 Тап — добавить/убрать • Зажмите и перетащите слово в любое место предложения</div>` : ""}`
               : mode === "speaking"
               ? `
                 <div style="display:flex; flex-direction:column; align-items:center; gap:14px; padding:12px 0;">
@@ -465,22 +467,17 @@ export async function renderPractice(root, ctx) {
       });
     });
 
-    root.querySelectorAll("[data-pick-id]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (checkedResult) return;
-        const pid = Number(btn.getAttribute("data-pick-id"));
-        const tile = poolTiles.find((t) => t.id === pid);
-        if (tile) { selectedTiles.push(tile); draw(); }
+    if (mode === "builder") {
+      attachWordBuilderDnD({
+        root,
+        zoneSelector: "#selected-zone",
+        poolSelector: "#pool-zone",
+        getSelected: () => selectedTiles,
+        getPool: () => poolTiles,
+        isLocked: () => Boolean(checkedResult),
+        onChange: () => draw(),
       });
-    });
-
-    root.querySelectorAll("[data-remove-idx]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (checkedResult) return;
-        selectedTiles.splice(Number(btn.getAttribute("data-remove-idx")), 1);
-        draw();
-      });
-    });
+    }
 
     root.querySelector("#mic-btn")?.addEventListener("click", () => {
       if (!isSpeechRecognitionSupported()) {

@@ -818,7 +818,7 @@ input.answer-input {
   color: var(--accent);
 }
 
-/* Word Builder Tiles */
+/* Word Builder Tiles + Touch/Mouse Drag & Drop */
 .word-bank-zone {
   min-height: 64px;
   padding: 12px;
@@ -827,8 +827,16 @@ input.answer-input {
   background: var(--bg-canvas);
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   margin-bottom: 14px;
+  transition: border-color 0.16s, background 0.16s, box-shadow 0.16s;
+}
+.word-bank-zone.drag-over {
+  border-color: var(--accent);
+  border-style: solid;
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 .word-pool {
   display: flex;
@@ -845,17 +853,60 @@ input.answer-input {
   font-weight: 600;
   padding: 8px 14px;
   border-radius: 12px;
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   box-shadow: var(--shadow-sm);
   transition: transform 0.14s, background 0.15s, opacity 0.15s;
 }
-.word-tile:hover {
+.word-tile:hover:not(:disabled) {
   border-color: var(--accent);
   transform: translateY(-1px);
+}
+.word-tile:active:not(:disabled) {
+  cursor: grabbing;
 }
 .word-tile.used {
   opacity: 0.28;
   pointer-events: none;
+}
+.word-tile.dragging-source {
+  opacity: 0.25;
+  transform: scale(0.95);
+}
+.word-tile-ghost {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  background: var(--accent);
+  color: #fff;
+  font-family: inherit;
+  font-size: 15.5px;
+  font-weight: 700;
+  padding: 9px 16px;
+  border-radius: 13px;
+  box-shadow: 0 14px 32px rgba(0, 113, 227, 0.42);
+  transform: scale(1.07);
+}
+.drop-caret {
+  display: inline-block;
+  width: 4px;
+  height: 34px;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+  animation: caretPulse 0.9s ease-in-out infinite;
+}
+@keyframes caretPulse {
+  0%, 100% { opacity: 1; transform: scaleY(1); }
+  50% { opacity: 0.55; transform: scaleY(0.86); }
+}
+.builder-dnd-hint {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--text-tertiary);
 }
 
 /* Smart Diff Result Box */
