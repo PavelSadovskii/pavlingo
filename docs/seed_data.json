@@ -469,6 +469,82 @@
       "sort_order": 260
     },
     {
+      "id": "en_c2_ellipsis_fronting",
+      "language_code": "en",
+      "track": "c2",
+      "level": "C2",
+      "category": "C2 Синтаксис и ритм",
+      "title": "Эллипсис, субституция и Fronting: речь носителя без повторов",
+      "subtitle": "Сжатие и риторический вынос уровня C2: do so, if so / if not, strange though it may seem, try as we might, much as I admire",
+      "icon": "sparkles",
+      "key_patterns": [
+        "Strange though it may seem",
+        "Try as we might",
+        "Much as I admire",
+        "in order to do so",
+        "If so / If not",
+        "meant to, but didn't"
+      ],
+      "sort_order": 270
+    },
+    {
+      "id": "en_c2_inversion_participles",
+      "language_code": "en",
+      "track": "c2",
+      "level": "C2",
+      "category": "C2 Академическая архитектура",
+      "title": "Продвинутая инверсия, абсолютные конструкции и номинализация",
+      "subtitle": "Архитектура уровня Nature / Harvard: Were it not for, But for, All else being equal, Having been validated, At no point did",
+      "icon": "layers",
+      "key_patterns": [
+        "Were it not for",
+        "But for",
+        "At no point did",
+        "All else being equal",
+        "Not until ... did",
+        "That being said"
+      ],
+      "sort_order": 280
+    },
+    {
+      "id": "en_c2_nuance_modality",
+      "language_code": "en",
+      "track": "c2",
+      "level": "C2",
+      "category": "C2 Дипломатия и оттенки",
+      "title": "Тонкая модальность, дистантность и дипломатичный регистр C2",
+      "subtitle": "Точность и убедительность без грубости: be bound to, be apt to, be poised to, might well, with all due respect, be that as it may",
+      "icon": "shield",
+      "key_patterns": [
+        "be bound to",
+        "be apt to",
+        "be poised to",
+        "might well",
+        "With all due respect",
+        "Be that as it may"
+      ],
+      "sort_order": 290
+    },
+    {
+      "id": "en_c2_idioms_rhetoric",
+      "language_code": "en",
+      "track": "c2",
+      "level": "C2",
+      "category": "Идиомы и риторика C2",
+      "title": "Идиомы, метафоры и риторика уровня C2 Proficiency",
+      "subtitle": "Выражения из The Economist, дебатов и выступлений TED: watershed moment, crux of the matter, hold water, err on the side of caution, at odds with",
+      "icon": "award",
+      "key_patterns": [
+        "a watershed moment",
+        "the crux of the matter",
+        "hold water",
+        "err on the side of caution",
+        "at odds with",
+        "stand the test of time"
+      ],
+      "sort_order": 300
+    },
+    {
       "id": "de_a1_start",
       "language_code": "de",
       "track": "cefr",
@@ -7389,6 +7465,970 @@
       "cloze_sentence": "Self-discipline matters far more than rare ___ of inspiration.",
       "cloze_answer": "bursts",
       "difficulty": "C1"
+    },
+    {
+      "id": "ex_u27_01",
+      "topic_id": "en_c2_ellipsis_fronting",
+      "language_code": "en",
+      "prompt_ru": "Как бы странно это ни казалось, более простая модель превзошла глубокую сеть.",
+      "target_text": "Strange though it may seem, the simpler model outperformed the deep network.",
+      "alternatives": [],
+      "native_variant": "Strange though it may seem, the simpler model outperformed the deep network.",
+      "hint": "Уступительный Fronting: Adj + though/as + Subject + Verb",
+      "explanation_ru": "Strange though it may seem — классический C2-оборот без although в начале.",
+      "error_category": "Порядок слов",
+      "cloze_sentence": "Strange ___ it may seem, the simpler model outperformed the deep network.",
+      "cloze_answer": "though",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u27_02",
+      "topic_id": "en_c2_ellipsis_fronting",
+      "language_code": "en",
+      "prompt_ru": "Как бы мы ни старались, мы не смогли устранить смещение без новых данных.",
+      "target_text": "Try as we might, we could not eliminate the bias without new data.",
+      "alternatives": [],
+      "native_variant": "Try as we might, we could not eliminate the bias without new data.",
+      "hint": "«Как бы мы ни старались» → Try as we might",
+      "explanation_ru": "Фиксированный C2 fronting с глаголом: Try as + Subject + may/might.",
+      "error_category": "Порядок слов",
+      "cloze_sentence": "Try ___ we might, we could not eliminate the bias without new data.",
+      "cloze_answer": "as",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u27_03",
+      "topic_id": "en_c2_ellipsis_fronting",
+      "language_code": "en",
+      "prompt_ru": "Как бы сильно я ни уважал его работу, я не согласен с этим выводом.",
+      "target_text": "Much as I admire his work, I disagree with this conclusion.",
+      "alternatives": [],
+      "native_variant": "Much as I admire his work, I disagree with this conclusion.",
+      "hint": "«Как бы сильно я ни…» → Much as I + Verb",
+      "explanation_ru": "Much as — изящная C2-альтернатива тяжеловесному Even though I very much...",
+      "error_category": "Порядок слов",
+      "cloze_sentence": "___ as I admire his work, I disagree with this conclusion.",
+      "cloze_answer": "Much",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u27_04",
+      "topic_id": "en_c2_ellipsis_fronting",
+      "language_code": "en",
+      "prompt_ru": "Они решили упростить архитектуру и, сделав это, вдвое сократили задержку.",
+      "target_text": "They decided to simplify the architecture, and in doing so they halved the latency.",
+      "alternatives": [],
+      "native_variant": "They decided to simplify the architecture, and in doing so they halved the latency.",
+      "hint": "«Сделав это / тем самым» → in doing so",
+      "explanation_ru": "In doing so элегантно заменяет повтор всей предыдущей глагольной фразы.",
+      "error_category": "Связность",
+      "cloze_sentence": "They decided to simplify the architecture, and in ___ so they halved the latency.",
+      "cloze_answer": "doing",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u27_05",
+      "topic_id": "en_c2_ellipsis_fronting",
+      "language_code": "en",
+      "prompt_ru": "Он не успел дописать обзор литературы, хотя и собирался.",
+      "target_text": "He did not manage to finish the literature review, although he had meant to.",
+      "alternatives": [],
+      "native_variant": "He did not manage to finish the literature review, although he had meant to.",
+      "hint": "Эллипсис после mean/want/intend обязательно сохраняет частицу to",
+      "explanation_ru": "Опускаем повторяющийся глагол finish, но частицу to оставляем: had meant to.",
+      "error_category": "Грамматика",
+      "cloze_sentence": "He did not manage to finish the literature review, although he had meant ___.",
+      "cloze_answer": "to",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u27_06",
+      "topic_id": "en_c2_ellipsis_fronting",
+      "language_code": "en",
+      "prompt_ru": "Набор данных уже очищен? Если да, мы можем сразу начать обучение.",
+      "target_text": "Has the dataset been cleaned? If so, we can start training right away.",
+      "alternatives": [],
+      "native_variant": "Has the dataset been cleaned? If so, we can start training right away.",
+      "hint": "«Если да» (замена целого условия) → If so",
+      "explanation_ru": "If so / If not мгновенно убирает лишний повтор условия.",
+      "error_category": "Связность",
+      "cloze_sentence": "Has the dataset been cleaned? If ___, we can start training right away.",
+      "cloze_answer": "so",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u27_07",
+      "topic_id": "en_c2_ellipsis_fronting",
+      "language_code": "en",
+      "prompt_ru": "Боюсь, что нет: тесты всё ещё падают на крайних случаях.",
+      "target_text": "I am afraid not; the tests are still failing on edge cases.",
+      "alternatives": [
+        "I'm afraid not; the tests are still failing on edge cases."
+      ],
+      "native_variant": "I'm afraid not; the tests are still failing on edge cases.",
+      "hint": "Отрицательная субституция целой фразы → I'm afraid not",
+      "explanation_ru": "После afraid, hope, suppose используется короткое not вместо длинного that it is not.",
+      "error_category": "Грамматика",
+      "cloze_sentence": "I am afraid ___; the tests are still failing on edge cases.",
+      "cloze_answer": "not",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u27_08",
+      "topic_id": "en_c2_ellipsis_fronting",
+      "language_code": "en",
+      "prompt_ru": "Как бы трудно это ни было, мы завершили миграцию до дедлайна.",
+      "target_text": "Difficult though it was, we completed the migration before the deadline.",
+      "alternatives": [],
+      "native_variant": "Difficult though it was, we completed the migration before the deadline.",
+      "hint": "Fronting: Difficult though/as it was",
+      "explanation_ru": "Вынос прилагательного на 1-е место усиливает контраст.",
+      "error_category": "Порядок слов",
+      "cloze_sentence": "Difficult ___ it was, we completed the migration before the deadline.",
+      "cloze_answer": "though",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u27_09",
+      "topic_id": "en_c2_ellipsis_fronting",
+      "language_code": "en",
+      "prompt_ru": "Она решает алгоритмические задачи гораздо быстрее, чем я.",
+      "target_text": "She solves algorithmic problems far faster than I do.",
+      "alternatives": [],
+      "native_variant": "She solves algorithmic problems far faster than I do.",
+      "hint": "Эллипсис со вспомогательным глаголом: than I do",
+      "explanation_ru": "Вспомогательный do заменяет всё сказуемое solve algorithmic problems.",
+      "error_category": "Грамматика",
+      "cloze_sentence": "She solves algorithmic problems far faster than I ___.",
+      "cloze_answer": "do",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u27_10",
+      "topic_id": "en_c2_ellipsis_fronting",
+      "language_code": "en",
+      "prompt_ru": "Вы можете воспроизвести эксперимент локально, но для этого вам понадобится GPU.",
+      "target_text": "You can reproduce the experiment locally, but to do so you will need a GPU.",
+      "alternatives": [],
+      "native_variant": "You can reproduce the experiment locally, but to do so you will need a GPU.",
+      "hint": "«Чтобы сделать это» → to do so",
+      "explanation_ru": "To do so — стандартная академическая субституция C2.",
+      "error_category": "Связность",
+      "cloze_sentence": "You can reproduce the experiment locally, but to ___ so you will need a GPU.",
+      "cloze_answer": "do",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u27_11",
+      "topic_id": "en_c2_ellipsis_fronting",
+      "language_code": "en",
+      "prompt_ru": "Если эксперимент не сойдётся, мы сменим оптимизатор; если же сойдётся, опубликуем отчёт.",
+      "target_text": "If the experiment fails to converge, we will switch optimizers; if not, we will publish the report.",
+      "alternatives": [],
+      "native_variant": "If the experiment fails to converge, we will switch optimizers; if not, we will publish the report.",
+      "hint": "«Если нет / в противном случае» → if not",
+      "explanation_ru": "If not заменяет целое отрицательное условие.",
+      "error_category": "Связность",
+      "cloze_sentence": "If the experiment fails to converge, we will switch optimizers; if ___, we will publish the report.",
+      "cloze_answer": "not",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u27_12",
+      "topic_id": "en_c2_ellipsis_fronting",
+      "language_code": "en",
+      "prompt_ru": "Как бы заманчиво это ни звучало, нельзя пропускать перекрёстную проверку.",
+      "target_text": "Tempting as it may sound, we must not skip cross-validation.",
+      "alternatives": [],
+      "native_variant": "Tempting as it may sound, we must not skip cross-validation.",
+      "hint": "Fronting: Tempting as/though it may sound",
+      "explanation_ru": "Образец лаконичного и выразительного стиля C2.",
+      "error_category": "Порядок слов",
+      "cloze_sentence": "Tempting ___ it may sound, we must not skip cross-validation.",
+      "cloze_answer": "as",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u27_13",
+      "topic_id": "en_c2_ellipsis_fronting",
+      "language_code": "en",
+      "prompt_ru": "Она не пришла на встречу, и её коллега тоже.",
+      "target_text": "She did not attend the meeting, and neither did her colleague.",
+      "alternatives": [],
+      "native_variant": "She did not attend the meeting, and neither did her colleague.",
+      "hint": "Присоединение отрицания с инверсией: neither/nor + aux + Subject",
+      "explanation_ru": "После neither/nor порядок слов обратный: neither did her colleague.",
+      "error_category": "Порядок слов",
+      "cloze_sentence": "She did not attend the meeting, and ___ did her colleague.",
+      "cloze_answer": "neither",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u27_14",
+      "topic_id": "en_c2_ellipsis_fronting",
+      "language_code": "en",
+      "prompt_ru": "Тебе не обязательно переписывать весь модуль, если только ты сам не хочешь.",
+      "target_text": "You do not need to rewrite the whole module unless you want to.",
+      "alternatives": [],
+      "native_variant": "You do not need to rewrite the whole module unless you want to.",
+      "hint": "Сохраняем to в эллипсисе: unless you want to",
+      "explanation_ru": "После want/need/choose частица to остаётся в конце фразы.",
+      "error_category": "Грамматика",
+      "cloze_sentence": "You do not need to rewrite the whole module unless you want ___.",
+      "cloze_answer": "to",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u27_15",
+      "topic_id": "en_c2_ellipsis_fronting",
+      "language_code": "en",
+      "prompt_ru": "Сделав это, команда избежала дорогостоящей ошибки в продакшене.",
+      "target_text": "Having done so, the team avoided a costly error in production.",
+      "alternatives": [],
+      "native_variant": "Having done so, the team avoided a costly error in production.",
+      "hint": "Перфектная субституция: Having done so",
+      "explanation_ru": "Having done so связывает два последовательных шага без повторения.",
+      "error_category": "Связность",
+      "cloze_sentence": "Having ___ so, the team avoided a costly error in production.",
+      "cloze_answer": "done",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u27_16",
+      "topic_id": "en_c2_ellipsis_fronting",
+      "language_code": "en",
+      "prompt_ru": "Как бы редко это ни случалось, к таким сбоям нужно быть готовым.",
+      "target_text": "Rare though such failures may be, we need to prepare for them.",
+      "alternatives": [],
+      "native_variant": "Rare though such failures may be, we need to prepare for them.",
+      "hint": "Fronting: Rare though + Subject + may be",
+      "explanation_ru": "Высокий регистр C2 для инженерной и научной аргументации.",
+      "error_category": "Порядок слов",
+      "cloze_sentence": "Rare ___ such failures may be, we need to prepare for them.",
+      "cloze_answer": "though",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u28_01",
+      "topic_id": "en_c2_inversion_participles",
+      "language_code": "en",
+      "prompt_ru": "Если бы не остаточные связи, обучение столь глубоких сетей было бы невозможным.",
+      "target_text": "Were it not for residual connections, training such deep networks would be impossible.",
+      "alternatives": [],
+      "native_variant": "Were it not for residual connections, training such deep networks would be impossible.",
+      "hint": "Условная инверсия без if: Were it not FOR + Noun",
+      "explanation_ru": "Were it not for — формальная C2-конструкция для настоящего/общего условия.",
+      "error_category": "Порядок слов",
+      "cloze_sentence": "Were it not ___ residual connections, training such deep networks would be impossible.",
+      "cloze_answer": "for",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u28_02",
+      "topic_id": "en_c2_inversion_participles",
+      "language_code": "en",
+      "prompt_ru": "Если бы не твоя подсказка, я бы потратил ещё три часа на этот баг.",
+      "target_text": "But for your tip, I would have spent three more hours on that bug.",
+      "alternatives": [],
+      "native_variant": "But for your tip, I would have spent three more hours on that bug.",
+      "hint": "Краткое C2-условие «если бы не» → But for + Noun",
+      "explanation_ru": "But for заменяет длинное If it had not been for.",
+      "error_category": "Грамматика",
+      "cloze_sentence": "___ for your tip, I would have spent three more hours on that bug.",
+      "cloze_answer": "But",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u28_03",
+      "topic_id": "en_c2_inversion_participles",
+      "language_code": "en",
+      "prompt_ru": "При прочих равных более простой алгоритм предпочтительнее.",
+      "target_text": "All else being equal, a simpler algorithm is preferable.",
+      "alternatives": [],
+      "native_variant": "All else being equal, a simpler algorithm is preferable.",
+      "hint": "Абсолютная конструкция: All else being equal",
+      "explanation_ru": "Академический эквивалент «при прочих равных условиях».",
+      "error_category": "Грамматика",
+      "cloze_sentence": "All else ___ equal, a simpler algorithm is preferable.",
+      "cloze_answer": "being",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u28_04",
+      "topic_id": "en_c2_inversion_participles",
+      "language_code": "en",
+      "prompt_ru": "Только после проверки логов мы обнаружили утечку данных.",
+      "target_text": "Not until we checked the logs did we discover the data leakage.",
+      "alternatives": [],
+      "native_variant": "Not until we checked the logs did we discover the data leakage.",
+      "hint": "Инверсия в главной части после Not until: did we discover",
+      "explanation_ru": "Придаточное после Not until идёт в прямом порядке, а главная часть — с инверсией.",
+      "error_category": "Порядок слов",
+      "cloze_sentence": "Not until we checked the logs ___ we discover the data leakage.",
+      "cloze_answer": "did",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u28_05",
+      "topic_id": "en_c2_inversion_participles",
+      "language_code": "en",
+      "prompt_ru": "Ни в один момент эксперимента тестовые метки не использовались для обучения.",
+      "target_text": "At no point during the experiment were the test labels used for training.",
+      "alternatives": [],
+      "native_variant": "At no point during the experiment were the test labels used for training.",
+      "hint": "Отрицательная инверсия: At no point + were + Subject + V3",
+      "explanation_ru": "Пассивная инверсия уровня Nature / NeurIPS.",
+      "error_category": "Порядок слов",
+      "cloze_sentence": "At no point during the experiment ___ the test labels used for training.",
+      "cloze_answer": "were",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u28_06",
+      "topic_id": "en_c2_inversion_participles",
+      "language_code": "en",
+      "prompt_ru": "При всём при этом время инференса остаётся узким местом.",
+      "target_text": "That being said, inference time remains a bottleneck.",
+      "alternatives": [],
+      "native_variant": "That being said, inference time remains a bottleneck.",
+      "hint": "Абсолютная связка: That being said",
+      "explanation_ru": "That being said мягко вводит оговорку или контраргумент.",
+      "error_category": "Связность",
+      "cloze_sentence": "That ___ said, inference time remains a bottleneck.",
+      "cloze_answer": "being",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u28_07",
+      "topic_id": "en_c2_inversion_participles",
+      "language_code": "en",
+      "prompt_ru": "Если бы не ранняя остановка, модель сильно переобучилась бы.",
+      "target_text": "Had it not been for early stopping, the model would have severely overfit.",
+      "alternatives": [],
+      "native_variant": "Had it not been for early stopping, the model would have severely overfit.",
+      "hint": "Прошедшее условие без if: Had it not been for + Noun",
+      "explanation_ru": "Высший академический вариант 3rd Conditional.",
+      "error_category": "Порядок слов",
+      "cloze_sentence": "Had it not ___ for early stopping, the model would have severely overfit.",
+      "cloze_answer": "been",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u28_08",
+      "topic_id": "en_c2_inversion_participles",
+      "language_code": "en",
+      "prompt_ru": "Поскольку все доказательства были проверены, статья была принята к публикации.",
+      "target_text": "All proofs having been verified, the paper was accepted for publication.",
+      "alternatives": [],
+      "native_variant": "All proofs having been verified, the paper was accepted for publication.",
+      "hint": "Перфектная пассивная абсолютная конструкция: Noun + having been + V3",
+      "explanation_ru": "Сжимает громоздкое Because all proofs had been verified.",
+      "error_category": "Грамматика",
+      "cloze_sentence": "All proofs having ___ verified, the paper was accepted for publication.",
+      "cloze_answer": "been",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u28_09",
+      "topic_id": "en_c2_inversion_participles",
+      "language_code": "en",
+      "prompt_ru": "Если позволит время, мы обсудим также распределённое обучение.",
+      "target_text": "Time permitting, we will also discuss distributed training.",
+      "alternatives": [],
+      "native_variant": "Time permitting, we will also discuss distributed training.",
+      "hint": "Абсолютный оборот: Time permitting / Weather permitting",
+      "explanation_ru": "Лаконичный C2-оборот без if.",
+      "error_category": "Грамматика",
+      "cloze_sentence": "Time ___, we will also discuss distributed training.",
+      "cloze_answer": "permitting",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u28_10",
+      "topic_id": "en_c2_inversion_participles",
+      "language_code": "en",
+      "prompt_ru": "Стремительный рост объёма данных привёл к нехватке оперативной памяти.",
+      "target_text": "The rapid growth of the dataset led to a shortage of memory.",
+      "alternatives": [],
+      "native_variant": "The rapid growth of the dataset led to a shortage of memory.",
+      "hint": "Академическая номинализация: grew rapidly → the rapid growth",
+      "explanation_ru": "Номинализация делает научный текст плотным и объективным.",
+      "error_category": "Стиль и Hedging",
+      "cloze_sentence": "The rapid ___ of the dataset led to a shortage of memory.",
+      "cloze_answer": "growth",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u28_11",
+      "topic_id": "en_c2_inversion_participles",
+      "language_code": "en",
+      "prompt_ru": "Нигде ещё этот компромисс не проявляется так отчётливо, как в обучении с подкреплением.",
+      "target_text": "Nowhere else is this trade-off more evident than in reinforcement learning.",
+      "alternatives": [],
+      "native_variant": "Nowhere else is this trade-off more evident than in reinforcement learning.",
+      "hint": "Отрицательная инверсия: Nowhere else + is + Subject",
+      "explanation_ru": "Яркое академическое усиление уровня C2.",
+      "error_category": "Порядок слов",
+      "cloze_sentence": "Nowhere else ___ this trade-off more evident than in reinforcement learning.",
+      "cloze_answer": "is",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u28_12",
+      "topic_id": "en_c2_inversion_participles",
+      "language_code": "en",
+      "prompt_ru": "Учитывая все обстоятельства, выбранная стратегия оказалась оптимальной.",
+      "target_text": "All things being equal, the chosen strategy turned out to be optimal.",
+      "alternatives": [],
+      "native_variant": "All things being equal, the chosen strategy turned out to be optimal.",
+      "hint": "Абсолютная конструкция с being",
+      "explanation_ru": "Классический причастный вводный оборот C2.",
+      "error_category": "Грамматика",
+      "cloze_sentence": "All things ___ equal, the chosen strategy turned out to be optimal.",
+      "cloze_answer": "being",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u28_13",
+      "topic_id": "en_c2_inversion_participles",
+      "language_code": "en",
+      "prompt_ru": "Мало кто осознавал, насколько чувствительна эта метрика к выбросам.",
+      "target_text": "Little did anyone realize how sensitive this metric was to outliers.",
+      "alternatives": [],
+      "native_variant": "Little did anyone realize how sensitive this metric was to outliers.",
+      "hint": "Инверсия с Little: Little + did + Subject + V1",
+      "explanation_ru": "Риторический оборот C2 для драматического акцента.",
+      "error_category": "Порядок слов",
+      "cloze_sentence": "Little ___ anyone realize how sensitive this metric was to outliers.",
+      "cloze_answer": "did",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u28_14",
+      "topic_id": "en_c2_inversion_participles",
+      "language_code": "en",
+      "prompt_ru": "Его отказ от публикации кода вызвал сомнения в воспроизводимости.",
+      "target_text": "His refusal to release the code raised doubts about reproducibility.",
+      "alternatives": [],
+      "native_variant": "His refusal to release the code raised doubts about reproducibility.",
+      "hint": "Номинализация: he refused → his refusal to",
+      "explanation_ru": "Замена придаточного на существительное refusal — маркер академического C2.",
+      "error_category": "Стиль и Hedging",
+      "cloze_sentence": "His ___ to release the code raised doubts about reproducibility.",
+      "cloze_answer": "refusal",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u28_15",
+      "topic_id": "en_c2_inversion_participles",
+      "language_code": "en",
+      "prompt_ru": "Только объединив оба метода, можно достичь такой точности.",
+      "target_text": "Only by combining both methods can one achieve such accuracy.",
+      "alternatives": [],
+      "native_variant": "Only by combining both methods can one achieve such accuracy.",
+      "hint": "Инверсия в главной части: Only by V-ing + modal + Subject + V1",
+      "explanation_ru": "Формальное подлежащее one + инверсия can one achieve.",
+      "error_category": "Порядок слов",
+      "cloze_sentence": "Only by combining both methods ___ one achieve such accuracy.",
+      "cloze_answer": "can",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u28_16",
+      "topic_id": "en_c2_inversion_participles",
+      "language_code": "en",
+      "prompt_ru": "Поскольку встреча закончилась, участники вернулись к своим проектам.",
+      "target_text": "The meeting having concluded, the participants returned to their projects.",
+      "alternatives": [],
+      "native_variant": "The meeting having concluded, the participants returned to their projects.",
+      "hint": "Абсолютный оборот: Noun + having + V3",
+      "explanation_ru": "Стильная письменная конструкция C2 для последовательных событий.",
+      "error_category": "Грамматика",
+      "cloze_sentence": "The meeting having ___, the participants returned to their projects.",
+      "cloze_answer": "concluded",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u29_01",
+      "topic_id": "en_c2_nuance_modality",
+      "language_code": "en",
+      "prompt_ru": "Без регуляризации эта сеть неизбежно переобучится на маленькой выборке.",
+      "target_text": "Without regularization, this network is bound to overfit on a small sample.",
+      "alternatives": [],
+      "native_variant": "Without regularization, this network is bound to overfit on a small sample.",
+      "hint": "«Неизбежно / гарантированно» → be bound to + V1",
+      "explanation_ru": "Be bound to выражает практически 100% уверенность в исходе.",
+      "error_category": "Модальные",
+      "cloze_sentence": "Without regularization, this network is ___ to overfit on a small sample.",
+      "cloze_answer": "bound",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u29_02",
+      "topic_id": "en_c2_nuance_modality",
+      "language_code": "en",
+      "prompt_ru": "Эта оптимизация вполне может ускорить обучение вдвое.",
+      "target_text": "This optimization might well double the training speed.",
+      "alternatives": [],
+      "native_variant": "This optimization might well double the training speed.",
+      "hint": "Усиление вероятности: might well + V1 («вполне может»)",
+      "explanation_ru": "Слово well после might/may поднимает вероятность прогноза до ~65%.",
+      "error_category": "Модальные",
+      "cloze_sentence": "This optimization might ___ double the training speed.",
+      "cloze_answer": "well",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u29_03",
+      "topic_id": "en_c2_nuance_modality",
+      "language_code": "en",
+      "prompt_ru": "Новое поколение чипов готово радикально изменить локальный ИИ.",
+      "target_text": "The new generation of chips is poised to reshape local AI.",
+      "alternatives": [],
+      "native_variant": "The new generation of chips is poised to reshape local AI.",
+      "hint": "«На пороге / готово вот-вот» → be poised to + V1",
+      "explanation_ru": "Be poised to — излюбленное выражение аналитики и научных обзоров C2.",
+      "error_category": "Модальные",
+      "cloze_sentence": "The new generation of chips is ___ to reshape local AI.",
+      "cloze_answer": "poised",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u29_04",
+      "topic_id": "en_c2_nuance_modality",
+      "language_code": "en",
+      "prompt_ru": "Поспешные обобщения склонны приводить к ошибочным выводам.",
+      "target_text": "Hasty generalizations are apt to lead to flawed conclusions.",
+      "alternatives": [],
+      "native_variant": "Hasty generalizations are apt to lead to flawed conclusions.",
+      "hint": "«Склонны к» → be apt to / be liable to + V1",
+      "explanation_ru": "Be apt to описывает типичную тенденцию на уровне C2.",
+      "error_category": "Модальные",
+      "cloze_sentence": "Hasty generalizations are ___ to lead to flawed conclusions.",
+      "cloze_answer": "apt",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u29_05",
+      "topic_id": "en_c2_nuance_modality",
+      "language_code": "en",
+      "prompt_ru": "При всём уважении я не уверен, что это предположение выдержит проверку.",
+      "target_text": "With all due respect, I doubt this assumption will hold up under scrutiny.",
+      "alternatives": [],
+      "native_variant": "With all due respect, I doubt this assumption will hold up under scrutiny.",
+      "hint": "Дипломатичное возражение → With all due respect",
+      "explanation_ru": "Вежливая формула несогласия на дебатах и рецензиях.",
+      "error_category": "Стиль и Hedging",
+      "cloze_sentence": "With all due ___, I doubt this assumption will hold up under scrutiny.",
+      "cloze_answer": "respect",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u29_06",
+      "topic_id": "en_c2_nuance_modality",
+      "language_code": "en",
+      "prompt_ru": "Как бы то ни было, нам всё равно нужно перепроверить расчёты.",
+      "target_text": "Be that as it may, we still need to double-check the calculations.",
+      "alternatives": [],
+      "native_variant": "Be that as it may, we still need to double-check the calculations.",
+      "hint": "Фиксированный оборот C2: Be that as it may",
+      "explanation_ru": "Устойчивое выражение с сослагательным наклонением («как бы то ни было»).",
+      "error_category": "Связность",
+      "cloze_sentence": "Be that as it ___, we still need to double-check the calculations.",
+      "cloze_answer": "may",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u29_07",
+      "topic_id": "en_c2_nuance_modality",
+      "language_code": "en",
+      "prompt_ru": "Хотя я принимаю ваш аргумент, я склонен считать риск слишком высоким.",
+      "target_text": "While I take your point, I am inclined to view the risk as too high.",
+      "alternatives": [],
+      "native_variant": "While I take your point, I am inclined to view the risk as too high.",
+      "hint": "«Я склонен считать» → I am inclined to think/view",
+      "explanation_ru": "Take your point + be inclined to — эталон дипломатичного C2.",
+      "error_category": "Стиль и Hedging",
+      "cloze_sentence": "While I take your point, I am ___ to view the risk as too high.",
+      "cloze_answer": "inclined",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u29_08",
+      "topic_id": "en_c2_nuance_modality",
+      "language_code": "en",
+      "prompt_ru": "Едва ли можно винить студента за пробел, которого не было в лекциях.",
+      "target_text": "One can hardly blame a student for a gap not covered in lectures.",
+      "alternatives": [],
+      "native_variant": "One can hardly blame a student for a gap not covered in lectures.",
+      "hint": "«Едва ли можно» → can hardly (без not!)",
+      "explanation_ru": "Hardly уже несёт отрицание, поэтому can стоит в утвердительной форме.",
+      "error_category": "Модальные",
+      "cloze_sentence": "One can ___ blame a student for a gap not covered in lectures.",
+      "cloze_answer": "hardly",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u29_09",
+      "topic_id": "en_c2_nuance_modality",
+      "language_code": "en",
+      "prompt_ru": "Без кэширования система склонна тормозить при пиковой нагрузке.",
+      "target_text": "Without caching, the system is liable to slow down under peak load.",
+      "alternatives": [],
+      "native_variant": "Without caching, the system is liable to slow down under peak load.",
+      "hint": "Склонность к нежелательному эффекту → be liable to + V1",
+      "explanation_ru": "Be liable to часто предупреждает о вероятной проблеме.",
+      "error_category": "Модальные",
+      "cloze_sentence": "Without caching, the system is ___ to slow down under peak load.",
+      "cloze_answer": "liable",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u29_10",
+      "topic_id": "en_c2_nuance_modality",
+      "language_code": "en",
+      "prompt_ru": "Предположим, мы бы полностью отказались от ручных правил.",
+      "target_text": "Suppose we were to abandon hand-crafted rules altogether.",
+      "alternatives": [],
+      "native_variant": "Suppose we were to abandon hand-crafted rules altogether.",
+      "hint": "Гипотетическое будущее C2: Suppose + Subject + were to + V1",
+      "explanation_ru": "Were to делает гипотезу более дистанцированной и академичной.",
+      "error_category": "Времена",
+      "cloze_sentence": "Suppose we ___ to abandon hand-crafted rules altogether.",
+      "cloze_answer": "were",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u29_11",
+      "topic_id": "en_c2_nuance_modality",
+      "language_code": "en",
+      "prompt_ru": "Стоит упомянуть это ограничение, чтобы его не упустили из виду.",
+      "target_text": "It is worth mentioning this caveat lest it be overlooked.",
+      "alternatives": [],
+      "native_variant": "It is worth mentioning this caveat lest it be overlooked.",
+      "hint": "Книжное C2 «чтобы не» + Subjunctive: lest + Subject + be/V1",
+      "explanation_ru": "Lest + bare infinitive (be) — редкая жемчужина C2 Proficiency.",
+      "error_category": "Грамматика",
+      "cloze_sentence": "It is worth mentioning this caveat ___ it be overlooked.",
+      "cloze_answer": "lest",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u29_12",
+      "topic_id": "en_c2_nuance_modality",
+      "language_code": "en",
+      "prompt_ru": "Учитывая масштаб данных, такая задержка была вполне ожидаемой.",
+      "target_text": "Given the scale of the data, such latency was only to be expected.",
+      "alternatives": [],
+      "native_variant": "Given the scale of the data, such latency was only to be expected.",
+      "hint": "«Вполне ожидаемо» → be only to be expected",
+      "explanation_ru": "Устойчивая C2-конструкция для естественных последствий.",
+      "error_category": "Модальные",
+      "cloze_sentence": "Given the scale of the data, such latency was only to be ___.",
+      "cloze_answer": "expected",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u29_13",
+      "topic_id": "en_c2_nuance_modality",
+      "language_code": "en",
+      "prompt_ru": "Мы можем выиграть очень многое, если откроем исходный код бенчмарка.",
+      "target_text": "We stand to gain a great deal by open-sourcing the benchmark.",
+      "alternatives": [],
+      "native_variant": "We stand to gain a great deal by open-sourcing the benchmark.",
+      "hint": "«Иметь шанс многое выиграть / потерять» → stand to gain / lose",
+      "explanation_ru": "Stand to gain — сильный деловой и академический оборот C2.",
+      "error_category": "Лексика",
+      "cloze_sentence": "We ___ to gain a great deal by open-sourcing the benchmark.",
+      "cloze_answer": "stand",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u29_14",
+      "topic_id": "en_c2_nuance_modality",
+      "language_code": "en",
+      "prompt_ru": "Давно пора полностью обновить наш конвейер тестирования.",
+      "target_text": "It is high time we overhauled our entire testing pipeline.",
+      "alternatives": [],
+      "native_variant": "It is high time we overhauled our entire testing pipeline.",
+      "hint": "It's high time + Subject + Past Simple; «капитально обновить» → overhaul",
+      "explanation_ru": "Глагол overhaul + Past Simple после It's high time.",
+      "error_category": "Времена",
+      "cloze_sentence": "It is high time we ___ our entire testing pipeline.",
+      "cloze_answer": "overhauled",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u29_15",
+      "topic_id": "en_c2_nuance_modality",
+      "language_code": "en",
+      "prompt_ru": "Можно было бы возразить, что такой подход слишком затратен по памяти.",
+      "target_text": "It could be argued that this approach is overly memory-intensive.",
+      "alternatives": [],
+      "native_variant": "It could be argued that this approach is overly memory-intensive.",
+      "hint": "Академическая дистантность: It could be argued that...",
+      "explanation_ru": "Позволяет мягко ввести контраргумент от безличного лица.",
+      "error_category": "Стиль и Hedging",
+      "cloze_sentence": "It could be ___ that this approach is overly memory-intensive.",
+      "cloze_answer": "argued",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u29_16",
+      "topic_id": "en_c2_nuance_modality",
+      "language_code": "en",
+      "prompt_ru": "Она никак не могла предвидеть столь резкий скачок трафика.",
+      "target_text": "She could not possibly have foreseen such a sudden traffic surge.",
+      "alternatives": [],
+      "native_variant": "She could not possibly have foreseen such a sudden traffic surge.",
+      "hint": "Усиленная невозможность в прошлом: could not possibly have + V3",
+      "explanation_ru": "Foresee → foresaw → foreseen (предвидеть).",
+      "error_category": "Модальные",
+      "cloze_sentence": "She could not possibly have ___ such a sudden traffic surge.",
+      "cloze_answer": "foreseen",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u30_01",
+      "topic_id": "en_c2_idioms_rhetoric",
+      "language_code": "en",
+      "prompt_ru": "Суть вопроса заключается в том, воспроизводимы ли эти результаты на новых данных.",
+      "target_text": "The crux of the matter is whether these results are reproducible on new data.",
+      "alternatives": [],
+      "native_variant": "The crux of the matter is whether these results are reproducible on new data.",
+      "hint": "«Суть вопроса» → the crux of the matter",
+      "explanation_ru": "The crux of the matter фокусирует дискуссию на главном.",
+      "error_category": "Лексика",
+      "cloze_sentence": "The ___ of the matter is whether these results are reproducible on new data.",
+      "cloze_answer": "crux",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u30_02",
+      "topic_id": "en_c2_idioms_rhetoric",
+      "language_code": "en",
+      "prompt_ru": "Их аргумент просто не выдерживает критики при строгой проверке.",
+      "target_text": "Their argument simply does not hold water under rigorous scrutiny.",
+      "alternatives": [],
+      "native_variant": "Their argument simply does not hold water under rigorous scrutiny.",
+      "hint": "«Не выдерживать критики» → not hold water",
+      "explanation_ru": "Hold water — одна из самых частых интеллектуальных идиом C2.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Their argument simply does not ___ water under rigorous scrutiny.",
+      "cloze_answer": "hold",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u30_03",
+      "topic_id": "en_c2_idioms_rhetoric",
+      "language_code": "en",
+      "prompt_ru": "Выход этой статьи стал переломным моментом для всей области NLP.",
+      "target_text": "The release of that paper was a watershed moment for the entire field of NLP.",
+      "alternatives": [],
+      "native_variant": "The release of that paper was a watershed moment for the entire field of NLP.",
+      "hint": "«Переломный момент / водораздел» → a watershed moment",
+      "explanation_ru": "Watershed moment описывает исторический перелом.",
+      "error_category": "Лексика",
+      "cloze_sentence": "The release of that paper was a ___ moment for the entire field of NLP.",
+      "cloze_answer": "watershed",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u30_04",
+      "topic_id": "en_c2_idioms_rhetoric",
+      "language_code": "en",
+      "prompt_ru": "В вопросах безопасности лучше всегда перестраховаться.",
+      "target_text": "When it comes to safety, it is always wiser to err on the side of caution.",
+      "alternatives": [],
+      "native_variant": "When it comes to safety, it is always wiser to err on the side of caution.",
+      "hint": "«Перестраховаться» → err on the side of caution",
+      "explanation_ru": "Элегантная C2-идиома для инженерных и медицинских решений.",
+      "error_category": "Лексика",
+      "cloze_sentence": "When it comes to safety, it is always wiser to ___ on the side of caution.",
+      "cloze_answer": "err",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u30_05",
+      "topic_id": "en_c2_idioms_rhetoric",
+      "language_code": "en",
+      "prompt_ru": "Эти экспериментальные данные полностью противоречат старой модели.",
+      "target_text": "These experimental results are completely at odds with the old model.",
+      "alternatives": [],
+      "native_variant": "These experimental results are completely at odds with the old model.",
+      "hint": "«В противоречии с» → be at odds with",
+      "explanation_ru": "Be at odds with звучит намного естественнее и точнее, чем be against.",
+      "error_category": "Лексика",
+      "cloze_sentence": "These experimental results are completely at ___ with the old model.",
+      "cloze_answer": "odds",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u30_06",
+      "topic_id": "en_c2_idioms_rhetoric",
+      "language_code": "en",
+      "prompt_ru": "Хорошие фундаментальные алгоритмы выдерживают проверку временем.",
+      "target_text": "Solid foundational algorithms stand the test of time.",
+      "alternatives": [],
+      "native_variant": "Solid foundational algorithms stand the test of time.",
+      "hint": "«Выдерживать проверку временем» → stand the test of time",
+      "explanation_ru": "Устойчивая риторическая идиома C2.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Solid foundational algorithms ___ the test of time.",
+      "cloze_answer": "stand",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u30_07",
+      "topic_id": "en_c2_idioms_rhetoric",
+      "language_code": "en",
+      "prompt_ru": "Современные языковые модели — небо и земля по сравнению с системами десятилетней давности.",
+      "target_text": "Modern language models are a far cry from systems of a decade ago.",
+      "alternatives": [],
+      "native_variant": "Modern language models are a far cry from systems of a decade ago.",
+      "hint": "«Небо и земля / далеки от» → a far cry from",
+      "explanation_ru": "A far cry from ярко подчёркивает масштабный контраст.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Modern language models are a far ___ from systems of a decade ago.",
+      "cloze_answer": "cry",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u30_08",
+      "topic_id": "en_c2_idioms_rhetoric",
+      "language_code": "en",
+      "prompt_ru": "Небольшие сбои при первом запуске кластера — обычное дело.",
+      "target_text": "Minor glitches on the first cluster run are par for the course.",
+      "alternatives": [],
+      "native_variant": "Minor glitches on the first cluster run are par for the course.",
+      "hint": "«Обычное, ожидаемое дело» → par for the course",
+      "explanation_ru": "Идиома из гольфа, прочно вошедшая в деловой C2.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Minor glitches on the first cluster run are ___ for the course.",
+      "cloze_answer": "par",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u30_09",
+      "topic_id": "en_c2_idioms_rhetoric",
+      "language_code": "en",
+      "prompt_ru": "Мы стоим на пороге нового поколения автономных научных агентов.",
+      "target_text": "We are on the cusp of a new generation of autonomous research agents.",
+      "alternatives": [],
+      "native_variant": "We are on the cusp of a new generation of autonomous research agents.",
+      "hint": "«На пороге / на грани новой эры» → on the cusp of",
+      "explanation_ru": "On the cusp of — выразительная метафора из The Economist и Nature.",
+      "error_category": "Лексика",
+      "cloze_sentence": "We are on the ___ of a new generation of autonomous research agents.",
+      "cloze_answer": "cusp",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u30_10",
+      "topic_id": "en_c2_idioms_rhetoric",
+      "language_code": "en",
+      "prompt_ru": "После громкого скандала с утечкой компания полностью пересмотрела политику.",
+      "target_text": "In the wake of the major leak scandal, the company overhauled its policy.",
+      "alternatives": [],
+      "native_variant": "In the wake of the major leak scandal, the company overhauled its policy.",
+      "hint": "«Вслед за / в результате (крупного события)» → in the wake of",
+      "explanation_ru": "In the wake of передаёт прямые последствия резонансного события.",
+      "error_category": "Лексика",
+      "cloze_sentence": "In the ___ of the major leak scandal, the company overhauled its policy.",
+      "cloze_answer": "wake",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u30_11",
+      "topic_id": "en_c2_idioms_rhetoric",
+      "language_code": "en",
+      "prompt_ru": "Успех проекта отнюдь не предрешён заранее — впереди ещё много работы.",
+      "target_text": "The success of the project is by no means a foregone conclusion.",
+      "alternatives": [],
+      "native_variant": "The success of the project is by no means a foregone conclusion.",
+      "hint": "«Предрешённый исход» → a foregone conclusion",
+      "explanation_ru": "Сочетание by no means + a foregone conclusion — чистый C2.",
+      "error_category": "Лексика",
+      "cloze_sentence": "The success of the project is by no means a ___ conclusion.",
+      "cloze_answer": "foregone",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u30_12",
+      "topic_id": "en_c2_idioms_rhetoric",
+      "language_code": "en",
+      "prompt_ru": "Давайте не будем придираться к мелочам, пока не решена главная задача.",
+      "target_text": "Let us not split hairs while the main problem remains unsolved.",
+      "alternatives": [
+        "Let's not split hairs while the main problem remains unsolved."
+      ],
+      "native_variant": "Let's not split hairs while the main problem remains unsolved.",
+      "hint": "«Придираться к мелочам / спорить о пустяках» → split hairs",
+      "explanation_ru": "Split hairs — яркий образ для излишне педантичного спора.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Let us not ___ hairs while the main problem remains unsolved.",
+      "cloze_answer": "split",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u30_13",
+      "topic_id": "en_c2_idioms_rhetoric",
+      "language_code": "en",
+      "prompt_ru": "Автоматизация — палка о двух концах: она экономит время, но может снижать бдительность.",
+      "target_text": "Automation cuts both ways: it saves time, yet it can dull vigilance.",
+      "alternatives": [],
+      "native_variant": "Automation cuts both ways: it saves time, yet it can dull vigilance.",
+      "hint": "«Имеет и плюсы, и минусы / обоюдоостро» → cut both ways",
+      "explanation_ru": "Cut both ways — живой глагольный эквивалент double-edged sword.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Automation ___ both ways: it saves time, yet it can dull vigilance.",
+      "cloze_answer": "cuts",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u30_14",
+      "topic_id": "en_c2_idioms_rhetoric",
+      "language_code": "en",
+      "prompt_ru": "Рецензент выразил несогласие с тем, как мы интерпретировали корреляцию.",
+      "target_text": "The reviewer took issue with how we interpreted the correlation.",
+      "alternatives": [],
+      "native_variant": "The reviewer took issue with how we interpreted the correlation.",
+      "hint": "«Выразить несогласие / оспорить» → take issue with",
+      "explanation_ru": "Take issue with — интеллигентный C2-глагол для критики.",
+      "error_category": "Лексика",
+      "cloze_sentence": "The reviewer took ___ with how we interpreted the correlation.",
+      "cloze_answer": "issue",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u30_15",
+      "topic_id": "en_c2_idioms_rhetoric",
+      "language_code": "en",
+      "prompt_ru": "Ослабление стандартов проверки — скользкая дорожка для любой лаборатории.",
+      "target_text": "Lowering verification standards is a slippery slope for any research lab.",
+      "alternatives": [],
+      "native_variant": "Lowering verification standards is a slippery slope for any research lab.",
+      "hint": "«Скользкая дорожка» → a slippery slope",
+      "explanation_ru": "A slippery slope — классический аргумент в дебатах C2.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Lowering verification standards is a ___ slope for any research lab.",
+      "cloze_answer": "slippery",
+      "difficulty": "C2"
+    },
+    {
+      "id": "ex_u30_16",
+      "topic_id": "en_c2_idioms_rhetoric",
+      "language_code": "en",
+      "prompt_ru": "Первая версия ответа попала мимо цели и не раскрыла суть вопроса.",
+      "target_text": "The first draft missed the mark and failed to address the core question.",
+      "alternatives": [],
+      "native_variant": "The first draft missed the mark and failed to address the core question.",
+      "hint": "«Попасть мимо цели / не достичь нужного эффекта» → miss the mark",
+      "explanation_ru": "Miss the mark vs hit the mark — точные оценочные идиомы C2.",
+      "error_category": "Лексика",
+      "cloze_sentence": "The first draft ___ the mark and failed to address the core question.",
+      "cloze_answer": "missed",
+      "difficulty": "C2"
     }
   ],
   "vocabulary": [
@@ -13795,6 +14835,655 @@
       "level": "B2"
     },
     {
+      "language_code": "en",
+      "term": "strange though it may seem",
+      "translation_ru": "как бы странно это ни казалось",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "Strange though it may seem, dropping half the layers improved speed and accuracy.",
+      "example_ru": "Как бы странно это ни казалось, удаление половины слоёв улучшило и скорость, и точность.",
+      "topic_tag": "C2 Синтаксис и стиль",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "try as one might",
+      "translation_ru": "как бы человек ни старался",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "Try as we might, we could not replicate the noisy baseline.",
+      "example_ru": "Как бы мы ни старались, мы не смогли воспроизвести шумный бейзлайн.",
+      "topic_tag": "C2 Синтаксис и стиль",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "much as I admire",
+      "translation_ru": "как бы сильно я ни уважал / ни восхищался",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "Much as I admire the paper, its evaluation is incomplete.",
+      "example_ru": "Как бы сильно я ни уважал эту статью, её оценка неполна.",
+      "topic_tag": "C2 Синтаксис и стиль",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "in doing so",
+      "translation_ru": "сделав это / тем самым",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "We standardized the inputs, and in doing so stabilized convergence.",
+      "example_ru": "Мы стандартизировали входы и тем самым стабилизировали сходимость.",
+      "topic_tag": "C2 Синтаксис и стиль",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "if so / if not",
+      "translation_ru": "если да / если нет",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "Is the checkpoint public? If so, share the link; if not, I will train one.",
+      "example_ru": "Чекпоинт публичный? Если да — пришли ссылку; если нет — я обучу свой.",
+      "topic_tag": "C2 Синтаксис и стиль",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "were it not for",
+      "translation_ru": "если бы не (настоящее / общее условие)",
+      "ipa": "",
+      "part_of_speech": "construction",
+      "example_target": "Were it not for open-source tooling, solo research would be far harder.",
+      "example_ru": "Если бы не открытые инструменты, одиночные исследования были бы гораздо сложнее.",
+      "topic_tag": "C2 Синтаксис и стиль",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "but for",
+      "translation_ru": "если бы не (лаконичный вариант C2)",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "But for your review, that subtle off-by-one bug would have shipped.",
+      "example_ru": "Если бы не твоё ревью, тот тонкий баг на единицу ушёл бы в прод.",
+      "topic_tag": "C2 Синтаксис и стиль",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "all else being equal",
+      "translation_ru": "при прочих равных условиях",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "All else being equal, choose the model that is easier to audit.",
+      "example_ru": "При прочих равных выбирай модель, которую проще проверять.",
+      "topic_tag": "C2 Синтаксис и стиль",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "that being said",
+      "translation_ru": "при всём при этом / тем не менее",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "That being said, the prototype is already usable in practice.",
+      "example_ru": "При всём при этом прототипом уже можно пользоваться на практике.",
+      "topic_tag": "C2 Синтаксис и стиль",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "at no point",
+      "translation_ru": "ни в один момент (требует инверсии)",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "At no point did the system upload private notes to the cloud.",
+      "example_ru": "Ни в один момент система не загружала личные заметки в облако.",
+      "topic_tag": "C2 Синтаксис и стиль",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "time permitting",
+      "translation_ru": "если позволит время",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "Time permitting, we will also cover kernel methods at the end.",
+      "example_ru": "Если позволит время, в конце мы также разберём ядерные методы.",
+      "topic_tag": "C2 Синтаксис и стиль",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "be bound to",
+      "translation_ru": "неизбежно / гарантированно (произойдёт)",
+      "ipa": "",
+      "part_of_speech": "collocation",
+      "example_target": "With consistent daily practice, your fluency is bound to skyrocket.",
+      "example_ru": "При ежедневной практике твоя беглость неизбежно взлетит.",
+      "topic_tag": "C2 Дипломатия и модальность",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "be poised to",
+      "translation_ru": "быть на пороге / готовым совершить рывок",
+      "ipa": "",
+      "part_of_speech": "collocation",
+      "example_target": "Multimodal agents are poised to reshape software engineering.",
+      "example_ru": "Мультимодальные агенты готовы преобразить разработку ПО.",
+      "topic_tag": "C2 Дипломатия и модальность",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "be apt to",
+      "translation_ru": "быть склонным к (типичной тенденции)",
+      "ipa": "",
+      "part_of_speech": "collocation",
+      "example_target": "Unnormalized features are apt to skew gradient updates.",
+      "example_ru": "Ненормализованные признаки склонны искажать шаги градиента.",
+      "topic_tag": "C2 Дипломатия и модальность",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "be liable to",
+      "translation_ru": "быть подверженным / склонным к нежелательному",
+      "ipa": "",
+      "part_of_speech": "collocation",
+      "example_target": "Fragile scripts are liable to break whenever an API changes.",
+      "example_ru": "Хрупкие скрипты склонны ломаться при любом изменении API.",
+      "topic_tag": "C2 Дипломатия и модальность",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "might well",
+      "translation_ru": "вполне может / весьма вероятно",
+      "ipa": "",
+      "part_of_speech": "collocation",
+      "example_target": "This small trick might well solve the vanishing gradient issue.",
+      "example_ru": "Этот небольшой приём вполне может решить проблему затухающего градиента.",
+      "topic_tag": "C2 Дипломатия и модальность",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "with all due respect",
+      "translation_ru": "при всём уважении (вежливое возражение)",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "With all due respect, the sample size is too small for that claim.",
+      "example_ru": "При всём уважении, размер выборки слишком мал для такого заявления.",
+      "topic_tag": "C2 Дипломатия и модальность",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "be that as it may",
+      "translation_ru": "как бы то ни было",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "Be that as it may, we still have to submit the final draft by Friday.",
+      "example_ru": "Как бы то ни было, нам всё равно нужно сдать финал к пятнице.",
+      "topic_tag": "C2 Дипломатия и модальность",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "take someone's point",
+      "translation_ru": "принимать / признавать чей-то аргумент",
+      "ipa": "",
+      "part_of_speech": "collocation",
+      "example_target": "I take your point about readability, though speed matters here too.",
+      "example_ru": "Я принимаю твой аргумент про читаемость, хотя скорость здесь тоже важна.",
+      "topic_tag": "C2 Дипломатия и модальность",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "be inclined to think",
+      "translation_ru": "склоняться к мысли",
+      "ipa": "",
+      "part_of_speech": "collocation",
+      "example_target": "I am inclined to think that data quality outweighs parameter count.",
+      "example_ru": "Я склонен считать, что качество данных важнее числа параметров.",
+      "topic_tag": "C2 Дипломатия и модальность",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "stand to gain",
+      "translation_ru": "иметь шанс многое выиграть",
+      "ipa": "",
+      "part_of_speech": "collocation",
+      "example_target": "Students stand to gain enormously from contributing to open source.",
+      "example_ru": "Студенты могут очень многое выиграть от участия в опенсорсе.",
+      "topic_tag": "C2 Дипломатия и модальность",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "only to be expected",
+      "translation_ru": "вполне ожидаемо / неудивительно",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "A few initial bugs were only to be expected after a major rewrite.",
+      "example_ru": "Несколько багов после крупной переработки были вполне ожидаемы.",
+      "topic_tag": "C2 Дипломатия и модальность",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "overhaul",
+      "translation_ru": "капитально переработать / полностью обновить",
+      "ipa": "",
+      "part_of_speech": "verb",
+      "example_target": "We overhauled the evaluation suite to eliminate flaky tests.",
+      "example_ru": "Мы капитально обновили набор тестов, чтобы убрать нестабильные проверки.",
+      "topic_tag": "C2 Дипломатия и модальность",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "hold up under scrutiny",
+      "translation_ru": "выдерживать пристальную проверку",
+      "ipa": "",
+      "part_of_speech": "collocation",
+      "example_target": "Does your statistical claim hold up under close scrutiny?",
+      "example_ru": "Выдерживает ли ваше статистическое утверждение пристальную проверку?",
+      "topic_tag": "C2 Дипломатия и модальность",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "it could be argued that",
+      "translation_ru": "можно было бы возразить / утверждать, что",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "It could be argued that synthetic data introduces subtle biases.",
+      "example_ru": "Можно было бы утверждать, что синтетические данные вносят тонкие смещения.",
+      "topic_tag": "C2 Дипломатия и модальность",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "lest",
+      "translation_ru": "чтобы не (книжное C2 + Subjunctive)",
+      "ipa": "",
+      "part_of_speech": "conjunction",
+      "example_target": "Document every assumption clearly lest it be forgotten later.",
+      "example_ru": "Зафиксируй каждое допущение, чтобы оно не забылось позже.",
+      "topic_tag": "C2 Дипломатия и модальность",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "foresee",
+      "translation_ru": "предвидеть (foresee - foresaw - foreseen)",
+      "ipa": "",
+      "part_of_speech": "verb",
+      "example_target": "Nobody could have foreseen how quickly transformers would scale.",
+      "example_ru": "Никто не мог предвидеть, как быстро вырастут трансформеры.",
+      "topic_tag": "C2 Дипломатия и модальность",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "vigilance",
+      "translation_ru": "бдительность, внимательный контроль",
+      "ipa": "",
+      "part_of_speech": "noun",
+      "example_target": "Maintaining data integrity requires constant vigilance.",
+      "example_ru": "Поддержание целостности данных требует постоянной бдительности.",
+      "topic_tag": "C2 Дипломатия и модальность",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "opaque",
+      "translation_ru": "непрозрачный, трудный для понимания",
+      "ipa": "",
+      "part_of_speech": "adjective",
+      "example_target": "Deep ensembles can be accurate yet notoriously opaque.",
+      "example_ru": "Глубокие ансамбли бывают точны, но печально известны непрозрачностью.",
+      "topic_tag": "C2 Дипломатия и модальность",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "the crux of the matter",
+      "translation_ru": "суть вопроса / главный нерв проблемы",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "The crux of the matter is how well the policy transfers to real robots.",
+      "example_ru": "Суть вопроса в том, насколько хорошо стратегия переносится на реальных роботов.",
+      "topic_tag": "Идиомы и риторика C2",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "hold water",
+      "translation_ru": "выдерживать критику / логическую проверку",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "That explanation does not hold water once you inspect the variance.",
+      "example_ru": "Это объяснение не выдерживает критики, стоит взглянуть на дисперсию.",
+      "topic_tag": "Идиомы и риторика C2",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "a watershed moment",
+      "translation_ru": "переломный момент, исторический водораздел",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "AlphaGo was a watershed moment in reinforcement learning.",
+      "example_ru": "AlphaGo стал переломным моментом в обучении с подкреплением.",
+      "topic_tag": "Идиомы и риторика C2",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "err on the side of caution",
+      "translation_ru": "перестраховаться, предпочесть осторожность",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "When setting medical thresholds, always err on the side of caution.",
+      "example_ru": "Выставляя медицинские пороги, всегда перестраховывайся.",
+      "topic_tag": "Идиомы и риторика C2",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "at odds with",
+      "translation_ru": "в противоречии с / расходиться с",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "The new benchmark numbers are at odds with earlier assumptions.",
+      "example_ru": "Новые цифры бенчмарка противоречат прежним предположениям.",
+      "topic_tag": "Идиомы и риторика C2",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "stand the test of time",
+      "translation_ru": "выдержать проверку временем",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "Classic data structures like hash tables have stood the test of time.",
+      "example_ru": "Классические структуры данных вроде хеш-таблиц выдержали проверку временем.",
+      "topic_tag": "Идиомы и риторика C2",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "a far cry from",
+      "translation_ru": "небо и земля / далеко от",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "Today's voice synthesis is a far cry from robotic voices of the past.",
+      "example_ru": "Сегодняшний синтез речи — небо и земля по сравнению с робоголосами прошлого.",
+      "topic_tag": "Идиомы и риторика C2",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "par for the course",
+      "translation_ru": "обычное, вполне ожидаемое дело",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "A few failed runs before convergence are par for the course in deep learning.",
+      "example_ru": "Пара неудачных запусков до сходимости — обычное дело в глубоком обучении.",
+      "topic_tag": "Идиомы и риторика C2",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "on the cusp of",
+      "translation_ru": "на пороге / на грани важного прорыва",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "Robotics is on the cusp of general-purpose manipulation.",
+      "example_ru": "Робототехника находится на пороге универсальной манипуляции.",
+      "topic_tag": "Идиомы и риторика C2",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "in the wake of",
+      "translation_ru": "вслед за / в результате (крупного события)",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "In the wake of the outage, the team introduced automated rollbacks.",
+      "example_ru": "После сбоя команда внедрила автоматические откаты.",
+      "topic_tag": "Идиомы и риторика C2",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "a foregone conclusion",
+      "translation_ru": "предрешённый заранее исход",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "Winning the contract was never a foregone conclusion.",
+      "example_ru": "Победа в тендере вовсе не была предрешена заранее.",
+      "topic_tag": "Идиомы и риторика C2",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "split hairs",
+      "translation_ru": "придираться к мелочам, спорить о пустяках",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "Let us not split hairs over variable names before the algorithm works.",
+      "example_ru": "Давай не придираться к именам переменных, пока не заработает алгоритм.",
+      "topic_tag": "Идиомы и риторика C2",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "cut both ways",
+      "translation_ru": "быть палкой о двух концах",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "High model flexibility cuts both ways: it fits complex patterns and noise alike.",
+      "example_ru": "Высокая гибкость модели — палка о двух концах: она ловит и паттерны, и шум.",
+      "topic_tag": "Идиомы и риторика C2",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "take issue with",
+      "translation_ru": "выразить несогласие / оспорить",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "Several critics took issue with the paper's narrow evaluation.",
+      "example_ru": "Несколько критиков оспорили узкую оценку в этой статье.",
+      "topic_tag": "Идиомы и риторика C2",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "a slippery slope",
+      "translation_ru": "скользкая дорожка",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "Skipping code reviews 'just this once' is a slippery slope.",
+      "example_ru": "Пропустить код-ревью «только один раз» — скользкая дорожка.",
+      "topic_tag": "Идиомы и риторика C2",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "miss the mark",
+      "translation_ru": "попасть мимо цели / не оправдать замысел",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "A brilliant model still misses the mark if nobody can use its interface.",
+      "example_ru": "Даже блестящая модель бьёт мимо цели, если интерфейсом невозможно пользоваться.",
+      "topic_tag": "Идиомы и риторика C2",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "beg the question",
+      "translation_ru": "напрашиваться на вопрос / подменять доказательство",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "These results beg the question of whether scaling alone is enough.",
+      "example_ru": "Эти результаты сами собой ставят вопрос: достаточно ли одного масштабирования.",
+      "topic_tag": "Идиомы и риторика C2",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "a double bind",
+      "translation_ru": "двойная ловушка / противоречивая дилемма",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "Strict privacy rules and massive data hunger create a classic double bind.",
+      "example_ru": "Жёсткая приватность и голод до данных создают классическую двойную ловушку.",
+      "topic_tag": "Идиомы и риторика C2",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "throw caution to the wind",
+      "translation_ru": "отбросить осторожность / рискнуть напролом",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "Do not throw caution to the wind by deploying without a backup.",
+      "example_ru": "Не отбрасывай осторожность, выкатывая релиз без бэкапа.",
+      "topic_tag": "Идиомы и риторика C2",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "a level playing field",
+      "translation_ru": "равные условия для всех",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "Open benchmarks create a level playing field for academic labs.",
+      "example_ru": "Открытые бенчмарки создают равные условия для университетских лабораторий.",
+      "topic_tag": "Идиомы и риторика C2",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "fall through the cracks",
+      "translation_ru": "выпасть из внимания / затеряться",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "A clear error journal ensures weak grammar spots never fall through the cracks.",
+      "example_ru": "Чёткий журнал ошибок гарантирует, что слабые места не затеряются.",
+      "topic_tag": "Идиомы и риторика C2",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "a steep uphill battle",
+      "translation_ru": "очень тяжёлая борьба в гору",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "Competing against giant clusters without clever algorithms is a steep uphill battle.",
+      "example_ru": "Соперничать с гигантскими кластерами без умных алгоритмов — тяжёлая борьба в гору.",
+      "topic_tag": "Идиомы и риторика C2",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "on the face of it",
+      "translation_ru": "на первый взгляд / если судить поверхностно",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "On the face of it, the proof looks complete, yet lemma two has a gap.",
+      "example_ru": "На первый взгляд доказательство выглядит полным, но во второй лемме есть пробел.",
+      "topic_tag": "Идиомы и риторика C2",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "in the grand scheme of things",
+      "translation_ru": "в глобальном масштабе / по большому счёту",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "One missed question is tiny in the grand scheme of things.",
+      "example_ru": "Одна ошибка в тесте — мелочь в глобальном масштабе.",
+      "topic_tag": "Идиомы и риторика C2",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "a case in point",
+      "translation_ru": "наглядный пример тому",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "Sparse mixture-of-experts models are a case in point.",
+      "example_ru": "Разреженные модели Mixture-of-Experts — наглядный пример тому.",
+      "topic_tag": "Идиомы и риторика C2",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "leave no stone unturned",
+      "translation_ru": "перевернуть всё вверх дном / не упустить ни одной детали",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "They left no stone unturned while hunting down the race condition.",
+      "example_ru": "Они перепроверили абсолютно всё, вылавливая состояние гонки.",
+      "topic_tag": "Идиомы и риторика C2",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "to all intents and purposes",
+      "translation_ru": "по сути дела / фактически",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "To all intents and purposes, the offline PWA behaves like a native app.",
+      "example_ru": "По сути дела, офлайн-PWA ведёт себя как нативное приложение.",
+      "topic_tag": "Идиомы и риторика C2",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "a bone of contention",
+      "translation_ru": "яблоко раздора / предмет спора",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "Whether to fine-tune or use RAG remains a bone of contention.",
+      "example_ru": "Дообучать модель или использовать RAG — по-прежнему предмет спора.",
+      "topic_tag": "Идиомы и риторика C2",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "take stock of",
+      "translation_ru": "подвести промежуточные итоги / трезво оценить ситуацию",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "At the end of each month, take stock of how many units you mastered.",
+      "example_ru": "В конце каждого месяца трезво оценивай, сколько юнитов ты уже освоил.",
+      "topic_tag": "Идиомы и риторика C2",
+      "level": "C2"
+    },
+    {
+      "language_code": "en",
+      "term": "at the forefront of",
+      "translation_ru": "на переднем крае (науки / технологий)",
+      "ipa": "",
+      "part_of_speech": "collocation",
+      "example_target": "JKU Linz is at the forefront of deep learning research in Austria.",
+      "example_ru": "JKU Linz находится на переднем крае исследований глубокого обучения в Австрии.",
+      "topic_tag": "Идиомы и риторика C2",
+      "level": "C2"
+    },
+    {
       "language_code": "de",
       "term": "die Vorlesung",
       "translation_ru": "лекция (в университете)",
@@ -17516,6 +19205,486 @@
           ],
           "correct_idx": 0,
           "explanation": "Bounce back from a setback — очень живая и сильная связка."
+        }
+      ]
+    },
+    "en_c2_ellipsis_fronting": {
+      "unit_number": 27,
+      "part_title": "Часть VI · Мастерство C2 (Cambridge Proficiency CPE)",
+      "source_inspiration": "Cambridge Grammar for CAE & Proficiency + Oxford Practical English Usage",
+      "reading_minutes": 6,
+      "why_when": "На уровне **C2** речь звучит **экономично, ритмично и без неуклюжих повторов**. Вместо того чтобы дважды проговаривать длинный глагол, носитель использует **эллипсис** (опускает повторяющуюся часть после `to`, `do`, модальных) или **субституцию** (`do so`, `if so`, `I'm afraid not`). А когда нужно сделать яркий контраст или уступку — применяет **Fronting** (*Strange though it may seem…*, *Try as we might…*, *Much as I admire…*).",
+      "formulas": [
+        {
+          "title": "Уступительный Fronting (C2)",
+          "pattern": "Adjective / Verb + as / though + Subject + Verb",
+          "normal": "Although it may seem strange, the smaller model won.",
+          "transformed": "Strange though it may seem, the smaller model won.",
+          "note": "Также работает с глаголами: Try as we might (= как бы мы ни старались) и с Much as I admire… (= как бы сильно я ни уважал…)."
+        },
+        {
+          "title": "Субституция действия через do so",
+          "pattern": "... to do so / in doing so / having done so",
+          "normal": "We wanted to retrain the model, and to retrain the model we rented four GPUs.",
+          "transformed": "We wanted to retrain the model, and to do so we rented four GPUs.",
+          "note": "do so — изящная формальная замена любой длинной глагольной фразы из предыдущей части."
+        },
+        {
+          "title": "Эллипсис после to и модальных",
+          "pattern": "wanted to / meant to / ought to / than I can (без повтора V1)",
+          "normal": "I didn't attend the talk, even though I had meant to attend the talk.",
+          "transformed": "I didn't attend the talk, even though I had meant to.",
+          "note": "После to / should / might / did глагол опускается, если он очевиден из контекста."
+        }
+      ],
+      "examples": [
+        {
+          "en": "Strange though it may seem, adding noise actually improved generalization.",
+          "highlight": "Strange though it may seem",
+          "ru": "Как бы странно это ни казалось, добавление шума реально улучшило обобщение.",
+          "note": "Уступительный вынос прилагательного вперёд — визитная карточка C2.",
+          "register": "Academic / C2"
+        },
+        {
+          "en": "Try as we might, we could not reproduce the numbers reported in Table 2.",
+          "highlight": "Try as we might",
+          "ru": "Как бы мы ни старались, нам не удалось воспроизвести цифры из Таблицы 2.",
+          "note": "Устойчивая C2-формула тщетных усилий: Try as + Subject + may/might.",
+          "register": "C2 Fluency"
+        },
+        {
+          "en": "Much as I admire the elegance of the proof, it relies on an unrealistic assumption.",
+          "highlight": "Much as I admire",
+          "ru": "Как бы сильно я ни восхищался элегантностью доказательства, оно опирается на нереалистичное допущение.",
+          "note": "Дипломатичный контраст уровня CPE.",
+          "register": "Debate / Academic"
+        },
+        {
+          "en": "They advised us to normalize the features, and in doing so we halved the loss.",
+          "highlight": "in doing so",
+          "ru": "Они посоветовали нормализовать признаки, и сделав это, мы снизили ошибку вдвое.",
+          "note": "In doing so = тем самым / выполнив это действие.",
+          "register": "Academic C2"
+        },
+        {
+          "en": "Are the weights publicly available? If so, we can benchmark them today; if not, we will train a baseline.",
+          "highlight": "If so ... if not",
+          "ru": "Веса открыты? Если да, мы замерим их сегодня; если нет, обучим бейзлайн.",
+          "note": "If so / If not мгновенно убирает громоздкий повтор условия.",
+          "register": "Work / Academic"
+        }
+      ],
+      "common_mistakes": [
+        {
+          "wrong": "Although strange it may seem, it works.",
+          "right": "Strange though it may seem, it works.",
+          "why": "В уступительном fronting используется though или as ПОСЛЕ прилагательного, никогда не although в начале."
+        },
+        {
+          "wrong": "I hope not that it crashes.",
+          "right": "I hope not. / I hope it does not crash.",
+          "why": "Слово not замещает целую придаточную клаузу целиком — добавлять that после него нельзя."
+        },
+        {
+          "wrong": "I didn't finish the essay, though I meant.",
+          "right": "I didn't finish the essay, though I meant to.",
+          "why": "В эллипсисе после want / mean / hope / try частица to ОБЯЗАТЕЛЬНО сохраняется."
+        }
+      ],
+      "academic_tip": "В научных статьях и на защите диплома конструкции **in doing so**, **if so / if not** и **Much as…** сразу убирают «учебниковую тяжеловесность» и создают ритм настоящего носителя C2.",
+      "concept_checks": [
+        {
+          "question": "Выберите правильный уступительный Fronting уровня C2:",
+          "options": [
+            "Although hard it was, we finished.",
+            "Hard though it was, we finished.",
+            "Though hard was it, we finished.",
+            "As hard it was, we finished."
+          ],
+          "correct_idx": 1,
+          "explanation": "Формула: Adjective + though / as + Subject + Verb (Hard though it was)."
+        },
+        {
+          "question": "Как грамматически правильно сократить: «I wanted to join the seminar, but I wasn't able to join the seminar»?",
+          "options": [
+            "...but I wasn't able.",
+            "...but I wasn't able to.",
+            "...but I didn't able to.",
+            "...but I wasn't so."
+          ],
+          "correct_idx": 1,
+          "explanation": "После able / want / mean / intend в эллипсисе частица to обязательно остаётся: wasn't able to."
+        },
+        {
+          "question": "Чем лучше заменить повтор действия: «We pruned 40% of the weights, and by pruning 40% of the weights we sped up inference»?",
+          "options": [
+            "and in doing so we sped up inference",
+            "and making so we sped up inference",
+            "and doing that it sped up inference",
+            "and for do so we sped up inference"
+          ],
+          "correct_idx": 0,
+          "explanation": "In doing so — точная C2-субституция для «тем самым / сделав это»."
+        }
+      ]
+    },
+    "en_c2_inversion_participles": {
+      "unit_number": 28,
+      "part_title": "Часть VI · Мастерство C2 (Cambridge Proficiency CPE)",
+      "source_inspiration": "Harvard College Writing Center & Cambridge Proficiency Grammar",
+      "reading_minutes": 6,
+      "why_when": "Высший пилотаж письменного и устного академического английского (уровень Nature, NeurIPS, The Economist) — умение сжимать сложные причинно-следственные связи через **продвинутую инверсию** (`Were it not for`, `But for`, `At no point did`, `Not until… did`), **абсолютные конструкции** (`All else being equal`, `The data having been cleaned`) и **академическую номинализацию** (замену длинных цепочек глаголов на точные именные группы).",
+      "formulas": [
+        {
+          "title": "Условные сокращения без if (C2)",
+          "pattern": "Were it not for + Noun / But for + Noun, Subject + would (have)...",
+          "normal": "If it were not for your help, we would have missed the deadline.",
+          "transformed": "But for your help, we would have missed the deadline.",
+          "note": "Were it not for (настоящее) / Had it not been for (прошлое) / But for (универсальное) — мощные C2-конструкции."
+        },
+        {
+          "title": "Абсолютные причастные обороты (Nominative Absolute)",
+          "pattern": "Noun + Participle (V-ing / V3 / having been V3), Main Clause",
+          "normal": "When everything else is equal, a simpler model is preferable.",
+          "transformed": "All else being equal, a simpler model is preferable.",
+          "note": "Подлежащее внутри причастного оборота своё (All else / Time / The proofs), отделяется запятой."
+        },
+        {
+          "title": "Отрицательная инверсия C2 (At no point / Not until)",
+          "pattern": "Not until [time/clause] + Aux + Subject + V1",
+          "normal": "We did not notice the bias until we inspected the residuals.",
+          "transformed": "Not until we inspected the residuals did we notice the bias.",
+          "note": "В Not until инверсия (did we notice) происходит именно в ГЛАВНОЙ части, а не сразу после until!"
+        }
+      ],
+      "examples": [
+        {
+          "en": "Were it not for residual connections, training hundred-layer networks would be nearly impossible.",
+          "highlight": "Were it not for",
+          "ru": "Если бы не остаточные связи, обучение стослойных сетей было бы почти невозможным.",
+          "note": "Безупречная формулировка C2 для научной статьи или лекции.",
+          "register": "Academic C2"
+        },
+        {
+          "en": "All else being equal, a transparent model is preferable to an opaque black box.",
+          "highlight": "All else being equal",
+          "ru": "При прочих равных прозрачная модель предпочтительнее непрозрачного чёрного ящика.",
+          "note": "Английский эквивалент латинского ceteris paribus.",
+          "register": "Academic / Economics"
+        },
+        {
+          "en": "Not until the final ablation did the true contribution of positional encoding become clear.",
+          "highlight": "Not until ... did",
+          "ru": "Лишь после финальной абляции стал ясен истинный вклад позиционного кодирования.",
+          "note": "Обратите внимание на порядок: did + длинное подлежащее + become.",
+          "register": "Academic C2"
+        },
+        {
+          "en": "At no point during the evaluation did the model access the held-out labels.",
+          "highlight": "At no point ... did",
+          "ru": "Ни в один момент оценки модель не имела доступа к отложенным меткам.",
+          "note": "Чёткое и авторитетное отрицание в разделе Methodology.",
+          "register": "Paper / Formal"
+        },
+        {
+          "en": "That being said, computational efficiency remains a major hurdle for deployment.",
+          "highlight": "That being said",
+          "ru": "При всём при этом вычислительная эффективность остаётся серьёзным препятствием для внедрения.",
+          "note": "Абсолютная конструкция-связка для мягкого разворота аргумента.",
+          "register": "Speaking / Essay C2"
+        }
+      ],
+      "common_mistakes": [
+        {
+          "wrong": "Not until did we check the logs we found the leak.",
+          "right": "Not until we checked the logs did we find the leak.",
+          "why": "Инверсия ставится в главном предложении (did we find), а не внутри придаточного после Not until."
+        },
+        {
+          "wrong": "Were it not because of dropout, it would overfit.",
+          "right": "Were it not for dropout, it would overfit.",
+          "why": "После Were it not всегда идёт предлог FOR + существительное (не because of)."
+        },
+        {
+          "wrong": "All else be equal, we prefer faster code.",
+          "right": "All else being equal, we prefer faster code.",
+          "why": "В абсолютной конструкции глагол стоит в форме причастия: being equal."
+        }
+      ],
+      "academic_tip": "Номинализация превращает разговорное *«When the dataset grew fast, the server crashed»* в академическое *«The rapid expansion of the dataset triggered a server failure»*. Используйте её дозированно — для тезисов, выводов и аннотаций!",
+      "concept_checks": [
+        {
+          "question": "Где должна стоять инверсия в предложении с «Not until»?",
+          "options": [
+            "Not until did we inspect the data, we found the bug.",
+            "Not until we inspected the data did we find the bug.",
+            "Not until we inspected the data we did find the bug.",
+            "Did not until we inspect the data we found the bug."
+          ],
+          "correct_idx": 1,
+          "explanation": "После Not until + придаточное инверсия происходит в главной части: did we find."
+        },
+        {
+          "question": "Как по-английски сказать «При прочих равных условиях» на уровне C2?",
+          "options": [
+            "All else being equal",
+            "All other be equal",
+            "With all equal else",
+            "Everything equal being"
+          ],
+          "correct_idx": 0,
+          "explanation": "Абсолютная конструкция: All else being equal."
+        },
+        {
+          "question": "Выберите правильный предлог: «Had it not been ___ early stopping, the model would have overfit.»",
+          "options": [
+            "from",
+            "of",
+            "for",
+            "by"
+          ],
+          "correct_idx": 2,
+          "explanation": "Устойчивая формула: Had it not been FOR + существительное."
+        }
+      ]
+    },
+    "en_c2_nuance_modality": {
+      "unit_number": 29,
+      "part_title": "Часть VI · Мастерство C2 (Cambridge Proficiency CPE)",
+      "source_inspiration": "Cambridge Proficiency Masterclass & Diplomatic Business English",
+      "reading_minutes": 5,
+      "why_when": "На уровне B1–B2 человек говорит «will definitely», «often», «maybe», «you are wrong». На уровне **C2** вы управляете **точнейшей шкалой вероятности, склонности и вежливого несогласия**: **be bound to** (неизбежно), **be poised to** (на пороге рывка), **be apt / liable to** (склонен к нежелательному), **might well** (вполне возможно), **could hardly** (едва ли), **With all due respect…**, **Be that as it may…**.",
+      "formulas": [
+        {
+          "title": "Точная шкала вероятности C2",
+          "pattern": "be bound to (99%) > be poised to (готово вот-вот) > might well (65%) > be apt/liable to (склонно) > could hardly (5%)",
+          "normal": "Small datasets often overfit, and this new method will almost certainly help.",
+          "transformed": "Small datasets are apt to overfit, and this method is bound to help.",
+          "note": "be apt to / be liable to — про типичную склонность; be bound to — про неизбежность."
+        },
+        {
+          "title": "Дипломатичное несогласие (C2)",
+          "pattern": "While I take your point, ... / I'm inclined to think... / Be that as it may, ...",
+          "normal": "I understand you, but I still think your plan has a problem.",
+          "transformed": "While I take your point, I am inclined to think the latency cost is too steep.",
+          "note": "Так спорят на рецензиях, переговорах и защитах, сохраняя уважение и авторитет."
+        },
+        {
+          "title": "Усиление через might well / could hardly / lest",
+          "pattern": "X might well V1 (= вполне может) | X could hardly V1 (= едва ли мог)",
+          "normal": "This optimization might actually double our throughput.",
+          "transformed": "This optimization might well double our throughput.",
+          "note": "Добавление слова well после may/might резко повышает уверенность прогноза (с 30% до ~65%)."
+        }
+      ],
+      "examples": [
+        {
+          "en": "Without regularization, an overparameterized network is bound to memorize the noise.",
+          "highlight": "is bound to",
+          "ru": "Без регуляризации перепараметризованная сеть неизбежно запомнит шум.",
+          "note": "Be bound to = неминуемо / гарантированно произойдёт.",
+          "register": "Academic / C2"
+        },
+        {
+          "en": "Compact reasoning models are poised to transform on-device AI this year.",
+          "highlight": "are poised to",
+          "ru": "Компактные модели рассуждения готовы преобразить локальный ИИ уже в этом году.",
+          "note": "Be poised to = находиться на пороге важного события.",
+          "register": "Tech / Media C2"
+        },
+        {
+          "en": "While I take your point about speed, I am inclined to prioritize numerical stability.",
+          "highlight": "take your point ... inclined to",
+          "ru": "Хотя я принимаю ваш аргумент о скорости, я склонен отдать приоритет численной стабильности.",
+          "note": "Образцовая дипломатия для дебатов и код-ревью.",
+          "register": "Work / Debate C2"
+        },
+        {
+          "en": "Be that as it may, we still need empirical proof before shipping to production.",
+          "highlight": "Be that as it may",
+          "ru": "Как бы то ни было, нам всё равно нужны эмпирические доказательства перед продом.",
+          "note": "Устойчивая формула с архаичным Subjunctive, активно живущая в C2-речи.",
+          "register": "Formal / Speaking C2"
+        },
+        {
+          "en": "One can hardly expect a single metric to capture every dimension of quality.",
+          "highlight": "can hardly expect",
+          "ru": "Едва ли можно ожидать, что одна метрика охватит все грани качества.",
+          "note": "Can hardly / could hardly — элегантное риторическое отрицание.",
+          "register": "Academic C2"
+        }
+      ],
+      "common_mistakes": [
+        {
+          "wrong": "He couldn't hardly finish the proof in time.",
+          "right": "He could hardly finish the proof in time.",
+          "why": "Hardly уже содержит отрицание — двойное отрицание couldn't hardly грубая ошибка."
+        },
+        {
+          "wrong": "This model is bound for fail without clean data.",
+          "right": "This model is bound to fail without clean data.",
+          "why": "Перед глаголом используется bound TO + V1 (а bound for — про направление поезда/самолёта)."
+        },
+        {
+          "wrong": "Be that as it is, we must proceed.",
+          "right": "Be that as it may, we must proceed.",
+          "why": "Идиома фиксирована: строго Be that as it MAY."
+        }
+      ],
+      "academic_tip": "Когда рецензируете чужую работу или возражаете коллеге на английском, связка **«While I take your point, I am inclined to think…»** делает вас убедительным и доброжелательным одновременно — это высший маркер C2.",
+      "concept_checks": [
+        {
+          "question": "Что меняет слово «well» во фразе «This change might well solve the issue»?",
+          "options": [
+            "Делает фразу грамматически неверной",
+            "Повышает вероятность («вполне вероятно, что решит»)",
+            "Означает «решит хорошо»",
+            "Означает «едва ли решит»"
+          ],
+          "correct_idx": 1,
+          "explanation": "May/might well + V1 усиливает вероятность предположения («вполне может»)."
+        },
+        {
+          "question": "Выберите правильную фразу без двойного отрицания:",
+          "options": [
+            "We couldn't hardly believe the speed-up.",
+            "We could hardly believe the speed-up.",
+            "We didn't hardly believe the speed-up.",
+            "We couldn't barely believe the speed-up."
+          ],
+          "correct_idx": 1,
+          "explanation": "Hardly и barely уже отрицательные — используем утвердительное could hardly."
+        },
+        {
+          "question": "Какая конструкция означает «находится на пороге / вот-вот совершит прорыв»?",
+          "options": [
+            "be poised to",
+            "be posed to",
+            "be paused to",
+            "be poured to"
+          ],
+          "correct_idx": 0,
+          "explanation": "Be poised to + V1 = быть в полной готовности совершить рывок."
+        }
+      ]
+    },
+    "en_c2_idioms_rhetoric": {
+      "unit_number": 30,
+      "part_title": "Часть VI · Мастерство C2 (Cambridge Proficiency CPE)",
+      "source_inspiration": "The Economist Style Guide & Cambridge English Idioms in Use (Advanced)",
+      "reading_minutes": 6,
+      "why_when": "Финальная ступень **C2 Proficiency** — способность понимать без словаря статьи *The Economist*, *Nature*, подкасты и конференции, а также вставлять в собственную речь **точные интеллектуальные идиомы и метафоры**: **the crux of the matter** (суть вопроса), **hold water** (выдерживать критику), **a watershed moment** (переломный момент), **err on the side of caution** (перестраховаться), **at odds with** (в противоречии с), **stand the test of time** (выдержать проверку временем).",
+      "formulas": [
+        {
+          "title": "Оценка аргументов и логики (C2)",
+          "pattern": "hold water / beg the question / split hairs / the crux of the matter",
+          "normal": "Your argument makes logical sense, and here is the most important point.",
+          "transformed": "Your argument holds water, and this brings us to the crux of the matter.",
+          "note": "hold water = выдерживать проверку; split hairs = придираться к мелочам; crux = самая суть."
+        },
+        {
+          "title": "Масштаб перемен и противоречий (C2)",
+          "pattern": "a watershed moment / on the cusp of / at odds with / a far cry from",
+          "normal": "This was a historic turning point, completely different from earlier systems.",
+          "transformed": "This was a watershed moment — a far cry from earlier rule-based systems.",
+          "note": "watershed moment = поворотный исторический рубеж; a far cry from = небо и земля по сравнению с."
+        },
+        {
+          "title": "Стратегия и риск (C2)",
+          "pattern": "err on the side of caution / par for the course / cut both ways / a foregone conclusion",
+          "normal": "Let's be extra careful here, because bugs like this are normal in research.",
+          "transformed": "Let us err on the side of caution, even though minor bugs are par for the course.",
+          "note": "err on the side of caution = предпочесть осторожность; par for the course = обычное дело."
+        }
+      ],
+      "examples": [
+        {
+          "en": "The crux of the matter is whether the model generalizes outside its training distribution.",
+          "highlight": "The crux of the matter",
+          "ru": "Суть вопроса в том, обобщает ли модель за пределы обучающего распределения.",
+          "note": "Безупречная риторическая связка для защиты и эссе.",
+          "register": "Academic / C2"
+        },
+        {
+          "en": "Their hypothesis simply does not hold water once you control for sample size.",
+          "highlight": "does not hold water",
+          "ru": "Их гипотеза просто не выдерживает критики, если учесть размер выборки.",
+          "note": "Hold water обычно используется в отрицании и вопросах.",
+          "register": "Debate / Review C2"
+        },
+        {
+          "en": "The 2017 Transformer paper proved to be a watershed moment for artificial intelligence.",
+          "highlight": "a watershed moment",
+          "ru": "Статья о трансформерах 2017 года стала переломным моментом для искусственного интеллекта.",
+          "note": "Watershed moment = водораздел, точка невозврата.",
+          "register": "Media / Academic C2"
+        },
+        {
+          "en": "When dealing with medical predictions, we must always err on the side of caution.",
+          "highlight": "err on the side of caution",
+          "ru": "Когда речь идёт о медицинских прогнозах, нужно всегда перестраховываться.",
+          "note": "Err произносится /ɜːr/ (как her без h).",
+          "register": "Professional C2"
+        },
+        {
+          "en": "These empirical observations are completely at odds with the classical theory.",
+          "highlight": "at odds with",
+          "ru": "Эти эмпирические наблюдения полностью противоречат классической теории.",
+          "note": "Be at odds with = расходиться / вступать в противоречие с.",
+          "register": "Academic C2"
+        }
+      ],
+      "common_mistakes": [
+        {
+          "wrong": "Their argument doesn't keep water.",
+          "right": "Their argument doesn't hold water.",
+          "why": "Идиома фиксирована: строго HOLD water (не keep)."
+        },
+        {
+          "wrong": "This is far crying from what we expected.",
+          "right": "This is a far cry from what we expected.",
+          "why": "Устойчивая именная идиома: a far cry from X."
+        },
+        {
+          "wrong": "We should make an error on the side of caution.",
+          "right": "We should err on the side of caution.",
+          "why": "Используется лаконичный глагол err (не make an error)."
+        }
+      ],
+      "academic_tip": "Поздравляем с финальной главой **C2**! Чтобы удерживать уровень C2, достаточно 2–3 раза в неделю вести короткий спор в **Упражнении F (AI-диалог)**, ставя себе задачу органично вставить 3–4 идиомы из этой главы.",
+      "concept_checks": [
+        {
+          "question": "Что означает «That theory doesn't hold water»?",
+          "options": [
+            "Теория слишком сухая",
+            "Теория не выдерживает критики / логической проверки",
+            "Теория устарела 100 лет назад",
+            "Теория слишком простая"
+          ],
+          "correct_idx": 1,
+          "explanation": "Not hold water = быть несостоятельным, рассыпаться при проверке."
+        },
+        {
+          "question": "Выберите точную идиому C2 для «суть вопроса / главный нерв проблемы»:",
+          "options": [
+            "the crux of the matter",
+            "the crust of the matter",
+            "the cross of the issue",
+            "the crunch of the topic"
+          ],
+          "correct_idx": 0,
+          "explanation": "The crux of the matter — ключевое выражение C2."
+        },
+        {
+          "question": "Что значит «err on the side of caution»?",
+          "options": [
+            "Совершить неосторожную ошибку",
+            "Предпочесть перестраховаться / проявить лишнюю осторожность",
+            "Отказаться от эксперимента",
+            "Игнорировать предупреждения"
+          ],
+          "correct_idx": 1,
+          "explanation": "Err on the side of caution = если уж ошибиться, то в сторону большей безопасности."
         }
       ]
     }

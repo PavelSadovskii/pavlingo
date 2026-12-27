@@ -1115,6 +1115,7 @@ export async function renderCourses(root, ctx) {
           <button class="seg-btn ${activeTrack === "idioms" ? "active" : ""}" data-track="idioms">✨ Идиомы</button>
           <button class="seg-btn ${activeTrack === "jku_ai" ? "active" : ""}" data-track="jku_ai">🎓 JKU AI</button>
           <button class="seg-btn ${activeTrack === "vocab" ? "active" : ""}" data-track="vocab">💬 Лексика B2–C1</button>
+          <button class="seg-btn ${activeTrack === "c2" ? "active" : ""}" data-track="c2">🏆 C2 Proficiency</button>
           <button class="seg-btn ${activeTrack === "custom" ? "active" : ""}" data-track="custom">📄 Мои PDF</button>
         </div>
       </div>
@@ -1134,7 +1135,7 @@ export async function renderCourses(root, ctx) {
                     return `
                   <div class="card interactive tb-unit-card" data-topic-card="${escapeHtml(t.id)}">
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                      <span class="pill ${t.track === "jku_ai" ? "indigo" : t.level === "C1" ? "purple" : "blue"}">
+                      <span class="pill ${t.track === "c2" ? "orange" : t.track === "jku_ai" ? "indigo" : t.level === "C1" ? "purple" : "blue"}">
                         ${t.unit_number ? `Unit ${t.unit_number}` : escapeHtml(t.category)}
                       </span>
                       <div style="display:flex; gap:5px; align-items:center;">

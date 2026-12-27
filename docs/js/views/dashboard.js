@@ -10,14 +10,14 @@ function escapeHtml(s = "") {
 const GOAL_PRESETS = [
   {
     id: "full_textbook",
-    label: "📖 Весь учебник (26 юнитов → C1+)",
-    title: "Пройти весь учебник (A1 → C1+ & JKU AI)",
-    goal_target_level: "C1+",
+    label: "🏆 Весь учебник до C2 (30 юнитов)",
+    title: "Пройти весь учебник (A1 → C2 & JKU AI)",
+    goal_target_level: "C2",
     daily_quest_target: "30",
-    goal_target_hours: "60",
-    goal_target_words: "588",
-    goal_target_topics: "26",
-    goal_target_drills: "1000",
+    goal_target_hours: "80",
+    goal_target_words: "642",
+    goal_target_topics: "30",
+    goal_target_drills: "1200",
   },
   {
     id: "b2_milestone",
@@ -26,24 +26,24 @@ const GOAL_PRESETS = [
     goal_target_level: "B2",
     daily_quest_target: "25",
     goal_target_hours: "35",
-    goal_target_words: "180",
+    goal_target_words: "220",
     goal_target_topics: "13",
     goal_target_drills: "600",
   },
   {
     id: "jku_intensive",
-    label: "🎓 C1 + JKU AI (интенсив)",
-    title: "Полный учебник + глубокий словарь JKU AI",
+    label: "🎓 C1 + JKU AI (22 юнита)",
+    title: "Уверенный C1 и университетский трек JKU AI",
     goal_target_level: "C1+",
-    daily_quest_target: "40",
-    goal_target_hours: "80",
-    goal_target_words: "500",
+    daily_quest_target: "30",
+    goal_target_hours: "60",
+    goal_target_words: "480",
     goal_target_topics: "22",
-    goal_target_drills: "1500",
+    goal_target_drills: "1000",
   },
 ];
 
-const CEFR_ORDER = ["A1", "A2", "B1", "B2", "C1", "C1+"];
+const CEFR_ORDER = ["A1", "A2", "B1", "B2", "C1", "C1+", "C2"];
 
 function computeLevelProgressPct(currentLevel, targetLevel, unitsPct) {
   const curIdx = Math.max(0, CEFR_ORDER.indexOf(currentLevel || "A1"));
@@ -300,7 +300,7 @@ export function renderDashboard(root, ctx) {
           <label class="field">
             <span>Целевой уровень</span>
             <select id="g-level">
-              ${["B1", "B2", "C1", "C1+"].map((lvl) => `<option value="${lvl}" ${(gp.target_level || "C1+") === lvl ? "selected" : ""}>${lvl}</option>`).join("")}
+              ${["B1", "B2", "C1", "C1+", "C2"].map((lvl) => `<option value="${lvl}" ${(gp.target_level || "C2") === lvl ? "selected" : ""}>${lvl}</option>`).join("")}
             </select>
           </label>
           <label class="field">
@@ -562,7 +562,8 @@ export function renderDashboard(root, ctx) {
         if (code === "II") return u >= 8 && u <= 13;
         if (code === "III") return u >= 14 && u <= 17;
         if (code === "IV") return u >= 18 && u <= 22;
-        return u >= 23;
+        if (code === "V") return u >= 23 && u <= 26;
+        return u >= 27;
       };
       const partUnits = topics
         .filter((t) => t.unit_number && inRange(t.unit_number))

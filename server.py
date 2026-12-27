@@ -266,7 +266,8 @@ def build_bootstrap(lang: str, db_path: str = db.DB_PATH) -> Dict[str, Any]:
         ("II", "B2", [t for t in ordered_units if 8 <= (t.get("unit_number") or 0) <= 13]),
         ("III", "C1", [t for t in ordered_units if 14 <= (t.get("unit_number") or 0) <= 17]),
         ("IV", "JKU AI", [t for t in ordered_units if 18 <= (t.get("unit_number") or 0) <= 22]),
-        ("V", "Лексика B2–C1", [t for t in ordered_units if (t.get("unit_number") or 0) >= 23]),
+        ("V", "Лексика B2–C1", [t for t in ordered_units if 23 <= (t.get("unit_number") or 0) <= 26]),
+        ("VI", "C2 Proficiency", [t for t in ordered_units if (t.get("unit_number") or 0) >= 27]),
     ]
     parts_progress = []
     for code, lbl, plist in part_ranges:
@@ -275,7 +276,7 @@ def build_bootstrap(lang: str, db_path: str = db.DB_PATH) -> Dict[str, Any]:
         pdone = sum(1 for t in plist if _unit_pct(t) >= 80)
         parts_progress.append({"code": code, "label": lbl, "done": pdone, "total": len(plist)})
 
-    # Infer current CEFR level from completed textbook parts
+    # Infer current CEFR level from completed textbook parts (A1 -> C2)
     p_map = {p["label"]: p for p in parts_progress}
     current_level = "A1"
     if units_done >= 2:
@@ -286,8 +287,10 @@ def build_bootstrap(lang: str, db_path: str = db.DB_PATH) -> Dict[str, Any]:
         current_level = "B2"
     if p_map.get("C1") and p_map["C1"]["done"] >= max(1, p_map["C1"]["total"] - 1):
         current_level = "C1"
-    if units_done >= units_total and units_total >= 18:
+    if p_map.get("JKU AI") and p_map["JKU AI"]["done"] >= max(1, p_map["JKU AI"]["total"] - 1) and units_done >= 20:
         current_level = "C1+"
+    if p_map.get("C2 Proficiency") and p_map["C2 Proficiency"]["done"] >= max(1, p_map["C2 Proficiency"]["total"] - 1) and units_done >= 26:
+        current_level = "C2"
 
     # Vocabulary breakdown: Words, Idioms & Phrasal Verbs, Collocations & Expressions
     conn_v = db.get_connection(db_path)
@@ -318,20 +321,21 @@ def build_bootstrap(lang: str, db_path: str = db.DB_PATH) -> Dict[str, Any]:
     daily_pct = min(100, round((daily_done / daily_target) * 100)) if daily_target else 100
     day_credited = daily_done >= daily_min_credit
 
-    raw_hours_setting = settings.get("goal_target_hours", "60") or "60"
-    hours_target = max(1.0, float("60" if raw_hours_setting == "120" and settings.get("goal_title") in ("", "Уверенный C1 для учёбы в JKU AI") else raw_hours_setting))
+    is_default_title = (settings.get("goal_title", "") or "") in ("", "Уверенный C1 для учёбы в JKU AI", "Пройти весь учебник (A1 → C1+ & JKU AI)")
+    raw_hours_setting = settings.get("goal_target_hours", "80") or "80"
+    hours_target = max(1.0, float("80" if raw_hours_setting in ("60", "120") and is_default_title else raw_hours_setting))
     hours_done = round(total_minutes / 60.0, 1)
     hours_left = round(max(0.0, hours_target - hours_done), 1)
     hours_pct = min(100, round((hours_done / hours_target) * 100))
 
     raw_words_setting = settings.get("goal_target_words", "")
-    words_target = max(10, int(float(str(vocab_total) if raw_words_setting in ("", "1000", "286", "540") and vocab_total > 0 else (raw_words_setting or max(10, vocab_total)))))
+    words_target = max(10, int(float(str(vocab_total) if raw_words_setting in ("", "1000", "286", "540", "588") and vocab_total > 0 else (raw_words_setting or max(10, vocab_total)))))
     words_done = vocab_studied
     words_left = max(0, words_target - words_done)
     words_pct = min(100, round((words_done / words_target) * 100))
 
     raw_topics_setting = settings.get("goal_target_topics", "")
-    topics_target = units_total if raw_topics_setting in ("", "14", "22") else max(1, int(float(raw_topics_setting)))
+    topics_target = units_total if raw_topics_setting in ("", "14", "22", "26") else max(1, int(float(raw_topics_setting)))
     topics_done = units_done
     topics_left = max(0, topics_target - topics_done)
     topics_pct = min(100, round((topics_done / topics_target) * 100))
@@ -355,8 +359,9 @@ def build_bootstrap(lang: str, db_path: str = db.DB_PATH) -> Dict[str, Any]:
             days_to_deadline = None
 
     raw_title = settings.get("goal_title", "") or ""
-    effective_title = "Пройти весь учебник (A1 → C1+ & JKU AI)" if raw_title in ("", "Уверенный C1 для учёбы в JKU AI") else raw_title
-    target_level = settings.get("goal_target_level", "C1+") or "C1+"
+    effective_title = "Пройти весь учебник (A1 → C2 & JKU AI)" if is_default_title else raw_title
+    raw_target_lvl = settings.get("goal_target_level", "C2") or "C2"
+    target_level = "C2" if (is_default_title and raw_target_lvl == "C1+") else raw_target_lvl
 
     goal_progress = {
         "title": effective_title,

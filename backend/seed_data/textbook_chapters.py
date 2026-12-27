@@ -949,10 +949,17 @@ _UNIT_ORDER_OVERRIDES = {
     "en_lex_career_it": (24, "Часть V · Продвинутая лексика для жизни, учёбы и карьеры (B2–C1)"),
     "en_lex_debate_c1": (25, "Часть V · Продвинутая лексика для жизни, учёбы и карьеры (B2–C1)"),
     "en_lex_study_life": (26, "Часть V · Продвинутая лексика для жизни, учёбы и карьеры (B2–C1)"),
+    # Part VI: C2 Proficiency Mastery (Units 27-30)
+    "en_c2_ellipsis_fronting": (27, "Часть VI · Мастерство C2 (Cambridge Proficiency CPE)"),
+    "en_c2_inversion_participles": (28, "Часть VI · Мастерство C2 (Cambridge Proficiency CPE)"),
+    "en_c2_nuance_modality": (29, "Часть VI · Мастерство C2 (Cambridge Proficiency CPE)"),
+    "en_c2_idioms_rhetoric": (30, "Часть VI · Мастерство C2 (Cambridge Proficiency CPE)"),
 }
 
 from backend.seed_data.en_lexical_units import LEXICAL_CHAPTERS
+from backend.seed_data.en_c2_units import C2_CHAPTERS
 TEXTBOOK_CHAPTERS.update(LEXICAL_CHAPTERS)
+TEXTBOOK_CHAPTERS.update(C2_CHAPTERS)
 
 for _tid, (_unum, _ptitle) in _UNIT_ORDER_OVERRIDES.items():
     if _tid in TEXTBOOK_CHAPTERS:

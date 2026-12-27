@@ -105,12 +105,12 @@ function defaultSettings() {
     daily_goal_minutes: "15",
     daily_new_words_limit: "50",
     daily_quest_target: "30",
-    goal_title: "Пройти весь учебник (A1 → C1+ & JKU AI)",
-    goal_target_level: "C1+",
+    goal_title: "Пройти весь учебник (A1 → C2 & JKU AI)",
+    goal_target_level: "C2",
     goal_deadline: "",
-    goal_target_hours: "60",
-    goal_target_words: "588",
-    goal_target_topics: "26",
+    goal_target_hours: "80",
+    goal_target_words: "642",
+    goal_target_topics: "30",
     goal_target_drills: "1000",
     widget_gist_token: "",
     widget_gist_id: "",
@@ -751,7 +751,8 @@ export const localEngine = {
       ["II", "B2", orderedUnits.filter((t) => t.unit_number >= 8 && t.unit_number <= 13)],
       ["III", "C1", orderedUnits.filter((t) => t.unit_number >= 14 && t.unit_number <= 17)],
       ["IV", "JKU AI", orderedUnits.filter((t) => t.unit_number >= 18 && t.unit_number <= 22)],
-      ["V", "Лексика B2–C1", orderedUnits.filter((t) => t.unit_number >= 23)],
+      ["V", "Лексика B2–C1", orderedUnits.filter((t) => t.unit_number >= 23 && t.unit_number <= 26)],
+      ["VI", "C2 Proficiency", orderedUnits.filter((t) => t.unit_number >= 27)],
     ];
     const partsProgress = partDefs
       .filter(([, , list]) => list.length > 0)
@@ -767,7 +768,8 @@ export const localEngine = {
     if (pMap["A1–B1"] && pMap["A1–B1"].done >= Math.max(1, pMap["A1–B1"].total - 1)) currentLevel = "B1";
     if (pMap["B2"] && pMap["B2"].done >= Math.max(1, pMap["B2"].total - 1)) currentLevel = "B2";
     if (pMap["C1"] && pMap["C1"].done >= Math.max(1, pMap["C1"].total - 1)) currentLevel = "C1";
-    if (unitsDone >= unitsTotal && unitsTotal >= 18) currentLevel = "C1+";
+    if (pMap["JKU AI"] && pMap["JKU AI"].done >= Math.max(1, pMap["JKU AI"].total - 1) && unitsDone >= 20) currentLevel = "C1+";
+    if (pMap["C2 Proficiency"] && pMap["C2 Proficiency"].done >= Math.max(1, pMap["C2 Proficiency"].total - 1) && unitsDone >= 26) currentLevel = "C2";
 
     const isIdiomCard = (v) => /idiom|phrasal/i.test(v.part_of_speech || "") || /идиом/i.test(v.topic_tag || "");
     const idiomCards = vocab.filter(isIdiomCard);
@@ -786,21 +788,21 @@ export const localEngine = {
     const collocationsLeft = Math.max(0, collocationsTotal - collocationsDone);
     const collocationsPct = collocationsTotal ? Math.min(100, Math.round((collocationsDone / collocationsTotal) * 100)) : 100;
 
-    const isLegacyTitle = !s.goal_title || s.goal_title === "Уверенный C1 для учёбы в JKU AI";
-    const hoursTarget = Math.max(1, Number((s.goal_target_hours === "120" && isLegacyTitle) ? 60 : (s.goal_target_hours || 60)));
+    const isLegacyTitle = !s.goal_title || s.goal_title === "Уверенный C1 для учёбы в JKU AI" || s.goal_title === "Пройти весь учебник (A1 → C1+ & JKU AI)";
+    const hoursTarget = Math.max(1, Number((["60", "120"].includes(s.goal_target_hours) && isLegacyTitle) ? 80 : (s.goal_target_hours || 80)));
     const hoursDone = Math.round((totalMinutes / 60) * 10) / 10;
     const hoursLeft = Math.round(Math.max(0, hoursTarget - hoursDone) * 10) / 10;
     const hoursPct = Math.min(100, Math.round((hoursDone / hoursTarget) * 100));
 
     const wordsTarget = Math.max(
       10,
-      Math.round(Number((!s.goal_target_words || ["1000", "286", "540"].includes(s.goal_target_words)) && vocab.length > 0 ? vocab.length : (s.goal_target_words || vocab.length || 588)))
+      Math.round(Number((!s.goal_target_words || ["1000", "286", "540", "588"].includes(s.goal_target_words)) && vocab.length > 0 ? vocab.length : (s.goal_target_words || vocab.length || 642)))
     );
     const wordsDone = vocabStudied;
     const wordsLeft = Math.max(0, wordsTarget - wordsDone);
     const wordsPct = Math.min(100, Math.round((wordsDone / wordsTarget) * 100));
 
-    const topicsTarget = (!s.goal_target_topics || ["14", "22"].includes(s.goal_target_topics)) ? unitsTotal : Math.max(1, Math.round(Number(s.goal_target_topics)));
+    const topicsTarget = (!s.goal_target_topics || ["14", "22", "26"].includes(s.goal_target_topics)) ? unitsTotal : Math.max(1, Math.round(Number(s.goal_target_topics)));
     const topicsDone = unitsDone;
     const topicsLeft = Math.max(0, topicsTarget - topicsDone);
     const topicsPct = Math.min(100, Math.round((topicsDone / topicsTarget) * 100));
@@ -826,9 +828,9 @@ export const localEngine = {
     }
 
     const goalProgress = {
-      title: isLegacyTitle ? "Пройти весь учебник (A1 → C1+ & JKU AI)" : s.goal_title,
+      title: isLegacyTitle ? "Пройти весь учебник (A1 → C2 & JKU AI)" : s.goal_title,
       current_level: currentLevel,
-      target_level: s.goal_target_level || "C1+",
+      target_level: isLegacyTitle && s.goal_target_level === "C1+" ? "C2" : (s.goal_target_level || "C2"),
       deadline: deadlineStr,
       days_to_deadline: daysToDeadline,
       est_daily_minutes_needed: estDailyMinutesNeeded,
