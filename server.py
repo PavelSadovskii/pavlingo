@@ -761,6 +761,15 @@ class AppRequestHandler(BaseHTTPRequestHandler):
                     """,
                     (f"tb_write_{topic_id}",),
                 ).fetchone()
+                ch_obj = TEXTBOOK_CHAPTERS.get(td["id"])
+                v_terms = (ch_obj or {}).get("vocab_terms") or []
+                lang_vocab_rows = [
+                    dict(r)
+                    for r in conn.execute(
+                        "SELECT * FROM vocabulary WHERE language_code = ?",
+                        (td["language_code"],),
+                    ).fetchall()
+                ]
                 conn.close()
                 exercises = []
                 for r in ex_rows:
@@ -768,7 +777,21 @@ class AppRequestHandler(BaseHTTPRequestHandler):
                     ed["alternatives"] = json.loads(ed.pop("alternatives_json", "[]") or "[]")
                     exercises.append(ed)
                 td["exercises"] = exercises
-                td["chapter"] = TEXTBOOK_CHAPTERS.get(td["id"])
+                td["chapter"] = ch_obj
+                vocab_by_low = {(v.get("term") or "").strip().lower(): v for v in lang_vocab_rows}
+                unit_vocab = []
+                if v_terms:
+                    for vt in v_terms:
+                        hit = vocab_by_low.get(vt.strip().lower())
+                        if hit:
+                            unit_vocab.append(hit)
+                else:
+                    # Custom PDF or unmapped topic: match by topic_tag == title
+                    unit_vocab = [
+                        v for v in lang_vocab_rows
+                        if (v.get("topic_tag") or "").strip().lower() == (td.get("title") or "").strip().lower()
+                    ][:16]
+                td["unit_vocab"] = unit_vocab
                 if latest_w_row:
                     lw = dict(latest_w_row)
                     lw["rubric"] = json.loads(lw.pop("rubric_json", "{}") or "{}")

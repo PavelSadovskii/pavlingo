@@ -1,6 +1,7 @@
 import { api } from "../api.js";
 import { ICONS } from "../icons.js";
 import { speakText, stopSpeaking } from "../speech.js";
+import { getWordStatusBadge, mountUnitQuizlet } from "../unit_quizlet.js";
 import { syncWidgetToGist } from "../widget_sync.js";
 
 function escapeHtml(s = "") {
@@ -141,13 +142,14 @@ function highlightPhrase(sentence = "", highlight = "") {
 
 export const STEP_LABELS = {
   theory: "Теория",
+  vocab: "Слова",
   examples: "Примеры",
   quiz: "Проверка",
   practice: "Практика",
   writing: "Письмо",
 };
 
-const VALID_STEPS = new Set(["theory", "examples", "quiz", "practice", "writing"]);
+const VALID_STEPS = new Set(["theory", "vocab", "examples", "quiz", "practice", "writing"]);
 
 const WRITING_LADDER_TIERS = [
   { tier: 1, short: "1. Фраза → 1 предл." },
@@ -589,6 +591,8 @@ export async function renderCourses(root, ctx) {
   let writingSubmitting = false;
   let writingShowModel = false;
   let writingDraftTopicId = null;
+  let quizletActiveMode = null;
+  let quizletCleanup = null;
 
   // Ordered textbook units
   const getOrderedTopics = () =>
@@ -611,6 +615,11 @@ export async function renderCourses(root, ctx) {
 
   async function goStep(stepName) {
     stopSpeaking();
+    if (quizletCleanup) {
+      quizletCleanup();
+      quizletCleanup = null;
+    }
+    quizletActiveMode = null;
     activeStep = VALID_STEPS.has(stepName) ? stepName : "theory";
     if (selectedTopicId) {
       saveTextbookBookmark(lang, settings, { topicId: selectedTopicId, step: activeStep, active: true });
@@ -620,6 +629,11 @@ export async function renderCourses(root, ctx) {
   }
 
   async function openChapter(topicId, step = "theory") {
+    if (quizletCleanup) {
+      quizletCleanup();
+      quizletCleanup = null;
+    }
+    quizletActiveMode = null;
     selectedTopicId = topicId;
     activeStep = VALID_STEPS.has(step) ? step : "theory";
     quizAnswers = {};
@@ -661,6 +675,11 @@ export async function renderCourses(root, ctx) {
         writingShowModel = false;
       }
       const tProg = tbProg[topic.id] || {};
+      const unitVocab = topic.unit_vocab || [];
+      const hasVocab = unitVocab.length > 0;
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const learnedVocabCount = unitVocab.filter((v) => Number(v.interval_days || 0) >= 7).length;
+      const dueVocabCount = unitVocab.filter((v) => !v.last_reviewed_at || (v.next_review_date || "") <= todayIso).length;
       const curQuizList = activeQuizQuestions && activeQuizQuestions.length ? activeQuizQuestions : (ch.concept_checks || []);
       const hasQuiz = curQuizList.length > 0;
       const doneExCount = (topic.exercises || []).filter((e) => (e.correct_count || 0) > 0).length;
@@ -671,14 +690,17 @@ export async function renderCourses(root, ctx) {
       const prevTopic = curOrderIdx > 0 ? orderedTopics[curOrderIdx - 1] : null;
       const nextTopic = curOrderIdx >= 0 && curOrderIdx < orderedTopics.length - 1 ? orderedTopics[curOrderIdx + 1] : null;
 
-      const steps = [
-        { id: "theory", num: 1, label: "Теория", icon: "📖", done: Boolean(tProg.theory_read) },
-        { id: "examples", num: 2, label: `Примеры (${(ch.examples || []).length})`, icon: "💬", done: Boolean(tProg.examples_seen) },
-        ...(hasQuiz ? [{ id: "quiz", num: 3, label: `Проверка (${curQuizList.length})`, icon: "✅", done: Boolean(tProg.quiz_passed) }] : []),
-        { id: "practice", num: hasQuiz ? 4 : 3, label: `Практика (${doneExCount}/${totalExCount})`, icon: "⌨️", done: totalExCount > 0 && doneExCount >= totalExCount },
-        { id: "writing", num: hasQuiz ? 5 : 4, label: `Письмо (Ст. ${wt.tier})`, icon: "✍️", done: Boolean(tProg.writing_done || topic.latest_writing) },
+      const rawSteps = [
+        { id: "theory", label: "Теория", icon: "📖", done: Boolean(tProg.theory_read) },
+        ...(hasVocab ? [{ id: "vocab", label: `Слова (${learnedVocabCount}/${unitVocab.length})`, icon: "🃏", done: learnedVocabCount >= unitVocab.length }] : []),
+        { id: "examples", label: `Примеры (${(ch.examples || []).length})`, icon: "💬", done: Boolean(tProg.examples_seen) },
+        ...(hasQuiz ? [{ id: "quiz", label: `Проверка (${curQuizList.length})`, icon: "✅", done: Boolean(tProg.quiz_passed) }] : []),
+        { id: "practice", label: `Практика (${doneExCount}/${totalExCount})`, icon: "⌨️", done: totalExCount > 0 && doneExCount >= totalExCount },
+        { id: "writing", label: `Письмо (Ст. ${wt.tier})`, icon: "✍️", done: Boolean(tProg.writing_done || topic.latest_writing) },
       ];
+      const steps = rawSteps.map((s, i) => ({ ...s, num: i + 1 }));
 
+      if (activeStep === "vocab" && !hasVocab) activeStep = "examples";
       if (activeStep === "quiz" && !hasQuiz) activeStep = "practice";
 
       let stepHtml = "";
@@ -768,7 +790,69 @@ export async function renderCourses(root, ctx) {
 
             <div class="tb-step-footer">
               <div></div>
-              <button class="btn primary lg" id="tb-go-examples">Понял теорию → Живые примеры (${(ch.examples || []).length}) ${ICONS.arrowRight}</button>
+              <button class="btn primary lg" id="tb-go-examples">
+                ${hasVocab ? `Понял теорию → 🃏 Слова главы (${unitVocab.length})` : `Понял теорию → Живые примеры (${(ch.examples || []).length})`} ${ICONS.arrowRight}
+              </button>
+            </div>
+          </div>`;
+      } else if (activeStep === "vocab" && hasVocab) {
+        stepHtml = quizletActiveMode
+          ? `<div class="tb-article"><div id="tb-quizlet-stage"></div></div>`
+          : `
+          <div class="tb-article">
+            <section class="card tb-section">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+                <div>
+                  <div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center; margin-bottom:6px;">
+                    <span class="pill indigo">🃏 Quizlet · Лексика главы</span>
+                    <span class="pill ${learnedVocabCount >= unitVocab.length ? "green" : "blue"}">Освоено: ${learnedVocabCount} / ${unitVocab.length}</span>
+                    ${dueVocabCount > 0 ? `<span class="pill orange">⏰ К повтору: ${dueVocabCount}</span>` : `<span class="pill green">✓ Все повторены</span>`}
+                  </div>
+                  <h2 style="margin:0 0 6px; font-size:20px; letter-spacing:-0.02em;">Слова и выражения этой главы (${unitVocab.length})</h2>
+                  <p style="margin:0; font-size:13.5px; color:var(--text-secondary); line-height:1.5;">
+                    Учи лексику в стиле Quizlet: выбор перевода <strong>EN → RU</strong> и <strong>RU → EN</strong>, полное написание слова и карточки. Без ошибок интервал растёт: <strong>7 дн. → 14 дн. → 30 дн. → 60 дн.</strong>, при ошибке — сокращается.
+                  </p>
+                </div>
+              </div>
+
+              <div class="qz-launch-bar">
+                <button type="button" class="btn primary lg" id="tb-start-qz-mix">🚀 Учить слова главы (Quizlet-микс)</button>
+                <div class="qz-mode-strip" style="margin:0;">
+                  <button type="button" class="chip-btn" data-start-qz="mc_en_ru">🇬🇧→🇷🇺 Выбор (EN→RU)</button>
+                  <button type="button" class="chip-btn" data-start-qz="mc_ru_en">🇷🇺→🇬🇧 Выбор (RU→EN)</button>
+                  <button type="button" class="chip-btn" data-start-qz="write_en">⌨️ Написать (RU→EN)</button>
+                  <button type="button" class="chip-btn" data-start-qz="write_ru">✍️ Перевести (EN→RU)</button>
+                  <button type="button" class="chip-btn" data-start-qz="flashcard">🃏 Карточки (Flip)</button>
+                </div>
+              </div>
+
+              <div class="qz-word-list">
+                ${unitVocab
+                  .map((vw, i) => {
+                    const st = getWordStatusBadge(vw);
+                    return `
+                  <div class="qz-word-row">
+                    <div style="flex:1; min-width:0;">
+                      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <strong style="font-size:15.5px; color:var(--text-primary);">${escapeHtml(vw.term)}</strong>
+                        ${vw.part_of_speech ? `<span style="font-size:11.5px; color:var(--text-tertiary);">${escapeHtml(vw.part_of_speech)}</span>` : ""}
+                      </div>
+                      <div style="font-size:13.5px; color:var(--accent); font-weight:600; margin-top:2px;">${escapeHtml(vw.translation_ru)}</div>
+                      ${vw.example_target ? `<div style="font-size:12.5px; color:var(--text-secondary); margin-top:3px;">${escapeHtml(vw.example_target)}${vw.example_ru ? ` — <span style="opacity:0.85;">${escapeHtml(vw.example_ru)}</span>` : ""}</div>` : ""}
+                    </div>
+                    <div style="display:flex; align-items:center; gap:7px; flex-shrink:0; flex-wrap:wrap;">
+                      <button type="button" class="chip-btn" data-say-uv="${i}" style="padding:4px 9px;">🔊</button>
+                      <span class="${st.cls}" style="font-size:11.5px;">${st.text}</span>
+                    </div>
+                  </div>`;
+                  })
+                  .join("")}
+              </div>
+            </section>
+
+            <div class="tb-step-footer">
+              <button class="btn ghost" id="tb-vocab-back-theory">← Назад к теории</button>
+              <button class="btn primary lg" id="tb-vocab-go-examples">Далее: Живые примеры (${(ch.examples || []).length}) →</button>
             </div>
           </div>`;
       } else if (activeStep === "examples") {
@@ -1194,7 +1278,7 @@ export async function renderCourses(root, ctx) {
         btn.addEventListener("click", () => goStep(btn.getAttribute("data-tb-step")));
       });
 
-      // Theory -> Examples
+      // Theory -> Vocab (or Examples)
       root.querySelector("#tb-go-examples")?.addEventListener("click", async () => {
         const wasRead = Boolean(tProg.theory_read);
         await saveTopicStepProgress(settings, topic.id, { theory_read: true });
@@ -1204,9 +1288,54 @@ export async function renderCourses(root, ctx) {
           syncWidgetToGist(lang).catch(() => {});
           toast("✓ Теория пройдена (+2 задания в зачёт дня!)");
         }
-        await goStep("examples");
+        await goStep(hasVocab ? "vocab" : "examples");
       });
-      root.querySelector("#tb-back-theory")?.addEventListener("click", () => goStep("theory"));
+      root.querySelector("#tb-back-theory")?.addEventListener("click", () => goStep(hasVocab ? "vocab" : "theory"));
+
+      // Step 2: Unit Quizlet Vocabulary Studio bindings
+      root.querySelector("#tb-vocab-back-theory")?.addEventListener("click", () => goStep("theory"));
+      root.querySelector("#tb-vocab-go-examples")?.addEventListener("click", () => goStep("examples"));
+      root.querySelectorAll("[data-say-uv]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const vw = unitVocab[Number(btn.getAttribute("data-say-uv"))];
+          if (vw) say(vw.term, ttsRate);
+        });
+      });
+      const launchQuizlet = (modeKey) => {
+        quizletActiveMode = modeKey || "mix";
+        draw();
+        scrollTopNow();
+      };
+      root.querySelector("#tb-start-qz-mix")?.addEventListener("click", () => launchQuizlet("mix"));
+      root.querySelectorAll("[data-start-qz]").forEach((btn) => {
+        btn.addEventListener("click", () => launchQuizlet(btn.getAttribute("data-start-qz")));
+      });
+      if (activeStep === "vocab" && quizletActiveMode) {
+        const stageEl = root.querySelector("#tb-quizlet-stage");
+        if (stageEl) {
+          if (quizletCleanup) quizletCleanup();
+          quizletCleanup = mountUnitQuizlet(stageEl, {
+            words: unitVocab,
+            lang,
+            settings,
+            initialMode: quizletActiveMode,
+            onWordUpdated: (updatedCard) => {
+              const targetCard = unitVocab.find((x) => x.id === updatedCard.id);
+              if (targetCard) Object.assign(targetCard, updatedCard);
+            },
+            onStatsChanged: () => {
+              refresh({ silent: true }).catch(() => {});
+            },
+            onExit: () => {
+              quizletActiveMode = null;
+              quizletCleanup = null;
+              draw();
+              scrollTopNow();
+            },
+            toast,
+          });
+        }
+      }
 
       // Examples audio & SRS
       root.querySelectorAll("[data-say-ex]").forEach((btn) => {

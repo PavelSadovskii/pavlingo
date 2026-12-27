@@ -240,6 +240,7 @@ def seed_initial_content(db_path: str = DB_PATH) -> None:
     from backend.seed_data.en_c2_units import C2_EXERCISES, C2_TOPICS, C2_VOCABULARY
     from backend.seed_data.en_jku_ai import JKU_TOPICS, JKU_EXERCISES
     from backend.seed_data.en_vocab import EN_VOCABULARY
+    from backend.seed_data.en_unit_vocab import UNIT_STARTER_VOCABULARY
     from backend.seed_data.de_starter import DE_TOPICS, DE_EXERCISES, DE_VOCABULARY
 
     conn = get_connection(db_path)
@@ -300,7 +301,7 @@ def seed_initial_content(db_path: str = DB_PATH) -> None:
             ),
         )
 
-    all_vocab = EN_VOCABULARY + EXPANDED_EN_VOCABULARY + EXPANDED_COLLOCATIONS_IDIOMS + LEXICAL_VOCABULARY + C2_VOCABULARY + DE_VOCABULARY
+    all_vocab = UNIT_STARTER_VOCABULARY + EN_VOCABULARY + EXPANDED_EN_VOCABULARY + EXPANDED_COLLOCATIONS_IDIOMS + LEXICAL_VOCABULARY + C2_VOCABULARY + DE_VOCABULARY
     today_str = date.today().isoformat()
     for v in all_vocab:
         cur.execute(
@@ -433,9 +434,12 @@ def get_last_active_date(language_code: str, db_path: str = DB_PATH) -> str:
 
 def review_vocab_card(vocab_id: int, quality: int, db_path: str = DB_PATH) -> Optional[Dict[str, Any]]:
     """
-    SM-2 Spaced Repetition update.
-    quality: 1 (Again), 2 (Hard), 3 (Good), 4 (Easy)
-    Mapped to SM-2 scale: 1->1, 2->3, 3->4, 4->5
+    Adaptive Spaced Repetition (7 -> 14 -> 30 -> 60 -> 120 days when error-free; shrinks on mistake).
+    quality:
+      1 (Ошибка / Again)   -> shrinks interval (60->7, 30->7, 14->3, 7->2, new->1 day)
+      2 (Трудно / С ошибкой в сессии) -> short cautious interval (1-7 days)
+      3 (Хорошо / Без ошибок) -> advances along 7 -> 14 -> 30 -> 60 -> 120 day ladder
+      4 (Отлично / Без ошибок) -> advances along 7 -> 14 -> 30 -> 60 -> 120 day ladder
     """
     q_map = {1: 1, 2: 3, 3: 4, 4: 5}
     q = q_map.get(quality, 4)
@@ -446,21 +450,44 @@ def review_vocab_card(vocab_id: int, quality: int, db_path: str = DB_PATH) -> Op
         conn.close()
         return None
 
-    reps = row["repetitions"]
-    ef = row["ease_factor"]
-    interval = row["interval_days"]
+    reps = int(row["repetitions"] or 0)
+    ef = float(row["ease_factor"] or 2.5)
+    prev_interval = int(row["interval_days"] or 0)
 
-    if q < 3:
+    if quality <= 1:
         reps = 0
-        interval = 0
-    else:
-        if reps == 0:
-            interval = 1 if quality != 4 else 4
-        elif reps == 1:
-            interval = 4 if quality == 3 else (2 if quality == 2 else 7)
+        if prev_interval >= 30:
+            interval = 7
+        elif prev_interval >= 14:
+            interval = 3
+        elif prev_interval >= 7:
+            interval = 2
         else:
-            mult = 1.2 if quality == 2 else (1.3 if quality == 4 else 1.0)
-            interval = max(1, round(interval * ef * mult))
+            interval = 1
+    elif quality == 2:
+        reps = max(1, reps)
+        if prev_interval >= 30:
+            interval = 7
+        elif prev_interval >= 14:
+            interval = 4
+        elif prev_interval >= 7:
+            interval = 3
+        else:
+            interval = 2
+    else:
+        # Error-free pass: 7 -> 14 -> 30 -> 60 -> 120 -> 180 days
+        if prev_interval < 7:
+            interval = 7
+        elif prev_interval < 14:
+            interval = 14
+        elif prev_interval < 30:
+            interval = 30
+        elif prev_interval < 60:
+            interval = 60
+        elif prev_interval < 120:
+            interval = 120
+        else:
+            interval = min(180, prev_interval + 60)
         reps += 1
 
     ef = max(1.3, ef + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02)))
@@ -479,7 +506,7 @@ def review_vocab_card(vocab_id: int, quality: int, db_path: str = DB_PATH) -> Op
     updated = dict(conn.execute("SELECT * FROM vocabulary WHERE id = ?", (vocab_id,)).fetchone())
     conn.close()
 
-    record_activity(updated["language_code"], xp=4 if quality >= 3 else 2, words=1, minutes=0.3, db_path=db_path)
+    record_activity(updated["language_code"], xp=5 if quality >= 3 else 2, words=1, minutes=0.35, db_path=db_path)
     return updated
 
 

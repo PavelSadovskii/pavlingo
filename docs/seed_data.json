@@ -8434,6 +8434,886 @@
   "vocabulary": [
     {
       "language_code": "en",
+      "term": "habit",
+      "translation_ru": "привычка",
+      "ipa": "",
+      "part_of_speech": "noun",
+      "example_target": "Studying twenty minutes a day is a great habit.",
+      "example_ru": "Учиться по двадцать минут в день — отличная привычка.",
+      "topic_tag": "Unit 1 · База A1",
+      "level": "A1"
+    },
+    {
+      "language_code": "en",
+      "term": "schedule",
+      "translation_ru": "расписание, график",
+      "ipa": "",
+      "part_of_speech": "noun",
+      "example_target": "My university schedule changes every semester.",
+      "example_ru": "Моё университетское расписание меняется каждый семестр.",
+      "topic_tag": "Unit 1 · База A1",
+      "level": "A1"
+    },
+    {
+      "language_code": "en",
+      "term": "attend a lecture",
+      "translation_ru": "посещать лекцию",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "I attend three lectures on Mondays.",
+      "example_ru": "По понедельникам я посещаю три лекции.",
+      "topic_tag": "Unit 1 · База A1",
+      "level": "A1"
+    },
+    {
+      "language_code": "en",
+      "term": "take notes",
+      "translation_ru": "вести конспект, записывать",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "She always takes notes during class.",
+      "example_ru": "Она всегда ведёт конспект на занятиях.",
+      "topic_tag": "Unit 1 · База A1",
+      "level": "A1"
+    },
+    {
+      "language_code": "en",
+      "term": "rarely",
+      "translation_ru": "редко",
+      "ipa": "",
+      "part_of_speech": "adverb",
+      "example_target": "He is rarely late for morning meetings.",
+      "example_ru": "Он редко опаздывает на утренние встречи.",
+      "topic_tag": "Unit 1 · База A1",
+      "level": "A1"
+    },
+    {
+      "language_code": "en",
+      "term": "usually",
+      "translation_ru": "обычно",
+      "ipa": "",
+      "part_of_speech": "adverb",
+      "example_target": "We usually meet on campus before the seminar.",
+      "example_ru": "Мы обычно встречаемся в кампусе перед семинаром.",
+      "topic_tag": "Unit 1 · База A1",
+      "level": "A1"
+    },
+    {
+      "language_code": "en",
+      "term": "weekday",
+      "translation_ru": "будний день",
+      "ipa": "",
+      "part_of_speech": "noun",
+      "example_target": "I don't stay up late on weekdays.",
+      "example_ru": "По будням я не ложусь поздно.",
+      "topic_tag": "Unit 1 · База A1",
+      "level": "A1"
+    },
+    {
+      "language_code": "en",
+      "term": "review",
+      "translation_ru": "повторять, просматривать",
+      "ipa": "",
+      "part_of_speech": "verb",
+      "example_target": "I review my flashcards every evening.",
+      "example_ru": "Я повторяю карточки каждый вечер.",
+      "topic_tag": "Unit 1 · База A1",
+      "level": "A1"
+    },
+    {
+      "language_code": "en",
+      "term": "deadline",
+      "translation_ru": "крайний срок, дедлайн",
+      "ipa": "",
+      "part_of_speech": "noun",
+      "example_target": "They never miss project deadlines.",
+      "example_ru": "Они никогда не пропускают дедлайны по проектам.",
+      "topic_tag": "Unit 1 · База A1",
+      "level": "A1"
+    },
+    {
+      "language_code": "en",
+      "term": "commute",
+      "translation_ru": "дорога на учёбу/работу; ездить туда",
+      "ipa": "",
+      "part_of_speech": "noun/verb",
+      "example_target": "My daily commute to JKU takes fifteen minutes.",
+      "example_ru": "Моя ежедневная дорога в JKU занимает пятнадцать минут.",
+      "topic_tag": "Unit 1 · База A1",
+      "level": "A1"
+    },
+    {
+      "language_code": "en",
+      "term": "prefer",
+      "translation_ru": "предпочитать",
+      "ipa": "",
+      "part_of_speech": "verb",
+      "example_target": "I prefer studying in a quiet library.",
+      "example_ru": "Я предпочитаю заниматься в тихой библиотеке.",
+      "topic_tag": "Unit 1 · База A1",
+      "level": "A1"
+    },
+    {
+      "language_code": "en",
+      "term": "assignment",
+      "translation_ru": "учебное задание",
+      "ipa": "",
+      "part_of_speech": "noun",
+      "example_target": "This weekly assignment takes about two hours.",
+      "example_ru": "Это еженедельное задание занимает около двух часов.",
+      "topic_tag": "Unit 1 · База A1",
+      "level": "A1"
+    },
+    {
+      "language_code": "en",
+      "term": "accomplish",
+      "translation_ru": "выполнить, достичь",
+      "ipa": "",
+      "part_of_speech": "verb",
+      "example_target": "I accomplished all my study goals yesterday.",
+      "example_ru": "Вчера я выполнил все свои учебные цели.",
+      "topic_tag": "Unit 2 · Прошлое и будущее A2",
+      "level": "A2"
+    },
+    {
+      "language_code": "en",
+      "term": "postpone",
+      "translation_ru": "отложить, перенести",
+      "ipa": "",
+      "part_of_speech": "verb",
+      "example_target": "We postponed the meeting until Friday.",
+      "example_ru": "Мы перенесли встречу на пятницу.",
+      "topic_tag": "Unit 2 · Прошлое и будущее A2",
+      "level": "A2"
+    },
+    {
+      "language_code": "en",
+      "term": "arrange",
+      "translation_ru": "организовать, договориться",
+      "ipa": "",
+      "part_of_speech": "verb",
+      "example_target": "I arranged a study session with my classmates.",
+      "example_ru": "Я договорился об учебной встрече с одногруппниками.",
+      "topic_tag": "Unit 2 · Прошлое и будущее A2",
+      "level": "A2"
+    },
+    {
+      "language_code": "en",
+      "term": "expect",
+      "translation_ru": "ожидать",
+      "ipa": "",
+      "part_of_speech": "verb",
+      "example_target": "I expect the exam results will arrive tomorrow.",
+      "example_ru": "Я ожидаю, что результаты экзамена придут завтра.",
+      "topic_tag": "Unit 2 · Прошлое и будущее A2",
+      "level": "A2"
+    },
+    {
+      "language_code": "en",
+      "term": "intend to",
+      "translation_ru": "намереваться",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "Next month I intend to read a book in English.",
+      "example_ru": "В следующем месяце я намерен прочитать книгу на английском.",
+      "topic_tag": "Unit 2 · Прошлое и будущее A2",
+      "level": "A2"
+    },
+    {
+      "language_code": "en",
+      "term": "eventually",
+      "translation_ru": "в конце концов, в итоге",
+      "ipa": "",
+      "part_of_speech": "adverb",
+      "example_target": "Eventually we found the bug in the code.",
+      "example_ru": "В итоге мы нашли баг в коде.",
+      "topic_tag": "Unit 2 · Прошлое и будущее A2",
+      "level": "A2"
+    },
+    {
+      "language_code": "en",
+      "term": "in advance",
+      "translation_ru": "заранее",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "Book your train tickets in advance to save money.",
+      "example_ru": "Бронируй билеты на поезд заранее, чтобы сэкономить.",
+      "topic_tag": "Unit 2 · Прошлое и будущее A2",
+      "level": "A2"
+    },
+    {
+      "language_code": "en",
+      "term": "run out of",
+      "translation_ru": "закончиться (о запасах, времени)",
+      "ipa": "",
+      "part_of_speech": "phrasal verb",
+      "example_target": "We ran out of time during the math test.",
+      "example_ru": "У нас закончилось время во время теста по математике.",
+      "topic_tag": "Unit 2 · Прошлое и будущее A2",
+      "level": "A2"
+    },
+    {
+      "language_code": "en",
+      "term": "decide on",
+      "translation_ru": "остановиться на (выборе)",
+      "ipa": "",
+      "part_of_speech": "phrasal verb",
+      "example_target": "She decided on a topic for her final project.",
+      "example_ru": "Она остановилась на теме для своего финального проекта.",
+      "topic_tag": "Unit 2 · Прошлое и будущее A2",
+      "level": "A2"
+    },
+    {
+      "language_code": "en",
+      "term": "look forward to",
+      "translation_ru": "с нетерпением ждать",
+      "ipa": "",
+      "part_of_speech": "phrasal verb",
+      "example_target": "I am looking forward to the summer break.",
+      "example_ru": "Я с нетерпением жду летних каникул.",
+      "topic_tag": "Unit 2 · Прошлое и будущее A2",
+      "level": "A2"
+    },
+    {
+      "language_code": "en",
+      "term": "shortly",
+      "translation_ru": "вскоре, скоро",
+      "ipa": "",
+      "part_of_speech": "adverb",
+      "example_target": "The lecture will begin shortly.",
+      "example_ru": "Лекция скоро начнётся.",
+      "topic_tag": "Unit 2 · Прошлое и будущее A2",
+      "level": "A2"
+    },
+    {
+      "language_code": "en",
+      "term": "previous",
+      "translation_ru": "предыдущий",
+      "ipa": "",
+      "part_of_speech": "adjective",
+      "example_target": "The previous chapter was easier than this one.",
+      "example_ru": "Предыдущая глава была проще этой.",
+      "topic_tag": "Unit 2 · Прошлое и будущее A2",
+      "level": "A2"
+    },
+    {
+      "language_code": "en",
+      "term": "experience",
+      "translation_ru": "опыт; испытывать",
+      "ipa": "",
+      "part_of_speech": "noun/verb",
+      "example_target": "I have gained valuable experience in Python.",
+      "example_ru": "Я получил ценный опыт в Python.",
+      "topic_tag": "Unit 3 · Present Perfect B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "recently",
+      "translation_ru": "недавно",
+      "ipa": "",
+      "part_of_speech": "adverb",
+      "example_target": "Have you read any good papers recently?",
+      "example_ru": "Ты читал какие-нибудь хорошие статьи недавно?",
+      "topic_tag": "Unit 3 · Present Perfect B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "so far",
+      "translation_ru": "пока что, на данный момент",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "So far, I have completed three chapters.",
+      "example_ru": "На данный момент я прошёл три главы.",
+      "topic_tag": "Unit 3 · Present Perfect B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "achieve",
+      "translation_ru": "достигать",
+      "ipa": "",
+      "part_of_speech": "verb",
+      "example_target": "She has achieved a B2 level in six months.",
+      "example_ru": "Она достигла уровня B2 за шесть месяцев.",
+      "topic_tag": "Unit 3 · Present Perfect B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "improve",
+      "translation_ru": "улучшать(ся)",
+      "ipa": "",
+      "part_of_speech": "verb",
+      "example_target": "My listening skills have improved dramatically.",
+      "example_ru": "Мои навыки аудирования заметно улучшились.",
+      "topic_tag": "Unit 3 · Present Perfect B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "since then",
+      "translation_ru": "с тех пор",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "I moved to Linz in 2024 and have lived here since then.",
+      "example_ru": "Я переехал в Линц в 2024 году и живу здесь с тех пор.",
+      "topic_tag": "Unit 3 · Present Perfect B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "ever since",
+      "translation_ru": "с самого того момента",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "Ever since I started practicing daily, speaking feels easier.",
+      "example_ru": "С тех пор как я начал заниматься каждый день, говорить стало легче.",
+      "topic_tag": "Unit 3 · Present Perfect B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "over the past year",
+      "translation_ru": "за последний год",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "AI models have evolved rapidly over the past year.",
+      "example_ru": "Модели ИИ стремительно развились за последний год.",
+      "topic_tag": "Unit 3 · Present Perfect B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "not yet",
+      "translation_ru": "ещё нет",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "I haven't submitted the lab report yet.",
+      "example_ru": "Я ещё не сдал отчёт по лабораторной.",
+      "topic_tag": "Unit 3 · Present Perfect B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "complete",
+      "translation_ru": "завершить, выполнить",
+      "ipa": "",
+      "part_of_speech": "verb",
+      "example_target": "He has already completed all the coding tasks.",
+      "example_ru": "Он уже выполнил все задания по программированию.",
+      "topic_tag": "Unit 3 · Present Perfect B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "for ages",
+      "translation_ru": "целую вечность, очень давно",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "I haven't seen my school friends for ages.",
+      "example_ru": "Я сто лет не видел школьных друзей.",
+      "topic_tag": "Unit 3 · Present Perfect B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "milestone",
+      "translation_ru": "важный этап, веха",
+      "ipa": "",
+      "part_of_speech": "noun",
+      "example_target": "Finishing the first part of the textbook is a big milestone.",
+      "example_ru": "Завершение первой части учебника — важная веха.",
+      "topic_tag": "Unit 3 · Present Perfect B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "meanwhile",
+      "translation_ru": "тем временем",
+      "ipa": "",
+      "part_of_speech": "adverb",
+      "example_target": "I was writing the essay; meanwhile, my laptop was updating.",
+      "example_ru": "Я писал эссе; тем временем ноутбук обновлялся.",
+      "topic_tag": "Unit 4 · Narrative B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "suddenly",
+      "translation_ru": "внезапно, вдруг",
+      "ipa": "",
+      "part_of_speech": "adverb",
+      "example_target": "Suddenly, the power went out in the building.",
+      "example_ru": "Внезапно в здании отключилось электричество.",
+      "topic_tag": "Unit 4 · Narrative B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "interrupt",
+      "translation_ru": "прерывать, перебивать",
+      "ipa": "",
+      "part_of_speech": "verb",
+      "example_target": "A phone call interrupted my study session.",
+      "example_ru": "Телефонный звонок прервал моё занятие.",
+      "topic_tag": "Unit 4 · Narrative B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "realize",
+      "translation_ru": "осознать, понять",
+      "ipa": "",
+      "part_of_speech": "verb",
+      "example_target": "I realized I had forgotten to save the file.",
+      "example_ru": "Я осознал, что забыл сохранить файл.",
+      "topic_tag": "Unit 4 · Narrative B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "notice",
+      "translation_ru": "замечать",
+      "ipa": "",
+      "part_of_speech": "verb",
+      "example_target": "Did you notice the typo in the formula?",
+      "example_ru": "Ты заметил опечатку в формуле?",
+      "topic_tag": "Unit 4 · Narrative B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "at that moment",
+      "translation_ru": "в тот самый момент",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "At that moment, everything finally clicked.",
+      "example_ru": "В тот самый момент всё наконец встало на свои места.",
+      "topic_tag": "Unit 4 · Narrative B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "gradually",
+      "translation_ru": "постепенно",
+      "ipa": "",
+      "part_of_speech": "adverb",
+      "example_target": "Gradually, the fog cleared over the Danube.",
+      "example_ru": "Постепенно туман над Дунаем рассеялся.",
+      "topic_tag": "Unit 4 · Narrative B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "background",
+      "translation_ru": "фон; предыстория",
+      "ipa": "",
+      "part_of_speech": "noun",
+      "example_target": "Music was playing softly in the background.",
+      "example_ru": "На фоне тихо играла музыка.",
+      "topic_tag": "Unit 4 · Narrative B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "in the middle of",
+      "translation_ru": "посреди (процесса)",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "She called me in the middle of a coding interview.",
+      "example_ru": "Она позвонила мне посреди технического собеседования.",
+      "topic_tag": "Unit 4 · Narrative B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "recover",
+      "translation_ru": "восстановить(ся)",
+      "ipa": "",
+      "part_of_speech": "verb",
+      "example_target": "Thankfully, the editor recovered my unsaved draft.",
+      "example_ru": "К счастью, редактор восстановил мой несохранённый черновик.",
+      "topic_tag": "Unit 4 · Narrative B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "by the time",
+      "translation_ru": "к тому времени как",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "By the time I arrived, the seminar had already started.",
+      "example_ru": "К тому времени как я пришёл, семинар уже начался.",
+      "topic_tag": "Unit 4 · Narrative B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "unexpectedly",
+      "translation_ru": "неожиданно",
+      "ipa": "",
+      "part_of_speech": "adverb",
+      "example_target": "The experiment ended unexpectedly due to memory limits.",
+      "example_ru": "Эксперимент неожиданно прервался из-за нехватки памяти.",
+      "topic_tag": "Unit 4 · Narrative B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "obligation",
+      "translation_ru": "обязанность, обязательство",
+      "ipa": "",
+      "part_of_speech": "noun",
+      "example_target": "Students have an obligation to cite their sources.",
+      "example_ru": "Студенты обязаны указывать источники.",
+      "topic_tag": "Unit 5 · Модальные B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "essential",
+      "translation_ru": "крайне важный, необходимый",
+      "ipa": "",
+      "part_of_speech": "adjective",
+      "example_target": "Sleep is essential before a difficult exam.",
+      "example_ru": "Сон крайне важен перед сложным экзаменом.",
+      "topic_tag": "Unit 5 · Модальные B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "optional",
+      "translation_ru": "необязательный, по желанию",
+      "ipa": "",
+      "part_of_speech": "adjective",
+      "example_target": "Attendance at the bonus workshop is optional.",
+      "example_ru": "Посещение дополнительного воркшопа необязательно.",
+      "topic_tag": "Unit 5 · Модальные B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "be supposed to",
+      "translation_ru": "предполагается, что; должен по плану",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "We are supposed to submit the code by midnight.",
+      "example_ru": "Предполагается, что мы сдадим код до полуночи.",
+      "topic_tag": "Unit 5 · Модальные B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "regret",
+      "translation_ru": "сожалеть; сожаление",
+      "ipa": "",
+      "part_of_speech": "verb/noun",
+      "example_target": "I regret not checking the input data earlier.",
+      "example_ru": "Я жалею, что не проверил входные данные раньше.",
+      "topic_tag": "Unit 5 · Модальные B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "recommend",
+      "translation_ru": "рекомендовать",
+      "ipa": "",
+      "part_of_speech": "verb",
+      "example_target": "I strongly recommend reviewing mistakes twice.",
+      "example_ru": "Я настоятельно рекомендую повторять ошибки дважды.",
+      "topic_tag": "Unit 5 · Модальные B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "certain",
+      "translation_ru": "уверенный, определённый",
+      "ipa": "",
+      "part_of_speech": "adjective",
+      "example_target": "He must be tired — I am certain he worked all night.",
+      "example_ru": "Он наверняка устал — я уверен, что он работал всю ночь.",
+      "topic_tag": "Unit 5 · Модальные B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "assume",
+      "translation_ru": "предполагать",
+      "ipa": "",
+      "part_of_speech": "verb",
+      "example_target": "You shouldn't assume the dataset is clean.",
+      "example_ru": "Не стоит предполагать, что датасет чистый.",
+      "topic_tag": "Unit 5 · Модальные B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "permission",
+      "translation_ru": "разрешение",
+      "ipa": "",
+      "part_of_speech": "noun",
+      "example_target": "You must ask for permission before using the cluster.",
+      "example_ru": "Нужно спросить разрешение перед использованием кластера.",
+      "topic_tag": "Unit 5 · Модальные B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "avoid",
+      "translation_ru": "избегать",
+      "ipa": "",
+      "part_of_speech": "verb",
+      "example_target": "You ought to avoid cramming the night before.",
+      "example_ru": "Тебе следует избегать зубрёжки в ночь перед экзаменом.",
+      "topic_tag": "Unit 5 · Модальные B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "likely",
+      "translation_ru": "вероятный, скорее всего",
+      "ipa": "",
+      "part_of_speech": "adjective",
+      "example_target": "This approach is likely to save us hours.",
+      "example_ru": "Этот подход, скорее всего, сэкономит нам часы.",
+      "topic_tag": "Unit 5 · Модальные B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "doubt",
+      "translation_ru": "сомневаться; сомнение",
+      "ipa": "",
+      "part_of_speech": "verb/noun",
+      "example_target": "I doubt that the server could have crashed by itself.",
+      "example_ru": "Сомневаюсь, что сервер мог упасть сам по себе.",
+      "topic_tag": "Unit 5 · Модальные B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "depend on",
+      "translation_ru": "зависеть от",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "Your progress depends on daily consistency.",
+      "example_ru": "Твой прогресс зависит от ежедневного постоянства.",
+      "topic_tag": "Unit 6 · Артикли и предлоги B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "focus on",
+      "translation_ru": "сосредоточиться на",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "Let's focus on the most frequent mistakes first.",
+      "example_ru": "Давай сначала сосредоточимся на самых частых ошибках.",
+      "topic_tag": "Unit 6 · Артикли и предлоги B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "interested in",
+      "translation_ru": "заинтересованный в",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "I am deeply interested in machine learning.",
+      "example_ru": "Я глубоко интересуюсь машинным обучением.",
+      "topic_tag": "Unit 6 · Артикли и предлоги B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "consist of",
+      "translation_ru": "состоять из",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "The course consists of thirty structured units.",
+      "example_ru": "Курс состоит из тридцати структурированных юнитов.",
+      "topic_tag": "Unit 6 · Артикли и предлоги B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "familiar with",
+      "translation_ru": "знакомый с",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "Are you familiar with linear algebra?",
+      "example_ru": "Ты знаком с линейной алгеброй?",
+      "topic_tag": "Unit 6 · Артикли и предлоги B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "responsible for",
+      "translation_ru": "ответственный за",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "Each teammate is responsible for one module.",
+      "example_ru": "Каждый участник команды отвечает за один модуль.",
+      "topic_tag": "Unit 6 · Артикли и предлоги B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "succeed in",
+      "translation_ru": "преуспеть в",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "With steady practice, you will succeed in speaking fluently.",
+      "example_ru": "С регулярной практикой ты преуспеешь в беглой речи.",
+      "topic_tag": "Unit 6 · Артикли и предлоги B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "rely on",
+      "translation_ru": "полагаться на",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "Do not rely on passive reading alone.",
+      "example_ru": "Не полагайся только на пассивное чтение.",
+      "topic_tag": "Unit 6 · Артикли и предлоги B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "apply for",
+      "translation_ru": "подавать заявку на",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "She plans to apply for an AI internship in Austria.",
+      "example_ru": "Она планирует податься на стажировку по ИИ в Австрии.",
+      "topic_tag": "Unit 6 · Артикли и предлоги B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "aware of",
+      "translation_ru": "осведомлённый о, осознающий",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "Be aware of subtle differences between prepositions.",
+      "example_ru": "Учитывай тонкие различия между предлогами.",
+      "topic_tag": "Unit 6 · Артикли и предлоги B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "benefit from",
+      "translation_ru": "извлекать пользу из",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "Learners benefit from spaced repetition.",
+      "example_ru": "Ученики извлекают большую пользу из интервального повторения.",
+      "topic_tag": "Unit 6 · Артикли и предлоги B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "en",
+      "term": "capable of",
+      "translation_ru": "способный на",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "Modern models are capable of summarizing long articles.",
+      "example_ru": "Современные модели способны делать саммари длинных статей.",
+      "topic_tag": "Unit 6 · Артикли и предлоги B1",
+      "level": "B1"
+    },
+    {
+      "language_code": "de",
+      "term": "die Prüfung",
+      "translation_ru": "экзамен",
+      "ipa": "",
+      "part_of_speech": "noun",
+      "example_target": "Nächste Woche habe ich eine wichtige Prüfung.",
+      "example_ru": "На следующей неделе у меня важный экзамен.",
+      "topic_tag": "Deutsch: Uni",
+      "level": "A1"
+    },
+    {
+      "language_code": "de",
+      "term": "die Bibliothek",
+      "translation_ru": "библиотека",
+      "ipa": "",
+      "part_of_speech": "noun",
+      "example_target": "Ich lerne oft in der Bibliothek an der JKU.",
+      "example_ru": "Я часто учусь в библиотеке в JKU.",
+      "topic_tag": "Deutsch: Uni",
+      "level": "A1"
+    },
+    {
+      "language_code": "de",
+      "term": "erklären",
+      "translation_ru": "объяснять",
+      "ipa": "",
+      "part_of_speech": "verb",
+      "example_target": "Können Sie das bitte noch einmal erklären?",
+      "example_ru": "Не могли бы вы объяснить это ещё раз?",
+      "topic_tag": "Deutsch: Alltag",
+      "level": "A1"
+    },
+    {
+      "language_code": "de",
+      "term": "üben",
+      "translation_ru": "тренироваться, практиковать",
+      "ipa": "",
+      "part_of_speech": "verb",
+      "example_target": "Ich übe jeden Tag zwanzig Minuten Deutsch.",
+      "example_ru": "Я практикую немецкий по двадцать минут каждый день.",
+      "topic_tag": "Deutsch: Alltag",
+      "level": "A1"
+    },
+    {
+      "language_code": "de",
+      "term": "der Termin",
+      "translation_ru": "встреча, запись, срок",
+      "ipa": "",
+      "part_of_speech": "noun",
+      "example_target": "Ich habe morgen um zehn Uhr einen Termin.",
+      "example_ru": "У меня завтра в десять часов встреча.",
+      "topic_tag": "Deutsch: Alltag",
+      "level": "A1"
+    },
+    {
+      "language_code": "de",
+      "term": "wichtig",
+      "translation_ru": "важный",
+      "ipa": "",
+      "part_of_speech": "adjective",
+      "example_target": "Regelmäßiges Wiederholen ist sehr wichtig.",
+      "example_ru": "Регулярное повторение очень важно.",
+      "topic_tag": "Deutsch: Alltag",
+      "level": "A1"
+    },
+    {
+      "language_code": "de",
+      "term": "die Aufgabe",
+      "translation_ru": "задание, задача",
+      "ipa": "",
+      "part_of_speech": "noun",
+      "example_target": "Diese Aufgabe ist gar nicht so schwer.",
+      "example_ru": "Эта задача вовсе не такая сложная.",
+      "topic_tag": "Deutsch: Uni",
+      "level": "A1"
+    },
+    {
+      "language_code": "de",
+      "term": "verbessern",
+      "translation_ru": "улучшать",
+      "ipa": "",
+      "part_of_speech": "verb",
+      "example_target": "Ich möchte mein Deutsch schnell verbessern.",
+      "example_ru": "Я хочу быстро улучшить свой немецкий.",
+      "topic_tag": "Deutsch: Alltag",
+      "level": "A1"
+    },
+    {
+      "language_code": "en",
       "term": "overfitting",
       "translation_ru": "переобучение модели",
       "ipa": "/ˌoʊvərˈfɪtɪŋ/",
@@ -10623,17 +11503,6 @@
     },
     {
       "language_code": "en",
-      "term": "commute",
-      "translation_ru": "дорога на работу / в университет (и обратно)",
-      "ipa": "/kəˈmjuːt/",
-      "part_of_speech": "noun",
-      "example_target": "I listen to English podcasts during my tram commute to JKU.",
-      "example_ru": "Я слушаю английские подкасты по дороге на трамвае в JKU.",
-      "topic_tag": "Everyday & Uni",
-      "level": "B2"
-    },
-    {
-      "language_code": "en",
       "term": "to procrastinate",
       "translation_ru": "прокрастинировать, откладывать дела",
       "ipa": "/prəˈkræstɪneɪt/",
@@ -10992,17 +11861,6 @@
       "part_of_speech": "phrasal verb",
       "example_target": "I need to catch up on two missed lectures.",
       "example_ru": "Мне нужно наверстать две пропущенные лекции.",
-      "topic_tag": "Идиомы B1",
-      "level": "B1"
-    },
-    {
-      "language_code": "en",
-      "term": "run out of",
-      "translation_ru": "исчерпать запас (закончиться)",
-      "ipa": "/rʌn aʊt əv/",
-      "part_of_speech": "phrasal verb",
-      "example_target": "The GPU ran out of memory during training.",
-      "example_ru": "У видеокарты закончилась память во время обучения.",
       "topic_tag": "Идиомы B1",
       "level": "B1"
     },
@@ -12059,17 +12917,6 @@
       "part_of_speech": "collocation",
       "example_target": "I am going to take part in an AI hackathon next weekend.",
       "example_ru": "На следующих выходных я собираюсь участвовать в хакатоне по ИИ.",
-      "topic_tag": "Коллокации B1–B2",
-      "level": "B1"
-    },
-    {
-      "language_code": "en",
-      "term": "take notes",
-      "translation_ru": "делать заметки / конспектировать",
-      "ipa": "",
-      "part_of_speech": "collocation",
-      "example_target": "Taking structured notes helps you recall lecture concepts later.",
-      "example_ru": "Структурированные заметки помогают позже вспомнить идеи лекции.",
       "topic_tag": "Коллокации B1–B2",
       "level": "B1"
     },
@@ -16265,7 +17112,21 @@
         ],
         "register": "everyday",
         "model_example": "I always drink coffee at 8 a.m. and usually study English every evening. I don't watch TV on weekdays."
-      }
+      },
+      "vocab_terms": [
+        "habit",
+        "schedule",
+        "attend a lecture",
+        "take notes",
+        "rarely",
+        "usually",
+        "weekday",
+        "review",
+        "deadline",
+        "commute",
+        "prefer",
+        "assignment"
+      ]
     },
     "en_a2_past_future": {
       "unit_number": 2,
@@ -16414,7 +17275,21 @@
         ],
         "register": "everyday",
         "model_example": "Yesterday I finished my university assignment and went for a walk. Tomorrow I am going to review my notes and practice speaking."
-      }
+      },
+      "vocab_terms": [
+        "accomplish",
+        "postpone",
+        "arrange",
+        "expect",
+        "intend to",
+        "eventually",
+        "in advance",
+        "run out of",
+        "decide on",
+        "look forward to",
+        "shortly",
+        "previous"
+      ]
     },
     "en_b1_perfect_vs_past": {
       "unit_number": 3,
@@ -16559,7 +17434,21 @@
         ],
         "register": "everyday",
         "model_example": "I have studied programming for three years, and I have already built several small apps. Last year I moved to Linz and started my AI degree at JKU. Since then, my English has improved a lot."
-      }
+      },
+      "vocab_terms": [
+        "experience",
+        "recently",
+        "so far",
+        "achieve",
+        "improve",
+        "since then",
+        "ever since",
+        "over the past year",
+        "not yet",
+        "complete",
+        "for ages",
+        "milestone"
+      ]
     },
     "en_b1_articles_preps": {
       "unit_number": 6,
@@ -16699,7 +17588,21 @@
         "phrase_warmups": [],
         "register": "everyday",
         "model_example": "I have a quiet workspace near the window in my room. On the desk, I keep my laptop and a notebook for lectures at university. In the morning I focus on difficult tasks, because my productivity depends on a clear routine."
-      }
+      },
+      "vocab_terms": [
+        "depend on",
+        "focus on",
+        "interested in",
+        "consist of",
+        "familiar with",
+        "responsible for",
+        "succeed in",
+        "rely on",
+        "apply for",
+        "aware of",
+        "benefit from",
+        "capable of"
+      ]
     },
     "en_b2_conditionals": {
       "unit_number": 11,
@@ -16853,7 +17756,21 @@
         "phrase_warmups": [],
         "register": "neutral",
         "model_example": "Looking back on my school years, I sometimes wish I had practiced speaking English much earlier. If I had started writing short texts every day back then, I would feel far more confident during university seminars today. Even if I could not travel abroad at that time, reading technical articles online would have built a stronger vocabulary. Fortunately, it is never too late to change habits, and provided that I stay consistent this year, I will reach a solid C1 level before my thesis."
-      }
+      },
+      "vocab_terms": [
+        "tight schedule",
+        "wide range of",
+        "vast majority",
+        "common ground",
+        "rough estimate",
+        "clear-cut distinction",
+        "hands-on experience",
+        "key takeaway",
+        "short notice",
+        "peace of mind",
+        "sense of urgency",
+        "point of view"
+      ]
     },
     "en_c1_inversion": {
       "unit_number": 14,
@@ -17036,7 +17953,21 @@
         "phrase_warmups": [],
         "register": "academic",
         "model_example": "Rarely has a single architectural idea reshaped an entire scientific field as rapidly as the transformer model. Not only did self-attention replace recurrent bottlenecks in natural language processing, but it also unlocked unprecedented scaling across vision, audio, and code. Little did early researchers anticipate that simple next-token prediction would yield versatile reasoning assistants within less than a decade.\n\nNevertheless, rapid capability gains come with substantial engineering and ethical costs. Only by combining transparent evaluation benchmarks with rigorous safety testing can researchers ensure that deployed systems remain reliable. Ultimately, the next wave of progress will depend less on raw scale and more on disciplined scientific verification."
-      }
+      },
+      "vocab_terms": [
+        "needless to say",
+        "all things considered",
+        "strictly speaking",
+        "broadly speaking",
+        "as a matter of fact",
+        "for the most part",
+        "in the meantime",
+        "on the whole",
+        "to put it mildly",
+        "to say the least",
+        "fair enough",
+        "by all means"
+      ]
     },
     "en_b2_connectors": {
       "unit_number": 12,
@@ -17184,7 +18115,21 @@
         "phrase_warmups": [],
         "register": "academic",
         "model_example": "Although AI assistants dramatically speed up coding and writing, relying on them uncritically can weaken core skills. On the one hand, they explain complex concepts instantly and provide immediate feedback on grammar; furthermore, they help non-native speakers polish academic phrasing. However, despite these obvious benefits, students who copy generated solutions without questioning them fail to build real problem-solving intuition. Consequently, AI tools should be treated as interactive tutors rather than shortcuts."
-      }
+      },
+      "vocab_terms": [
+        "nevertheless",
+        "nonetheless",
+        "whereas",
+        "albeit",
+        "provided that",
+        "consequently",
+        "furthermore",
+        "moreover",
+        "conversely",
+        "in terms of",
+        "given that",
+        "in light of"
+      ]
     },
     "en_b2_idioms": {
       "unit_number": 13,
@@ -17319,7 +18264,21 @@
         "phrase_warmups": [],
         "register": "everyday",
         "model_example": "Two weeks before our group project deadline, our team hit a snag when our main dataset turned out to be corrupted. Instead of panicking, we went back to the drawing board and redesigned the preprocessing pipeline from scratch. Everyone had to step up and take ownership of a specific module so we could stay on track. The silver lining was that our new architecture ran twice as fast, and at the end of the day all that extra effort really paid off."
-      }
+      },
+      "vocab_terms": [
+        "get the ball rolling",
+        "hit the ground running",
+        "touch base",
+        "keep someone in the loop",
+        "get down to business",
+        "pull an all-nighter",
+        "burn the midnight oil",
+        "learn the ropes",
+        "go the extra mile",
+        "cut to the chase",
+        "on the back burner",
+        "in the pipeline"
+      ]
     },
     "jku_ai_ml": {
       "unit_number": 18,
@@ -17452,7 +18411,21 @@
         "phrase_warmups": [],
         "register": "academic",
         "model_example": ""
-      }
+      },
+      "vocab_terms": [
+        "overfitting",
+        "underfitting",
+        "generalization",
+        "backpropagation",
+        "gradient descent",
+        "inductive bias",
+        "inference",
+        "embedding",
+        "hyperparameter tuning",
+        "data leakage",
+        "regularization",
+        "loss function"
+      ]
     },
     "jku_math": {
       "unit_number": 19,
@@ -17585,7 +18558,21 @@
         "phrase_warmups": [],
         "register": "academic",
         "model_example": ""
-      }
+      },
+      "vocab_terms": [
+        "eigenvalue",
+        "eigenvector",
+        "partial derivative",
+        "chain rule",
+        "convex",
+        "concave",
+        "orthogonal",
+        "dot product",
+        "convergence",
+        "divergence",
+        "without loss of generality",
+        "proof by induction"
+      ]
     },
     "jku_stats": {
       "unit_number": 20,
@@ -17713,7 +18700,21 @@
         "phrase_warmups": [],
         "register": "academic",
         "model_example": ""
-      }
+      },
+      "vocab_terms": [
+        "variance",
+        "standard deviation",
+        "expected value",
+        "covariance",
+        "prior distribution",
+        "posterior distribution",
+        "maximum likelihood estimation",
+        "confidence interval",
+        "skewed distribution",
+        "null hypothesis",
+        "statistically significant",
+        "conditional probability"
+      ]
     },
     "jku_algo_ds": {
       "unit_number": 21,
@@ -17841,7 +18842,21 @@
         "phrase_warmups": [],
         "register": "academic",
         "model_example": ""
-      }
+      },
+      "vocab_terms": [
+        "asymptotic complexity",
+        "amortized analysis",
+        "memoization",
+        "graph traversal",
+        "priority queue",
+        "hash collision",
+        "divide and conquer",
+        "dynamic programming",
+        "recursion",
+        "binary search tree",
+        "adjacency list",
+        "topological sort"
+      ]
     },
     "jku_academic": {
       "unit_number": 22,
@@ -17969,7 +18984,21 @@
         "phrase_warmups": [],
         "register": "academic",
         "model_example": ""
-      }
+      },
+      "vocab_terms": [
+        "to outperform",
+        "intractable",
+        "reproducibility",
+        "empirical",
+        "baseline",
+        "to mitigate",
+        "to substantiate",
+        "to corroborate",
+        "discrepancy",
+        "caveat",
+        "rigorous",
+        "coherent"
+      ]
     },
     "de_a1_start": {
       "unit_number": 1,
@@ -18063,7 +19092,20 @@
         ],
         "register": "everyday",
         "model_example": "Ich heiße Pavel und wohne in Linz. Ich studiere Künstliche Intelligenz an der JKU und lerne jeden Tag Deutsch."
-      }
+      },
+      "vocab_terms": [
+        "die Prüfung",
+        "die Bibliothek",
+        "die Aufgabe",
+        "die Vorlesung",
+        "der Algorithmus",
+        "erklären",
+        "üben",
+        "der Termin",
+        "wichtig",
+        "verbessern",
+        "das Beispiel"
+      ]
     },
     "en_b1_continuous_narrative": {
       "unit_number": 4,
@@ -18222,7 +19264,21 @@
         ],
         "register": "everyday",
         "model_example": "Yesterday evening I was preparing for an exam in the library while it was raining outside. Suddenly, my laptop battery died right before I saved my file. Luckily, the cloud app recovered everything automatically."
-      }
+      },
+      "vocab_terms": [
+        "meanwhile",
+        "suddenly",
+        "interrupt",
+        "realize",
+        "notice",
+        "at that moment",
+        "gradually",
+        "background",
+        "in the middle of",
+        "recover",
+        "by the time",
+        "unexpectedly"
+      ]
     },
     "en_b1_modals": {
       "unit_number": 5,
@@ -18369,7 +19425,21 @@
         "phrase_warmups": [],
         "register": "everyday",
         "model_example": "You must be stressed before tomorrow's exam, so you shouldn't stay up too late tonight. You don't have to memorize every formula, because you can focus on the main concepts instead. Last semester I should have slept more before my test, and it might have helped my score."
-      }
+      },
+      "vocab_terms": [
+        "obligation",
+        "essential",
+        "optional",
+        "be supposed to",
+        "regret",
+        "recommend",
+        "certain",
+        "assume",
+        "permission",
+        "avoid",
+        "likely",
+        "doubt"
+      ]
     },
     "en_b1_idioms_bridge": {
       "unit_number": 7,
@@ -18504,7 +19574,21 @@
         "phrase_warmups": [],
         "register": "everyday",
         "model_example": "At first, I couldn't figure out how to keep up with all the new math lectures. However, I made up my mind to practice for twenty minutes every day. Soon I began to get the hang of the material, which definitely helps in the long run."
-      }
+      },
+      "vocab_terms": [
+        "end up + V-ing",
+        "turn out (to be)",
+        "in the long run",
+        "pay off",
+        "on the same page",
+        "make up one's mind",
+        "get along with",
+        "put off + V-ing",
+        "get the hang of",
+        "out of the blue",
+        "a piece of cake",
+        "catch up on"
+      ]
     },
     "en_b2_passive_causative": {
       "unit_number": 8,
@@ -18652,7 +19736,21 @@
         "phrase_warmups": [],
         "register": "neutral",
         "model_example": "Before a machine learning feature is released to users, it goes through a strict engineering pipeline. First, raw data is collected, cleaned, and split into training and validation sets. Next, several models are trained and evaluated against clear accuracy benchmarks. Developers also have their code reviewed by teammates to catch subtle bugs early. Once the final version has been tested under realistic traffic, it can be deployed safely to production."
-      }
+      },
+      "vocab_terms": [
+        "be worth + V-ing",
+        "be used to + V-ing",
+        "look forward to + V-ing",
+        "have sth done",
+        "be expected to + V1",
+        "had better + V1",
+        "make progress",
+        "make a decision",
+        "make an effort",
+        "make sense",
+        "make a difference",
+        "make room for"
+      ]
     },
     "en_b2_gerund_infinitive": {
       "unit_number": 9,
@@ -18807,7 +19905,21 @@
         "phrase_warmups": [],
         "register": "neutral",
         "model_example": "Building steady study habits has helped me manage to handle a heavy university workload. First, I try to avoid checking my phone while reading technical chapters, because even brief distractions ruin deep focus. Whenever I feel tired, I stop working for ten minutes to take a short walk instead of scrolling social media. I also make sure to review my flashcards daily, as active recall is definitely worth practicing. Thanks to this routine, I actually look forward to tackling harder topics."
-      }
+      },
+      "vocab_terms": [
+        "cannot help + V-ing",
+        "manage to + V1",
+        "result in",
+        "stem from",
+        "hinge on",
+        "opt for",
+        "prior to",
+        "take advantage of",
+        "take responsibility for",
+        "take into account",
+        "take part in",
+        "take notes"
+      ]
     },
     "en_b2_relative_participle": {
       "unit_number": 10,
@@ -18955,7 +20067,21 @@
         "phrase_warmups": [],
         "register": "neutral",
         "model_example": "One tool that has transformed my daily study workflow is spaced repetition software, which schedules reviews right before you forget a word. Designed to optimize long-term memory, the algorithm adjusts each interval based on how easily you recall an answer. Students whose schedules are packed with lectures benefit hugely from these short sessions, allowing them to retain hundreds of collocations without cramming. Compared to passive rereading, active recall makes every study minute far more productive."
-      }
+      },
+      "vocab_terms": [
+        "take a risk",
+        "take measures",
+        "do research",
+        "do more harm than good",
+        "do someone a favor",
+        "give feedback",
+        "give priority to",
+        "keep in touch",
+        "keep an eye on",
+        "pay attention to",
+        "heavy workload",
+        "strong argument"
+      ]
     },
     "en_c1_cleft_emphasis": {
       "unit_number": 15,
@@ -19101,7 +20227,21 @@
         "phrase_warmups": [],
         "register": "neutral",
         "model_example": "Many learners assume that reaching fluency in a foreign language requires extraordinary talent or years abroad. In reality, it is consistent daily exposure rather than sporadic marathons that reshapes how the brain retrieves words. What separates confident speakers from perpetual beginners is their willingness to produce language actively even when it feels imperfect.\n\nThe reason why structured routines work so well is that they remove decision fatigue. What matters most is combining clear grammar models with immediate writing and speaking output. All a student truly needs is a measurable system and the discipline to show up every day."
-      }
+      },
+      "vocab_terms": [
+        "by no means",
+        "on the contrary",
+        "with regard to",
+        "at first glance",
+        "under the hood",
+        "in accordance with",
+        "in the long term",
+        "notwithstanding",
+        "thereby",
+        "hence",
+        "on the other hand",
+        "by contrast"
+      ]
     },
     "en_c1_reported_hedging": {
       "unit_number": 16,
@@ -19247,7 +20387,21 @@
         "phrase_warmups": [],
         "register": "academic",
         "model_example": "It is widely argued that automated code generation dramatically boosts developer productivity in routine software tasks. Several empirical studies suggest that junior engineers complete boilerplate implementations significantly faster when assisted by large language models. Proponents also claim that these tools lower the barrier to entering unfamiliar frameworks.\n\nNevertheless, emerging evidence indicates that unchecked reliance on generated code may introduce subtle architectural debt. To some extent, the long-term benefit appears to depend on whether developers critically verify every suggested snippet. Therefore, university curricula should likely emphasize debugging and system design alongside modern AI workflows."
-      }
+      },
+      "vocab_terms": [
+        "attribute X to Y",
+        "account for",
+        "contend that",
+        "acknowledge that",
+        "discrepancy",
+        "implicit assumption",
+        "substantiate",
+        "scrutinize",
+        "corroborate",
+        "feasible",
+        "ubiquitous",
+        "caveat"
+      ]
     },
     "en_c1_idioms_collocations": {
       "unit_number": 17,
@@ -19386,7 +20540,21 @@
         "phrase_warmups": [],
         "register": "neutral",
         "model_example": "Joining an early-stage startup early in one's career can be a double-edged sword. On the positive side, the steep learning curve forces engineers to take ownership of end-to-end systems and rapidly develop practical judgment. However, the lack of formal mentorship and shifting priorities can quickly lead to burnout if boundaries are ignored.\n\nBefore committing to either path, graduates need to weigh the pros and cons against their long-term goals. Large companies often pave the way for deep specialization and stable engineering standards, whereas smaller teams reward broad adaptability. In the grand scheme of things, the smartest approach is to strike a balance across different stages of one's career."
-      }
+      },
+      "vocab_terms": [
+        "double-edged sword",
+        "silver bullet",
+        "diminishing returns",
+        "boil down to",
+        "shed light on",
+        "take with a grain of salt",
+        "play devil's advocate",
+        "bear in mind",
+        "the tip of the iceberg",
+        "move the needle",
+        "a steep learning curve",
+        "go hand in hand"
+      ]
     },
     "en_lex_everyday_b2c1": {
       "unit_number": 23,
@@ -19533,7 +20701,21 @@
         "phrase_warmups": [],
         "register": "everyday",
         "model_example": ""
-      }
+      },
+      "vocab_terms": [
+        "hectic",
+        "overwhelmed",
+        "drained",
+        "unwind",
+        "hassle",
+        "commute",
+        "run errands",
+        "grab a bite",
+        "give a heads-up",
+        "handy",
+        "picturesque",
+        "hospitable"
+      ]
     },
     "en_lex_career_it": {
       "unit_number": 24,
@@ -19680,7 +20862,21 @@
         "phrase_warmups": [],
         "register": "neutral",
         "model_example": ""
-      }
+      },
+      "vocab_terms": [
+        "meet expectations",
+        "exceed expectations",
+        "deliver results",
+        "take ownership",
+        "drive innovation",
+        "ship a feature",
+        "resolve a conflict",
+        "negotiate a salary",
+        "land a job",
+        "build rapport",
+        "pitch an idea",
+        "align on goals"
+      ]
     },
     "en_lex_debate_c1": {
       "unit_number": 25,
@@ -19827,7 +21023,21 @@
         "phrase_warmups": [],
         "register": "academic",
         "model_example": ""
-      }
+      },
+      "vocab_terms": [
+        "nuanced",
+        "pinpoint",
+        "undermine",
+        "compelling",
+        "counterproductive",
+        "viable",
+        "paramount",
+        "plausible",
+        "pivotal",
+        "in hindsight",
+        "arguably",
+        "concise"
+      ]
     },
     "en_lex_study_life": {
       "unit_number": 26,
@@ -19974,7 +21184,21 @@
         "phrase_warmups": [],
         "register": "neutral",
         "model_example": ""
-      }
+      },
+      "vocab_terms": [
+        "cram",
+        "stay on top of",
+        "resilient",
+        "bounce back",
+        "setback",
+        "fall short of",
+        "stay afloat",
+        "delve into",
+        "solid grasp of",
+        "eye-opener",
+        "break down",
+        "bring about"
+      ]
     },
     "en_c2_ellipsis_fronting": {
       "unit_number": 27,
@@ -20122,7 +21346,21 @@
         "phrase_warmups": [],
         "register": "academic",
         "model_example": ""
-      }
+      },
+      "vocab_terms": [
+        "strange though it may seem",
+        "try as one might",
+        "much as I admire",
+        "in doing so",
+        "if so / if not",
+        "were it not for",
+        "but for",
+        "all else being equal",
+        "that being said",
+        "at no point",
+        "time permitting",
+        "strike a balance"
+      ]
     },
     "en_c2_inversion_participles": {
       "unit_number": 28,
@@ -20270,7 +21508,21 @@
         "phrase_warmups": [],
         "register": "academic",
         "model_example": ""
-      }
+      },
+      "vocab_terms": [
+        "pose a challenge",
+        "draw a conclusion",
+        "conduct an experiment",
+        "reach a consensus",
+        "address an issue",
+        "raise a concern",
+        "provide insight into",
+        "play a crucial role",
+        "lay the foundation for",
+        "yield promising results",
+        "cast doubt on",
+        "substantiate a claim"
+      ]
     },
     "en_c2_nuance_modality": {
       "unit_number": 29,
@@ -20418,7 +21670,21 @@
         "phrase_warmups": [],
         "register": "academic",
         "model_example": ""
-      }
+      },
+      "vocab_terms": [
+        "be bound to",
+        "be poised to",
+        "be apt to",
+        "be liable to",
+        "might well",
+        "with all due respect",
+        "be that as it may",
+        "take someone's point",
+        "be inclined to think",
+        "stand to gain",
+        "only to be expected",
+        "overhaul"
+      ]
     },
     "en_c2_idioms_rhetoric": {
       "unit_number": 30,
@@ -20566,7 +21832,21 @@
         "phrase_warmups": [],
         "register": "academic",
         "model_example": ""
-      }
+      },
+      "vocab_terms": [
+        "the crux of the matter",
+        "hold water",
+        "a watershed moment",
+        "err on the side of caution",
+        "at odds with",
+        "stand the test of time",
+        "a far cry from",
+        "par for the course",
+        "on the cusp of",
+        "in the wake of",
+        "a foregone conclusion",
+        "split hairs"
+      ]
     }
   }
 }

@@ -1163,7 +1163,17 @@ export const localEngine = {
       .map((e) => ({ ...e, ...(dbState.exercise_progress[e.id] || { attempts: 0, correct_count: 0 }) }));
     const chapter = (seedCache.textbook_chapters || {})[id] || null;
     const latest_writing = (dbState.writing_submissions || []).find((w) => w.task_id === `tb_write_${id}`) || null;
-    return { ...topic, exercises, chapter, latest_writing };
+    const langVocab = (dbState.vocabulary || []).filter((v) => v.language_code === topic.language_code);
+    const vTerms = chapter?.vocab_terms || [];
+    let unit_vocab = [];
+    if (vTerms.length) {
+      const byLow = new Map(langVocab.map((v) => [String(v.term || "").trim().toLowerCase(), v]));
+      unit_vocab = vTerms.map((t) => byLow.get(String(t).trim().toLowerCase())).filter(Boolean);
+    } else {
+      const lowTitle = String(topic.title || "").trim().toLowerCase();
+      unit_vocab = langVocab.filter((v) => String(v.topic_tag || "").trim().toLowerCase() === lowTitle).slice(0, 16);
+    }
+    return { ...topic, exercises, chapter, latest_writing, unit_vocab };
   },
 
   async deleteTopic(id) {
@@ -1489,17 +1499,27 @@ Return STRICT JSON: {"vocabulary":[{"term":"","translation_ru":"","ipa":"","part
     const item = dbState.vocabulary.find((v) => v.id === id);
     if (!item) throw new Error("Word not found");
     const q = ({ 1: 1, 2: 3, 3: 4, 4: 5 })[quality] || 4;
-    if (q < 3) { item.repetitions = 0; item.interval_days = 0; }
-    else {
-      if (item.repetitions === 0) item.interval_days = quality === 4 ? 4 : 1;
-      else if (item.repetitions === 1) item.interval_days = quality === 3 ? 4 : quality === 2 ? 2 : 7;
-      else item.interval_days = Math.max(1, Math.round(item.interval_days * item.ease_factor * (quality === 4 ? 1.3 : 1)));
-      item.repetitions += 1;
+    const prevInt = Number(item.interval_days || 0);
+    if (quality <= 1) {
+      item.repetitions = 0;
+      item.interval_days = prevInt >= 30 ? 7 : prevInt >= 14 ? 3 : prevInt >= 7 ? 2 : 1;
+    } else if (quality === 2) {
+      item.repetitions = Math.max(1, Number(item.repetitions || 0));
+      item.interval_days = prevInt >= 30 ? 7 : prevInt >= 14 ? 4 : prevInt >= 7 ? 3 : 2;
+    } else {
+      // Error-free ladder: 7 -> 14 -> 30 -> 60 -> 120 -> 180 days
+      if (prevInt < 7) item.interval_days = 7;
+      else if (prevInt < 14) item.interval_days = 14;
+      else if (prevInt < 30) item.interval_days = 30;
+      else if (prevInt < 60) item.interval_days = 60;
+      else if (prevInt < 120) item.interval_days = 120;
+      else item.interval_days = Math.min(180, prevInt + 60);
+      item.repetitions = Number(item.repetitions || 0) + 1;
     }
-    item.ease_factor = Math.max(1.3, Math.round((item.ease_factor + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02))) * 100) / 100);
+    item.ease_factor = Math.max(1.3, Math.round((Number(item.ease_factor || 2.5) + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02))) * 100) / 100);
     item.next_review_date = addDaysISO(item.interval_days);
     item.last_reviewed_at = new Date().toISOString();
-    recordActivity(item.language_code, { xp: quality >= 3 ? 4 : 2, words: 1, minutes: 0.3 });
+    recordActivity(item.language_code, { xp: quality >= 3 ? 5 : 2, words: 1, minutes: 0.35 });
     saveDB();
     return { item };
   },
