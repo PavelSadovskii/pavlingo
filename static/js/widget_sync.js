@@ -61,10 +61,10 @@ export function computeWidgetPresentation(raw, { now = new Date(), forcedMood = 
   const minsToMidnight = 24 * 60 - (hour * 60 + now.getMinutes());
   const hoursToMidnight = Math.max(1, Math.ceil(minsToMidnight / 60));
 
-  const hoursLeft = raw.hours_left ?? 120;
-  const wordsLeft = raw.words_left ?? 1000;
-  const topicsLeft = raw.topics_left ?? 14;
-  const drillsLeft = raw.drills_left ?? 1500;
+  const hoursLeft = raw.hours_left ?? 60;
+  const wordsLeft = raw.words_left ?? 286;
+  const topicsLeft = raw.topics_left ?? 22;
+  const drillsLeft = raw.drills_left ?? 1000;
 
   let mood = forcedMood;
   if (!mood) {
@@ -296,12 +296,12 @@ export function generateScriptableCode({
     streak: 0,
     daily_done: 0,
     daily_target: 30,
-    goal_title: "Уверенный C1 для JKU AI",
+    goal_title: "Пройти весь учебник (A1 → C1+ & JKU AI)",
     overall_pct: 0,
-    hours_left: 120,
-    words_left: 1000,
-    topics_left: 14,
-    drills_left: 1500,
+    hours_left: 60,
+    words_left: 286,
+    topics_left: 22,
+    drills_left: 1000,
     today_xp: 0,
     days_to_deadline: null,
   };
@@ -617,7 +617,7 @@ if (fam === "accessoryRectangular") {
 
   left.addSpacer(6);
 
-  const footEl = left.addText("⏳ До цели: " + hoursLeft + " ч • " + wordsLeft + " слов • " + topicsLeft + " тем");
+  const footEl = left.addText("⏳ До цели: " + hoursLeft + " ч • " + topicsLeft + " юнитов • " + wordsLeft + " слов");
   footEl.font = Font.semiboldSystemFont(10.8);
   footEl.textColor = new Color("#FFFFFF", 0.82);
   footEl.lineLimit = 1;

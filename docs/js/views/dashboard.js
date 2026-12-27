@@ -8,42 +8,56 @@ function escapeHtml(s = "") {
 
 const GOAL_PRESETS = [
   {
-    id: "jku_c1",
-    label: "🎓 C1 для JKU AI",
-    title: "Уверенный C1 для учёбы в JKU AI",
+    id: "full_textbook",
+    label: "📖 Весь учебник (22 юнита → C1+)",
+    title: "Пройти весь учебник (A1 → C1+ & JKU AI)",
+    goal_target_level: "C1+",
     daily_quest_target: "30",
-    goal_target_hours: "120",
-    goal_target_words: "1000",
-    goal_target_topics: "14",
-    goal_target_drills: "1500",
-  },
-  {
-    id: "sprint_90",
-    label: "🚀 Интенсив 90 дней",
-    title: "Рывок за 90 дней: свободная речь и термины",
-    daily_quest_target: "30",
-    goal_target_hours: "45",
-    goal_target_words: "500",
-    goal_target_topics: "10",
-    goal_target_drills: "900",
-  },
-  {
-    id: "b2_solid",
-    label: "💼 Крепкий B2",
-    title: "Уверенный Upper-Intermediate (B2)",
-    daily_quest_target: "20",
-    goal_target_hours: "80",
-    goal_target_words: "700",
-    goal_target_topics: "12",
+    goal_target_hours: "60",
+    goal_target_words: "286",
+    goal_target_topics: "22",
     goal_target_drills: "1000",
   },
+  {
+    id: "b2_milestone",
+    label: "⚡ Уверенный B2 (13 юнитов)",
+    title: "Пройти Части I–II учебника (A1 → B2)",
+    goal_target_level: "B2",
+    daily_quest_target: "25",
+    goal_target_hours: "35",
+    goal_target_words: "180",
+    goal_target_topics: "13",
+    goal_target_drills: "600",
+  },
+  {
+    id: "jku_intensive",
+    label: "🎓 C1 + JKU AI (интенсив)",
+    title: "Полный учебник + глубокий словарь JKU AI",
+    goal_target_level: "C1+",
+    daily_quest_target: "40",
+    goal_target_hours: "80",
+    goal_target_words: "500",
+    goal_target_topics: "22",
+    goal_target_drills: "1500",
+  },
 ];
+
+const CEFR_ORDER = ["A1", "A2", "B1", "B2", "C1", "C1+"];
+
+function computeLevelProgressPct(currentLevel, targetLevel, unitsPct) {
+  const curIdx = Math.max(0, CEFR_ORDER.indexOf(currentLevel || "A1"));
+  const tgtIdx = Math.max(1, CEFR_ORDER.indexOf(targetLevel || "C1+"));
+  if (curIdx >= tgtIdx) return 100;
+  return Math.max(Math.round((curIdx / tgtIdx) * 100), Math.min(99, unitsPct || 0));
+}
 
 export function renderDashboard(root, ctx) {
   const { data, navigate, refresh, toast } = ctx;
   const { streak, today, weekly, stats, topics, settings, language } = data;
   const gp = data.goal_progress || {
-    title: settings.goal_title || "Уверенный C1 для учёбы в JKU AI",
+    title: settings.goal_title || "Пройти весь учебник (A1 → C1+ & JKU AI)",
+    current_level: "A1",
+    target_level: settings.goal_target_level || "C1+",
     deadline: settings.goal_deadline || "",
     days_to_deadline: null,
     est_daily_minutes_needed: null,
@@ -53,12 +67,19 @@ export function renderDashboard(root, ctx) {
     daily_pct: 0,
     practiced_today: false,
     daily_completed: false,
-    hours_done: 0, hours_target: 120, hours_left: 120, hours_pct: 0,
-    words_done: stats.vocab_mastered || 0, words_target: 1000, words_left: 1000, words_pct: 0,
+    hours_done: 0, hours_target: 60, hours_left: 60, hours_pct: 0,
+    words_done: stats.vocab_mastered || 0, words_target: stats.vocab_total || 286, words_left: stats.vocab_total || 286, words_pct: 0,
+    idioms_done: 0, idioms_total: 0, idioms_left: 0, idioms_pct: 0,
+    collocations_done: 0, collocations_total: 0, collocations_left: 0, collocations_pct: 0,
     topics_done: 0, topics_target: Math.max(1, topics.length), topics_left: topics.length, topics_pct: 0,
-    drills_done: 0, drills_target: 1500, drills_left: 1500, drills_pct: 0,
+    units_done: 0, units_total: Math.max(1, topics.length), units_left: topics.length, units_pct: 0,
+    parts_progress: [],
+    next_unit: null,
+    drills_done: 0, drills_target: 1000, drills_left: 1000, drills_pct: 0,
     overall_pct: 0,
   };
+  const levelPct = computeLevelProgressPct(gp.current_level, gp.target_level, gp.units_pct);
+  const partsLeft = (gp.parts_progress || []).filter((p) => p.done < p.total).length;
 
   updateAppBadge(gp);
 
@@ -141,12 +162,13 @@ export function renderDashboard(root, ctx) {
       </div>
     </div>
 
-    <!-- 2. MEASURABLE PERSONAL GOAL & COUNTDOWN -->
+    <!-- 2. FULL TEXTBOOK GOAL & MEASURABLE COUNTDOWN -->
     <div class="card goal-card" style="margin-bottom: 24px;">
       <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
         <div>
-          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <span class="pill indigo">🎯 Моя измеримая цель</span>
+          <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+            <span class="pill indigo">📖 Цель: весь учебник</span>
+            <span class="pill purple">🎓 ${escapeHtml(gp.current_level || "A1")} → ${escapeHtml(gp.target_level || "C1+")}</span>
             <span class="pill green">${gp.overall_pct}% выполнено</span>
             ${
               gp.days_to_deadline !== null
@@ -154,19 +176,47 @@ export function renderDashboard(root, ctx) {
                 : ""
             }
           </div>
-          <h2 style="margin:8px 0 2px; font-size:20px; letter-spacing:-0.02em;">${escapeHtml(gp.title)}</h2>
+          <h2 style="margin:8px 0 3px; font-size:20px; letter-spacing:-0.02em;">${escapeHtml(gp.title)}</h2>
           <div style="font-size:13px; color:var(--text-secondary);">
-            Сколько ещё осталось до достижения цели — обновляется автоматически после каждого задания.
+            ${
+              gp.units_left > 0
+                ? `Осталось <strong>${gp.units_left}</strong> из ${gp.units_total} юнитов (~${gp.hours_left} ч) до цели уровня <strong>${escapeHtml(gp.target_level || "C1+")}</strong>`
+                : `🎉 Все ${gp.units_total} глав учебника пройдены! Можно закреплять словарь, идиомы и эссе.`
+            }
           </div>
         </div>
         <button class="btn secondary sm" id="toggle-goal-editor-btn">✏️ Настроить цель</button>
       </div>
 
-      <div class="progress-track" style="height:9px; margin-bottom:14px;">
+      <div class="progress-track" style="height:9px; margin-bottom:12px;">
         <div class="progress-fill ${gp.overall_pct >= 100 ? "green" : ""}" style="width:${Math.max(2, gp.overall_pct)}%;"></div>
       </div>
 
-      <div class="grid-4 goal-metrics-grid">
+      ${
+        (gp.parts_progress || []).length
+          ? `<div class="goal-parts-strip" style="margin-bottom:14px;">
+              ${gp.parts_progress
+                .map((p) => {
+                  const isDone = p.done >= p.total && p.total > 0;
+                  return `
+                    <button type="button" class="goal-part-chip ${isDone ? "done" : ""}" data-open-part="${escapeHtml(p.code)}" title="Открыть Часть ${escapeHtml(p.code)} учебника">
+                      <span class="goal-part-name">${isDone ? "✓ " : ""}Часть ${escapeHtml(p.code)} · ${escapeHtml(p.label)}</span>
+                      <span class="goal-part-count">${p.done}/${p.total}</span>
+                    </button>`;
+                })
+                .join("")}
+            </div>`
+          : ""
+      }
+
+      <div class="goal-metrics-grid-6">
+        <div class="goal-metric-tile">
+          <div class="goal-metric-label">📖 Юниты и темы</div>
+          <div class="goal-metric-left">${gp.units_left > 0 ? `Осталось ${gp.units_left}` : "Все пройдены!"}</div>
+          <div class="goal-metric-sub">${gp.units_done} из ${gp.units_total} глав (${gp.units_pct}%)</div>
+          <div class="progress-track" style="margin-top:6px;"><div class="progress-fill" style="width:${gp.units_pct}%;"></div></div>
+        </div>
+
         <div class="goal-metric-tile">
           <div class="goal-metric-label">⏱ Часы изучения</div>
           <div class="goal-metric-left">Осталось ${gp.hours_left} ч</div>
@@ -175,39 +225,63 @@ export function renderDashboard(root, ctx) {
         </div>
 
         <div class="goal-metric-tile">
-          <div class="goal-metric-label">📚 Слова и коллокации</div>
+          <div class="goal-metric-label">🎓 Путь по уровням</div>
+          <div class="goal-metric-left">${escapeHtml(gp.current_level || "A1")} → ${escapeHtml(gp.target_level || "C1+")}</div>
+          <div class="goal-metric-sub">${partsLeft > 0 ? `Осталось ${partsLeft} ${partsLeft === 1 ? "часть" : "части"} учебника` : "Целевой уровень достигнут!"}</div>
+          <div class="progress-track" style="margin-top:6px;"><div class="progress-fill green" style="width:${levelPct}%;"></div></div>
+        </div>
+
+        <div class="goal-metric-tile">
+          <div class="goal-metric-label">📚 Слова и термины</div>
           <div class="goal-metric-left">Осталось ${gp.words_left}</div>
           <div class="goal-metric-sub">Изучено ${gp.words_done} из ${gp.words_target} (${gp.words_pct}%)</div>
           <div class="progress-track" style="margin-top:6px;"><div class="progress-fill green" style="width:${gp.words_pct}%;"></div></div>
         </div>
 
         <div class="goal-metric-tile">
-          <div class="goal-metric-label">🧩 Освоенные темы</div>
-          <div class="goal-metric-left">Осталось ${gp.topics_left}</div>
-          <div class="goal-metric-sub">${gp.topics_done} из ${gp.topics_target} тем ≥80% (${gp.topics_pct}%)</div>
-          <div class="progress-track" style="margin-top:6px;"><div class="progress-fill" style="width:${gp.topics_pct}%;"></div></div>
+          <div class="goal-metric-label">🧩 Коллокации и обороты</div>
+          <div class="goal-metric-left">Осталось ${gp.collocations_left ?? 0}</div>
+          <div class="goal-metric-sub">Изучено ${gp.collocations_done ?? 0} из ${gp.collocations_total ?? 0} (${gp.collocations_pct ?? 0}%)</div>
+          <div class="progress-track" style="margin-top:6px;"><div class="progress-fill" style="width:${gp.collocations_pct ?? 0}%;"></div></div>
         </div>
 
         <div class="goal-metric-tile">
-          <div class="goal-metric-label">✍️ Обороты и задания</div>
-          <div class="goal-metric-left">Осталось ${gp.drills_left}</div>
-          <div class="goal-metric-sub">Выполнено ${gp.drills_done} из ${gp.drills_target} (${gp.drills_pct}%)</div>
-          <div class="progress-track" style="margin-top:6px;"><div class="progress-fill green" style="width:${gp.drills_pct}%;"></div></div>
+          <div class="goal-metric-label">✨ Идиомы и фразовые</div>
+          <div class="goal-metric-left">Осталось ${gp.idioms_left ?? 0}</div>
+          <div class="goal-metric-sub">Изучено ${gp.idioms_done ?? 0} из ${gp.idioms_total ?? 0} (${gp.idioms_pct ?? 0}%)</div>
+          <div class="progress-track" style="margin-top:6px;"><div class="progress-fill green" style="width:${gp.idioms_pct ?? 0}%;"></div></div>
         </div>
+      </div>
+
+      <div class="goal-card-footer">
+        ${
+          gp.next_unit
+            ? `<button class="btn primary sm" id="continue-textbook-btn" data-next-unit="${escapeHtml(gp.next_unit.id)}">
+                📖 Продолжить учебник → Unit ${gp.next_unit.unit_number || ""}: ${escapeHtml(gp.next_unit.title)}
+              </button>`
+            : ""
+        }
+        <button class="btn secondary sm" data-action="courses">📚 Оглавление учебника (${gp.units_total})</button>
       </div>
 
       <!-- Inline Goal Editor (collapsible) -->
       <form id="goal-editor-form" class="goal-editor-box" hidden>
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-          <strong style="font-size:14.5px;">Задай измеримую цель и норму на день</strong>
+          <strong style="font-size:14.5px;">Настрой цель по учебнику и норму на день</strong>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             ${GOAL_PRESETS.map((p) => `<button type="button" class="chip-btn" data-goal-preset="${p.id}">${p.label}</button>`).join("")}
           </div>
         </div>
-        <div class="form-row-2" style="margin-bottom:10px;">
+        <div class="form-row-3" style="margin-bottom:10px;">
           <label class="field">
             <span>Название цели</span>
-            <input type="text" id="g-title" value="${escapeHtml(gp.title)}" placeholder="Например: Уверенный C1 для JKU AI" />
+            <input type="text" id="g-title" value="${escapeHtml(gp.title)}" placeholder="Пройти весь учебник (A1 → C1+)" />
+          </label>
+          <label class="field">
+            <span>Целевой уровень</span>
+            <select id="g-level">
+              ${["B1", "B2", "C1", "C1+"].map((lvl) => `<option value="${lvl}" ${(gp.target_level || "C1+") === lvl ? "selected" : ""}>${lvl}</option>`).join("")}
+            </select>
           </label>
           <label class="field">
             <span>Дедлайн (опционально)</span>
@@ -224,11 +298,11 @@ export function renderDashboard(root, ctx) {
             <input type="number" id="g-hours" min="5" max="2000" value="${gp.hours_target}" />
           </label>
           <label class="field">
-            <span>Цель: слов/фраз</span>
+            <span>Цель: слов (SRS)</span>
             <input type="number" id="g-words" min="20" max="10000" value="${gp.words_target}" />
           </label>
           <label class="field">
-            <span>Цель: тем</span>
+            <span>Цель: юнитов</span>
             <input type="number" id="g-topics" min="1" max="200" value="${gp.topics_target}" />
           </label>
           <label class="field">
@@ -434,6 +508,7 @@ export function renderDashboard(root, ctx) {
       const p = GOAL_PRESETS.find((x) => x.id === btn.getAttribute("data-goal-preset"));
       if (!p) return;
       root.querySelector("#g-title").value = p.title;
+      if (root.querySelector("#g-level")) root.querySelector("#g-level").value = p.goal_target_level || "C1+";
       root.querySelector("#g-daily").value = p.daily_quest_target;
       root.querySelector("#g-hours").value = p.goal_target_hours;
       root.querySelector("#g-words").value = p.goal_target_words;
@@ -442,18 +517,43 @@ export function renderDashboard(root, ctx) {
     });
   });
 
+  root.querySelector("#continue-textbook-btn")?.addEventListener("click", (e) => {
+    const unitId = e.currentTarget.getAttribute("data-next-unit");
+    if (unitId) navigate("courses", { topicId: unitId, step: "theory" });
+    else navigate("courses");
+  });
+
+  root.querySelectorAll("[data-open-part]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const code = btn.getAttribute("data-open-part");
+      const inRange = (u) => {
+        if (code === "I") return u >= 1 && u <= 7;
+        if (code === "II") return u >= 8 && u <= 13;
+        if (code === "III") return u >= 14 && u <= 17;
+        return u >= 18;
+      };
+      const partUnits = topics
+        .filter((t) => t.unit_number && inRange(t.unit_number))
+        .sort((a, b) => a.unit_number - b.unit_number);
+      const target = partUnits.find((t) => (t.progress_pct || 0) < 80) || partUnits[0];
+      if (target) navigate("courses", { topicId: target.id, step: "theory" });
+      else navigate("courses");
+    });
+  });
+
   editorForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
     await api.saveSettings({
-      goal_title: root.querySelector("#g-title").value.trim() || "Моя цель",
+      goal_title: root.querySelector("#g-title").value.trim() || "Пройти весь учебник (A1 → C1+ & JKU AI)",
+      goal_target_level: root.querySelector("#g-level")?.value || "C1+",
       goal_deadline: root.querySelector("#g-deadline").value || "",
       daily_quest_target: String(Math.max(5, Number(root.querySelector("#g-daily").value || 30))),
-      goal_target_hours: String(Math.max(1, Number(root.querySelector("#g-hours").value || 120))),
-      goal_target_words: String(Math.max(10, Number(root.querySelector("#g-words").value || 1000))),
-      goal_target_topics: String(Math.max(1, Number(root.querySelector("#g-topics").value || 14))),
-      goal_target_drills: String(Math.max(20, Number(root.querySelector("#g-drills").value || 1500))),
+      goal_target_hours: String(Math.max(1, Number(root.querySelector("#g-hours").value || 60))),
+      goal_target_words: String(Math.max(10, Number(root.querySelector("#g-words").value || 286))),
+      goal_target_topics: String(Math.max(1, Number(root.querySelector("#g-topics").value || 22))),
+      goal_target_drills: String(Math.max(20, Number(root.querySelector("#g-drills").value || 1000))),
     });
-    toast("Измеримая цель обновлена!");
+    toast("Цель по учебнику обновлена!");
     await refresh();
   });
 
@@ -465,7 +565,9 @@ export function renderDashboard(root, ctx) {
     if (stats.active_errors > 0) navigate("practice", { mode: "weak_spots" });
     else navigate("errors");
   });
-  root.querySelector('[data-action="courses"]')?.addEventListener("click", () => navigate("courses"));
+  root.querySelectorAll('[data-action="courses"]').forEach((el) => {
+    el.addEventListener("click", () => navigate("courses"));
+  });
   root.querySelector('[data-action="writing"]')?.addEventListener("click", () => navigate("writing"));
   root.querySelector('[data-action="studio"]')?.addEventListener("click", () => navigate("studio"));
   root.querySelector('[data-action="settings"]')?.addEventListener("click", () => navigate("settings"));

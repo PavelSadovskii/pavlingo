@@ -231,33 +231,113 @@ def build_bootstrap(lang: str, db_path: str = db.DB_PATH) -> Dict[str, Any]:
     safe_settings["has_openai_key"] = bool(settings.get("openai_api_key", "").strip())
     safe_settings["has_gist_token"] = bool(settings.get("widget_gist_token", "").strip())
 
-    # Measurable Personal Goal & Daily Quest metrics
+    # Textbook-driven Measurable Goal & Daily Quest metrics
+    tb_prog = {}
+    try:
+        tb_prog = json.loads(settings.get("textbook_progress_json", "{}") or "{}")
+    except Exception:
+        tb_prog = {}
+
+    ordered_units = sorted(
+        [t for t in topics_out if t.get("unit_number")],
+        key=lambda t: t.get("unit_number") or 999,
+    )
+    def _unit_pct(t: Dict[str, Any]) -> int:
+        tp = tb_prog.get(t["id"]) or {}
+        score = (25 if tp.get("theory_read") else 0) + (25 if tp.get("quiz_passed") else 0) + round((t.get("progress_pct", 0) / 100.0) * 50)
+        return max(t.get("progress_pct", 0), min(100, score))
+
+    units_total = max(1, len(ordered_units) if ordered_units else len(topics_out))
+    units_done = sum(1 for t in (ordered_units or topics_out) if _unit_pct(t) >= 80)
+    units_left = max(0, units_total - units_done)
+    units_pct = min(100, round((units_done / units_total) * 100))
+
+    next_unit_obj = next((t for t in (ordered_units or topics_out) if _unit_pct(t) < 80), (ordered_units[0] if ordered_units else None))
+    next_unit = {
+        "id": next_unit_obj["id"],
+        "unit_number": next_unit_obj.get("unit_number"),
+        "title": next_unit_obj["title"],
+        "level": next_unit_obj["level"],
+    } if next_unit_obj else None
+
+    part_ranges = [
+        ("I", "A1–B1", [t for t in ordered_units if (t.get("unit_number") or 0) <= 7]),
+        ("II", "B2", [t for t in ordered_units if 8 <= (t.get("unit_number") or 0) <= 13]),
+        ("III", "C1", [t for t in ordered_units if 14 <= (t.get("unit_number") or 0) <= 17]),
+        ("IV", "JKU AI", [t for t in ordered_units if (t.get("unit_number") or 0) >= 18]),
+    ]
+    parts_progress = []
+    for code, lbl, plist in part_ranges:
+        if not plist:
+            continue
+        pdone = sum(1 for t in plist if _unit_pct(t) >= 80)
+        parts_progress.append({"code": code, "label": lbl, "done": pdone, "total": len(plist)})
+
+    # Infer current CEFR level from completed textbook parts
+    p_map = {p["label"]: p for p in parts_progress}
+    current_level = "A1"
+    if units_done >= 2:
+        current_level = "A2"
+    if p_map.get("A1–B1") and p_map["A1–B1"]["done"] >= max(1, p_map["A1–B1"]["total"] - 1):
+        current_level = "B1"
+    if p_map.get("B2") and p_map["B2"]["done"] >= max(1, p_map["B2"]["total"] - 1):
+        current_level = "B2"
+    if p_map.get("C1") and p_map["C1"]["done"] >= max(1, p_map["C1"]["total"] - 1):
+        current_level = "C1"
+    if units_done >= units_total and units_total >= 18:
+        current_level = "C1+"
+
+    # Vocabulary breakdown: Words, Idioms & Phrasal Verbs, Collocations & Expressions
+    conn_v = db.get_connection(db_path)
+    v_rows = conn_v.execute("SELECT term, part_of_speech, topic_tag, repetitions FROM vocabulary WHERE language_code = ?", (lang,)).fetchall()
+    conn_v.close()
+    idiom_rows = [r for r in v_rows if "idiom" in (r["part_of_speech"] or "").lower() or "phrasal" in (r["part_of_speech"] or "").lower() or "идиом" in (r["topic_tag"] or "").lower()]
+    colloc_rows = [
+        r for r in v_rows
+        if r not in idiom_rows and (
+            any(k in (r["part_of_speech"] or "").lower() for k in ("collocation", "construction", "phrase", "connector", "modal"))
+            or " " in (r["term"] or "").strip()
+        )
+    ]
+    idioms_total = len(idiom_rows)
+    idioms_done = sum(1 for r in idiom_rows if (r["repetitions"] or 0) >= 1)
+    idioms_left = max(0, idioms_total - idioms_done)
+    idioms_pct = min(100, round((idioms_done / idioms_total) * 100)) if idioms_total else 100
+
+    collocations_total = len(colloc_rows)
+    collocations_done = sum(1 for r in colloc_rows if (r["repetitions"] or 0) >= 1)
+    collocations_left = max(0, collocations_total - collocations_done)
+    collocations_pct = min(100, round((collocations_done / collocations_total) * 100)) if collocations_total else 100
+
     daily_target = max(5, int(float(settings.get("daily_quest_target", "30") or 30)))
     daily_done = int(today_activity.get("drills_completed", 0)) + int(today_activity.get("words_reviewed", 0)) + int(today_activity.get("speaking_turns", 0))
     daily_remaining = max(0, daily_target - daily_done)
     daily_pct = min(100, round((daily_done / daily_target) * 100)) if daily_target else 100
 
-    hours_target = max(1.0, float(settings.get("goal_target_hours", "120") or 120))
+    raw_hours_setting = settings.get("goal_target_hours", "60") or "60"
+    hours_target = max(1.0, float("60" if raw_hours_setting == "120" and settings.get("goal_title") in ("", "Уверенный C1 для учёбы в JKU AI") else raw_hours_setting))
     hours_done = round(total_minutes / 60.0, 1)
     hours_left = round(max(0.0, hours_target - hours_done), 1)
     hours_pct = min(100, round((hours_done / hours_target) * 100))
 
-    words_target = max(10, int(float(settings.get("goal_target_words", "1000") or 1000)))
+    raw_words_setting = settings.get("goal_target_words", "")
+    words_target = max(10, int(float(str(vocab_total) if raw_words_setting in ("", "1000") and vocab_total > 0 else (raw_words_setting or max(10, vocab_total)))))
     words_done = vocab_studied
     words_left = max(0, words_target - words_done)
     words_pct = min(100, round((words_done / words_target) * 100))
 
-    topics_target = max(1, int(float(settings.get("goal_target_topics", str(max(1, len(topics_out)))) or max(1, len(topics_out)))))
-    topics_done = sum(1 for t in topics_out if t.get("progress_pct", 0) >= 80)
+    raw_topics_setting = settings.get("goal_target_topics", "")
+    topics_target = units_total if raw_topics_setting in ("", "14") else max(1, int(float(raw_topics_setting)))
+    topics_done = units_done
     topics_left = max(0, topics_target - topics_done)
     topics_pct = min(100, round((topics_done / topics_target) * 100))
 
-    drills_target = max(20, int(float(settings.get("goal_target_drills", "1500") or 1500)))
+    drills_target = max(20, int(float(settings.get("goal_target_drills", "1000") or 1000)))
     drills_done = total_drills
     drills_left = max(0, drills_target - drills_done)
     drills_pct = min(100, round((drills_done / drills_target) * 100))
 
-    overall_pct = round((hours_pct + words_pct + topics_pct + drills_pct) / 4)
+    overall_pct = round((units_pct * 0.4 + hours_pct * 0.2 + words_pct * 0.2 + idioms_pct * 0.1 + collocations_pct * 0.1))
     deadline_str = (settings.get("goal_deadline", "") or "").strip()
     days_to_deadline = None
     est_daily_minutes_needed = None
@@ -270,8 +350,14 @@ def build_bootstrap(lang: str, db_path: str = db.DB_PATH) -> Dict[str, Any]:
         except Exception:
             days_to_deadline = None
 
+    raw_title = settings.get("goal_title", "") or ""
+    effective_title = "Пройти весь учебник (A1 → C1+ & JKU AI)" if raw_title in ("", "Уверенный C1 для учёбы в JKU AI") else raw_title
+    target_level = settings.get("goal_target_level", "C1+") or "C1+"
+
     goal_progress = {
-        "title": settings.get("goal_title", "Уверенный C1 для учёбы в JKU AI") or "Моя цель",
+        "title": effective_title,
+        "current_level": current_level,
+        "target_level": target_level,
         "deadline": deadline_str,
         "days_to_deadline": days_to_deadline,
         "est_daily_minutes_needed": est_daily_minutes_needed,
@@ -290,10 +376,24 @@ def build_bootstrap(lang: str, db_path: str = db.DB_PATH) -> Dict[str, Any]:
         "words_target": words_target,
         "words_left": words_left,
         "words_pct": words_pct,
+        "idioms_done": idioms_done,
+        "idioms_total": idioms_total,
+        "idioms_left": idioms_left,
+        "idioms_pct": idioms_pct,
+        "collocations_done": collocations_done,
+        "collocations_total": collocations_total,
+        "collocations_left": collocations_left,
+        "collocations_pct": collocations_pct,
         "topics_done": topics_done,
         "topics_target": topics_target,
         "topics_left": topics_left,
         "topics_pct": topics_pct,
+        "units_done": units_done,
+        "units_total": units_total,
+        "units_left": units_left,
+        "units_pct": units_pct,
+        "parts_progress": parts_progress,
+        "next_unit": next_unit,
         "drills_done": drills_done,
         "drills_target": drills_target,
         "drills_left": drills_left,
