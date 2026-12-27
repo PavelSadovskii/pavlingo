@@ -556,14 +556,19 @@ export async function renderDailyQuest(root, ctx) {
                             </div>`
                           : ""
                       }
-                      ${item.explanation_ru ? `<div style="font-size:13px; color:var(--text-secondary);">${escapeHtml(item.explanation_ru)}</div>` : ""}
+                      ${checkedResult.explanation_ru || item.explanation_ru ? `<div style="font-size:13px; color:var(--text-secondary);">${escapeHtml(checkedResult.explanation_ru || item.explanation_ru)}</div>` : ""}
                       ${
                         !checkedResult.is_correct && checkedResult.remediation
                           ? `<div style="margin-top:6px; padding:9px 11px; border-radius:11px; background:var(--orange-soft); border:1px solid rgba(255,149,0,0.3); display:flex; flex-direction:column; gap:7px;">
                               <div style="font-size:12.5px;">🎯 <strong>${escapeHtml(checkedResult.remediation.category)}:</strong> ${escapeHtml(checkedResult.remediation.tip)}</div>
                               <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                                <button type="button" class="chip-btn" id="dq-rem-theory">📖 Теория (${escapeHtml(checkedResult.remediation.unit_label)})</button>
-                                <button type="button" class="chip-btn" id="dq-rem-drill" style="color:var(--accent); font-weight:700;">⚡ Закрепить эту тему</button>
+                                ${
+                                  checkedResult.remediation.practice_mode === "vocab"
+                                    ? `<button type="button" class="chip-btn" id="dq-rem-vocab-unit" style="color:var(--accent); font-weight:700;">🃏 Слова главы (Quizlet)</button>
+                                       <button type="button" class="chip-btn" id="dq-rem-oxford">📚 Колоды Oxford</button>`
+                                    : `<button type="button" class="chip-btn" id="dq-rem-theory">📖 Теория (${escapeHtml(checkedResult.remediation.unit_label)})</button>
+                                       <button type="button" class="chip-btn" id="dq-rem-drill" style="color:var(--accent); font-weight:700;">⚡ Закрепить эту тему</button>`
+                                }
                               </div>
                             </div>`
                           : ""
@@ -712,6 +717,12 @@ export async function renderDailyQuest(root, ctx) {
       const rem = checkedResult?.remediation;
       if (rem?.topic_id) navigate("practice", { mode: "topic", topicId: rem.topic_id, practiceMode: rem.practice_mode || "cloze" });
     });
+    root.querySelector("#dq-rem-vocab-unit")?.addEventListener("click", () => {
+      const rem = checkedResult?.remediation;
+      if (rem?.topic_id) navigate("courses", { topicId: rem.topic_id, step: "vocab" });
+      else navigate("vocabulary");
+    });
+    root.querySelector("#dq-rem-oxford")?.addEventListener("click", () => navigate("vocabulary"));
     root.querySelector("#dq-speak-ans")?.addEventListener("click", () => say(tType === "vocab_choice" ? item.term : item.target_text));
     root.querySelector("#dq-speak-native")?.addEventListener("click", () => say(nativeSentence));
     root.querySelector("#dq-save-phrase")?.addEventListener("click", async () => {

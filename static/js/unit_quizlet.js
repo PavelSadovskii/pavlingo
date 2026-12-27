@@ -124,13 +124,40 @@ export function getWordStatusBadge(word) {
 }
 
 const MODE_LABELS = {
+  learn: "📖 Сначала выучить → упр.",
   mix: "✨ Умный микс",
+  cloze_ctx: "🧩 Вставка в фразу",
   mc_en_ru: "🇬🇧→🇷🇺 Выбор (EN→RU)",
   mc_ru_en: "🇷🇺→🇬🇧 Выбор (RU→EN)",
   write_en: "⌨️ Написать (RU→EN)",
   write_ru: "✍️ Перевод (EN→RU)",
   flashcard: "🃏 Карточки (Flip)",
 };
+
+function buildContextCloze(word) {
+  const ex = String(word.example_target || "").trim();
+  const rawTerm = String(word.term || "").trim();
+  if (!ex || !rawTerm) return null;
+  const cleanTerm = rawTerm.replace(/^to\s+/i, "").replace(/\([^)]*\)/g, "").replace(/\+\s*v-?ing|\+\s*v1/gi, "").trim();
+  if (!cleanTerm) return null;
+  const escaped = cleanTerm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // Match exact phrase or inflected single word (e.g. cover -> covers/covered/covering)
+  const rx = cleanTerm.includes(" ")
+    ? new RegExp(`\\b${escaped}\\b`, "i")
+    : new RegExp(`\\b${escaped}(?:s|es|ed|d|ing|ies|ied)?\\b`, "i");
+  const m = ex.match(rx);
+  if (m) {
+    return { sentence: ex.replace(rx, "___"), answer: m[0] };
+  }
+  // Fallback stem match (e.g. study -> studied, analyze -> analyzed)
+  if (!cleanTerm.includes(" ") && cleanTerm.length >= 5) {
+    const stem = cleanTerm.slice(0, -1).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const rx2 = new RegExp(`\\b${stem}[a-z]{1,4}\\b`, "i");
+    const m2 = ex.match(rx2);
+    if (m2) return { sentence: ex.replace(rx2, "___"), answer: m2[0] };
+  }
+  return null;
+}
 
 /**
  * Mounts an interactive Quizlet-style Vocabulary Learning Studio inside a container element.
@@ -162,9 +189,13 @@ export function mountUnitQuizlet(container, opts) {
   const ttsRate = Number(settings.tts_rate || 1.0);
   const say = (txt, rate = ttsRate) => speakText(txt, { lang: ttsLang, rate, voiceName: ttsVoice });
 
-  const MIX_CYCLE = ["mc_en_ru", "mc_ru_en", "write_en", "write_ru"];
+  const MIX_CYCLE = ["mc_en_ru", "cloze_ctx", "mc_ru_en", "write_en", "write_ru"];
 
   let sessionMode = initialMode || "mix";
+  let studyPhase = "quiz"; // 'intro' | 'quiz' (used in 'learn' guided mode)
+  let introBatch = [];
+  let introIdx = 0;
+  let introKept = [];
   let queue = [];
   let idx = 0;
   let answered = null; // { isCorrect, typo, chosen, userText, nextDays, shrunk, message }
@@ -175,19 +206,46 @@ export function mountUnitQuizlet(container, opts) {
   let totalAnswered = 0;
   let cleanFirstTry = 0;
 
-  function buildQueue(modeKey) {
+  function sortPrioritizedWords() {
     const today = new Date().toISOString().slice(0, 10);
-    // Prioritize due / new words first, then others
-    const sorted = [...words].sort((a, b) => {
+    return [...words].sort((a, b) => {
       const aDue = !a.last_reviewed_at || (a.next_review_date || "") <= today ? 0 : 1;
       const bDue = !b.last_reviewed_at || (b.next_review_date || "") <= today ? 0 : 1;
       if (aDue !== bDue) return aDue - bDue;
       return (a.interval_days || 0) - (b.interval_days || 0) || (Math.random() - 0.5);
     });
-    const picked = sessionSize > 0 && sorted.length > sessionSize ? sorted.slice(0, sessionSize) : sorted;
+  }
+
+  function resolveTaskType(word, rawType) {
+    if (rawType === "cloze_ctx" && !buildContextCloze(word)) {
+      return "mc_ru_en";
+    }
+    return rawType;
+  }
+
+  function buildQueue(modeKey, customWords = null) {
+    const sorted = customWords ? [...customWords] : sortPrioritizedWords();
+    const picked = !customWords && sessionSize > 0 && sorted.length > sessionSize ? sorted.slice(0, sessionSize) : sorted;
+    if (modeKey === "learn") {
+      // Phase 2 of Learn-Then-Practice: 2 progressive exercises per learned word!
+      // Round 1: Context Cloze (or EN->RU choice), Round 2: Active Spelling / RU->EN recall
+      const pass1 = picked.map((w, i) => ({
+        word: w,
+        taskType: resolveTaskType(w, i % 2 === 0 ? "cloze_ctx" : "mc_en_ru"),
+        isRetry: false,
+        options: null,
+      }));
+      const pass2 = shuffle(picked).map((w, i) => ({
+        word: w,
+        taskType: i % 2 === 0 ? "write_en" : "mc_ru_en",
+        isRetry: false,
+        options: null,
+      }));
+      return [...pass1, ...pass2];
+    }
     return picked.map((w, i) => ({
       word: w,
-      taskType: modeKey === "mix" ? MIX_CYCLE[i % MIX_CYCLE.length] : modeKey,
+      taskType: resolveTaskType(w, modeKey === "mix" ? MIX_CYCLE[i % MIX_CYCLE.length] : modeKey),
       isRetry: false,
       options: null,
     }));
@@ -209,7 +267,6 @@ export function mountUnitQuizlet(container, opts) {
   function startSession(modeKey = sessionMode) {
     stopSpeaking();
     sessionMode = modeKey;
-    queue = buildQueue(sessionMode);
     idx = 0;
     answered = null;
     flipped = false;
@@ -218,6 +275,23 @@ export function mountUnitQuizlet(container, opts) {
     resultsByWord = new Map();
     totalAnswered = 0;
     cleanFirstTry = 0;
+
+    if (sessionMode === "learn") {
+      const sorted = sortPrioritizedWords();
+      introBatch = sorted.slice(0, Math.min(6, sorted.length));
+      introIdx = 0;
+      introKept = [];
+      studyPhase = "intro";
+      queue = [];
+      draw();
+      if (introBatch[0] && settings.auto_play_audio !== "0") {
+        setTimeout(() => say(introBatch[0].term), 180);
+      }
+      return;
+    }
+
+    studyPhase = "quiz";
+    queue = buildQueue(sessionMode);
     draw();
   }
 
@@ -314,7 +388,7 @@ export function mountUnitQuizlet(container, opts) {
       advance();
       return;
     }
-    if (!answered && (entry.taskType === "mc_en_ru" || entry.taskType === "mc_ru_en") && !isInputFocused) {
+    if (!answered && (entry.taskType === "mc_en_ru" || entry.taskType === "mc_ru_en" || entry.taskType === "cloze_ctx") && !isInputFocused) {
       const num = Number(e.key);
       if (num >= 1 && num <= 4) {
         const btn = container.querySelector(`[data-qz-opt="${num - 1}"]`);
@@ -330,6 +404,106 @@ export function mountUnitQuizlet(container, opts) {
   window.addEventListener("keydown", keyHandler);
 
   function draw() {
+    // PHASE 1 OF GUIDED LEARN MODE: Introduce 6 words with audio & example BEFORE exercises!
+    if (studyPhase === "intro") {
+      const w = introBatch[introIdx];
+      if (!w) {
+        // Transition to Phase 2: Active Exercises on the words Pavel just studied!
+        if (!introKept.length) {
+          toast("Все 6 слов отмечены как «Уже знаю»! Подбираем следующую порцию...");
+          startSession("learn");
+          return;
+        }
+        studyPhase = "quiz";
+        queue = buildQueue("learn", introKept);
+        idx = 0;
+        toast(`⚡ Отлично! Теперь закрепим эти ${introKept.length} слов в упражнениях!`);
+        draw();
+        return;
+      }
+
+      const introPct = Math.round((introIdx / Math.max(1, introBatch.length)) * 100);
+      container.innerHTML = `
+        <div class="card qz-card">
+          <div class="qz-topbar">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              ${onExit ? `<button type="button" class="btn ghost sm" id="qz-exit-top" style="padding-left:0;">← К списку слов</button>` : ""}
+              <span class="pill indigo">📖 Этап 1 из 2 · Знакомство со словами</span>
+            </div>
+            <span style="font-size:13px; font-weight:800; color:var(--text-secondary);">Слово ${introIdx + 1} / ${introBatch.length}</span>
+          </div>
+
+          <div class="progress-track" style="margin-bottom:14px;">
+            <div class="progress-fill" style="width:${Math.max(8, introPct)}%;"></div>
+          </div>
+
+          <div class="qz-prompt-block" style="padding:24px 16px;">
+            <div style="display:flex; justify-content:center; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
+              ${w.part_of_speech ? `<span class="pill">${escapeHtml(w.part_of_speech)}</span>` : ""}
+              ${w.level ? `<span class="pill purple">${escapeHtml(w.level)}</span>` : ""}
+            </div>
+            <div class="qz-prompt-main">${escapeHtml(w.term)}</div>
+            <div style="font-size:19px; font-weight:700; color:var(--accent); margin-top:8px;">${escapeHtml(w.translation_ru)}</div>
+            <div style="display:flex; gap:8px; justify-content:center; margin-top:12px;">
+              <button type="button" class="chip-btn" id="qz-intro-say">🔊 Произнести</button>
+              <button type="button" class="chip-btn" id="qz-intro-slow">🐢 0.75x</button>
+            </div>
+            ${
+              w.example_target
+                ? `<div style="margin-top:16px; padding:12px 14px; border-radius:14px; background:var(--bg-elevated); border:1px solid var(--border-hairline); text-align:left;">
+                    <div style="font-size:11.5px; color:var(--text-tertiary); font-weight:700; text-transform:uppercase; margin-bottom:4px;">Живой пример в предложении:</div>
+                    <div style="font-size:14.5px; font-weight:600; line-height:1.45;">«${escapeHtml(w.example_target)}»</div>
+                    ${w.example_ru ? `<div style="font-size:13px; color:var(--text-secondary); margin-top:4px;">${escapeHtml(w.example_ru)}</div>` : ""}
+                  </div>`
+                : ""
+            }
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:9px;">
+            <button type="button" class="btn primary lg" id="qz-intro-keep" style="width:100%; justify-content:center;">
+              ${introIdx + 1 < introBatch.length ? "→ Запомнить и следующее слово" : `⚡ Перейти к упражнениям (${introKept.length + 1} слов) →`}
+            </button>
+            <button type="button" class="btn secondary" id="qz-intro-skip" style="width:100%; justify-content:center; color:var(--green);">
+              ✓ Уже знаю это слово (пропустить на 60 дн.)
+            </button>
+          </div>
+        </div>`;
+
+      container.querySelector("#qz-exit-top")?.addEventListener("click", () => {
+        window.removeEventListener("keydown", keyHandler);
+        stopSpeaking();
+        onExit();
+      });
+      container.querySelector("#qz-intro-say")?.addEventListener("click", () => say(w.term));
+      container.querySelector("#qz-intro-slow")?.addEventListener("click", () => say(w.term, 0.75));
+      container.querySelector("#qz-intro-keep")?.addEventListener("click", () => {
+        introKept.push(w);
+        introIdx += 1;
+        draw();
+        if (studyPhase === "intro" && introBatch[introIdx] && settings.auto_play_audio !== "0") {
+          setTimeout(() => say(introBatch[introIdx].term), 160);
+        }
+      });
+      container.querySelector("#qz-intro-skip")?.addEventListener("click", async () => {
+        try {
+          const res = await api.reviewVocab(w.id, 5);
+          if (res?.item) {
+            Object.assign(w, res.item);
+            if (onWordUpdated) onWordUpdated(res.item);
+          }
+          if (onStatsChanged) onStatsChanged();
+          syncWidgetToGist(lang).catch(() => {});
+          toast(`✓ «${w.term}» пропущено (60 дн.)`);
+        } catch (_) {}
+        introIdx += 1;
+        draw();
+        if (studyPhase === "intro" && introBatch[introIdx] && settings.auto_play_audio !== "0") {
+          setTimeout(() => say(introBatch[introIdx].term), 160);
+        }
+      });
+      return;
+    }
+
     if (idx >= queue.length) {
       // Session Complete Summary
       const summaryRows = Array.from(resultsByWord.values());
@@ -384,6 +558,7 @@ export function mountUnitQuizlet(container, opts) {
     const pct = Math.round((idx / Math.max(1, queue.length)) * 100);
     const nextCleanDays = predictNextCleanDays(w.interval_days);
     const taskBadgeMap = {
+      cloze_ctx: { text: "🧩 Вставь слово в предложение", cls: "green" },
       mc_en_ru: { text: "🇬🇧→🇷🇺 Выбери перевод", cls: "blue" },
       mc_ru_en: { text: "🇷🇺→🇬🇧 Выбери слово", cls: "indigo" },
       write_en: { text: "⌨️ Напиши слово (RU → EN)", cls: "purple" },
@@ -394,7 +569,32 @@ export function mountUnitQuizlet(container, opts) {
 
     let bodyHtml = "";
 
-    if (entry.taskType === "mc_en_ru" || entry.taskType === "mc_ru_en") {
+    if (entry.taskType === "cloze_ctx") {
+      const ctxCloze = buildContextCloze(w) || { sentence: `___ (${w.translation_ru})`, answer: w.term };
+      const optsList = ensureOptions(entry);
+      bodyHtml = `
+        <div class="qz-prompt-block">
+          <div style="font-size:12px; font-weight:700; color:var(--text-tertiary); text-transform:uppercase; margin-bottom:6px;">Подбери нужное слово по смыслу:</div>
+          <div class="qz-prompt-main" style="font-size:20px; line-height:1.4;">${escapeHtml(ctxCloze.sentence)}</div>
+          ${w.example_ru ? `<div class="qz-example-sub">Перевод: ${escapeHtml(w.example_ru)}</div>` : `<div class="qz-example-sub">Подсказка: ${escapeHtml(w.translation_ru)}</div>`}
+        </div>
+        <div class="qz-choice-grid">
+          ${optsList
+            .map((o, oIdx) => {
+              let cls = "dq-choice-btn";
+              if (answered) {
+                if (o.isCorrect) cls += " correct";
+                else if (answered.chosen === oIdx) cls += " wrong";
+              }
+              return `
+                <button type="button" class="${cls}" data-qz-opt="${oIdx}" ${answered ? "disabled" : ""}>
+                  <span class="dq-choice-num">${oIdx + 1}</span>
+                  <span>${escapeHtml(o.label)}</span>
+                </button>`;
+            })
+            .join("")}
+        </div>`;
+    } else if (entry.taskType === "mc_en_ru" || entry.taskType === "mc_ru_en") {
       const optsList = ensureOptions(entry);
       const isEnToRu = entry.taskType === "mc_en_ru";
       bodyHtml = `

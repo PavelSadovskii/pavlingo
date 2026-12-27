@@ -816,8 +816,12 @@ export async function renderCourses(root, ctx) {
               </div>
 
               <div class="qz-launch-bar">
-                <button type="button" class="btn primary lg" id="tb-start-qz-mix">🚀 Учить слова главы (Quizlet-микс)</button>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button type="button" class="btn primary lg" id="tb-start-qz-learn">📖 Сначала выучить → потом упражнения</button>
+                  <button type="button" class="btn secondary lg" id="tb-start-qz-mix">🚀 Сразу Quizlet-микс</button>
+                </div>
                 <div class="qz-mode-strip" style="margin:0;">
+                  <button type="button" class="chip-btn" data-start-qz="cloze_ctx">🧩 Вставка в фразу</button>
                   <button type="button" class="chip-btn" data-start-qz="mc_en_ru">🇬🇧→🇷🇺 Выбор (EN→RU)</button>
                   <button type="button" class="chip-btn" data-start-qz="mc_ru_en">🇷🇺→🇬🇧 Выбор (RU→EN)</button>
                   <button type="button" class="chip-btn" data-start-qz="write_en">⌨️ Написать (RU→EN)</button>
@@ -1307,6 +1311,7 @@ export async function renderCourses(root, ctx) {
         draw();
         scrollTopNow();
       };
+      root.querySelector("#tb-start-qz-learn")?.addEventListener("click", () => launchQuizlet("learn"));
       root.querySelector("#tb-start-qz-mix")?.addEventListener("click", () => launchQuizlet("mix"));
       root.querySelectorAll("[data-start-qz]").forEach((btn) => {
         btn.addEventListener("click", () => launchQuizlet(btn.getAttribute("data-start-qz")));

@@ -232,8 +232,12 @@ export async function renderVocabulary(root, ctx) {
 
           <section class="card tb-section" style="margin-bottom:18px;">
             <div class="qz-launch-bar">
-              <button type="button" class="btn primary lg" id="deck-start-qz-mix">🚀 Учить порцию из ${Math.min(12, deckWords.length)} слов (Quizlet-микс)</button>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn primary lg" id="deck-start-qz-learn">📖 Сначала выучить (6 слов) → сразу упражнения</button>
+                <button type="button" class="btn secondary lg" id="deck-start-qz-mix">🚀 Сразу Quizlet-микс (${Math.min(12, deckWords.length)} слов)</button>
+              </div>
               <div class="qz-mode-strip" style="margin:0;">
+                <button type="button" class="chip-btn" data-deck-qz="cloze_ctx">🧩 Вставка в фразу</button>
                 <button type="button" class="chip-btn" data-deck-qz="mc_en_ru">🇬🇧→🇷🇺 Выбор (EN→RU)</button>
                 <button type="button" class="chip-btn" data-deck-qz="mc_ru_en">🇷🇺→🇬🇧 Выбор (RU→EN)</button>
                 <button type="button" class="chip-btn" data-deck-qz="write_en">⌨️ Написать (RU→EN)</button>
@@ -276,6 +280,11 @@ export async function renderVocabulary(root, ctx) {
         root.querySelector("#deck-back-btn")?.addEventListener("click", () => {
           selectedDeckTag = "";
           draw();
+        });
+        root.querySelector("#deck-start-qz-learn")?.addEventListener("click", () => {
+          activeQuizletMode = "learn";
+          draw();
+          window.scrollTo(0, 0);
         });
         root.querySelector("#deck-start-qz-mix")?.addEventListener("click", () => {
           activeQuizletMode = "mix";

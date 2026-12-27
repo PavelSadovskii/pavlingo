@@ -148,12 +148,86 @@ def compute_word_diff(user_tokens: List[str], target_tokens: List[str]) -> Tuple
 
 
 MODALS = {"must", "mustn't", "should", "shouldn't", "would", "wouldn't", "could", "couldn't", "may", "might", "can", "cannot", "ought"}
+FUNCTION_WORDS = (
+    ARTICLES
+    | PREPOSITIONS
+    | MODALS
+    | AUXILIARIES
+    | {
+        "i", "you", "he", "she", "it", "we", "they", "me", "him", "her", "us", "them",
+        "my", "your", "his", "its", "our", "their", "this", "that", "these", "those",
+        "and", "or", "but", "so", "if", "when", "while", "because", "although", "though",
+        "whereas", "not", "no", "very", "too", "as", "than", "then", "there", "here",
+        "who", "which", "what", "where", "how", "why", "all", "some", "any", "every",
+        "each", "more", "most", "much", "many", "few", "little", "other", "another",
+    }
+)
+
+
+IRREGULAR_VERB_FAMILIES = [
+    {"go", "goes", "went", "gone", "going"},
+    {"do", "does", "did", "done", "doing"},
+    {"have", "has", "had", "having"},
+    {"be", "am", "is", "are", "was", "were", "been", "being"},
+    {"make", "makes", "made", "making"},
+    {"take", "takes", "took", "taken", "taking"},
+    {"write", "writes", "wrote", "written", "writing"},
+    {"see", "sees", "saw", "seen", "seeing"},
+    {"run", "runs", "ran", "running"},
+    {"come", "comes", "came", "coming"},
+    {"get", "gets", "got", "gotten", "getting"},
+    {"give", "gives", "gave", "given", "giving"},
+    {"find", "finds", "found", "finding"},
+    {"think", "thinks", "thought", "thinking"},
+    {"know", "knows", "knew", "known", "knowing"},
+    {"speak", "speaks", "spoke", "spoken", "speaking"},
+    {"say", "says", "said", "saying"},
+    {"buy", "buys", "bought", "buying"},
+    {"bring", "brings", "brought", "bringing"},
+    {"build", "builds", "built", "building"},
+    {"send", "sends", "sent", "sending"},
+    {"spend", "spends", "spent", "spending"},
+    {"keep", "keeps", "kept", "keeping"},
+    {"leave", "leaves", "left", "leaving"},
+    {"feel", "feels", "felt", "feeling"},
+    {"meet", "meets", "met", "meeting"},
+    {"lead", "leads", "led", "leading"},
+    {"understand", "understands", "understood", "understanding"},
+    {"begin", "begins", "began", "begun", "beginning"},
+    {"break", "breaks", "broke", "broken", "breaking"},
+    {"choose", "chooses", "chose", "chosen", "choosing"},
+    {"drive", "drives", "drove", "driven", "driving"},
+    {"eat", "eats", "ate", "eaten", "eating"},
+    {"fall", "falls", "fell", "fallen", "falling"},
+    {"fly", "flies", "flew", "flown", "flying"},
+    {"forget", "forgets", "forgot", "forgotten", "forgetting"},
+    {"grow", "grows", "grew", "grown", "growing"},
+    {"hear", "hears", "heard", "hearing"},
+    {"hold", "holds", "held", "holding"},
+    {"lose", "loses", "lost", "losing"},
+    {"pay", "pays", "paid", "paying"},
+    {"rise", "rises", "rose", "risen", "rising"},
+    {"sell", "sells", "sold", "selling"},
+    {"show", "shows", "showed", "shown", "showing"},
+    {"sit", "sits", "sat", "sitting"},
+    {"sleep", "sleeps", "slept", "sleeping"},
+    {"stand", "stands", "stood", "standing"},
+    {"teach", "teaches", "taught", "teaching"},
+    {"tell", "tells", "told", "telling"},
+    {"wear", "wears", "wore", "worn", "wearing"},
+    {"win", "wins", "won", "winning"},
+]
 
 
 def is_inflection_mismatch(u_word: str, e_word: str) -> bool:
-    """Detect English grammatical ending mismatches (-s/-es/-ies/-ed/-ing), NOT spelling typos."""
+    """Detect English grammatical ending/form mismatches (-s/-es/-ies/-ed/-ing & irregular verbs), NOT vocabulary errors."""
     a, b = u_word.lower(), e_word.lower()
-    if a == b or len(a) < 3 or len(b) < 3:
+    if a == b or len(a) < 2 or len(b) < 2:
+        return False
+    for fam in IRREGULAR_VERB_FAMILIES:
+        if a in fam and b in fam:
+            return True
+    if len(a) < 3 or len(b) < 3:
         return False
     short, long_ = (a, b) if len(a) < len(b) else (b, a)
     # Direct suffix: work -> works, start -> started, read -> reading, fix -> fixes
@@ -200,8 +274,18 @@ def suggest_remediation(
     target_text: str = "",
     topic_id: str = "",
     language_code: str = "en",
+    missing_vocab: List[str] = None,
 ) -> Dict[str, str]:
     """Map an error category + sentence context to the exact Textbook Unit & recommended drill mode."""
+    if category == "Лексика":
+        words_note = f" ({', '.join(missing_vocab[:3])})" if missing_vocab else ""
+        return {
+            "category": "Лексика",
+            "topic_id": topic_id or ("de_a1_start" if language_code == "de" else "en_a1_foundations"),
+            "unit_label": "🃏 Слова главы / Колоды Oxford (Quizlet)",
+            "practice_mode": "vocab",
+            "tip": f"Здесь дело в подборе слов{words_note}, а не в грамматике. Потренируйте лексику в Quizlet или сохраните слово в словарь!",
+        }
     if language_code == "de":
         return {
             "category": category,
@@ -314,8 +398,8 @@ def detect_error_category(
     user_tokens: List[str],
     target_tokens: List[str],
     default_category: str = "Грамматика",
-) -> Tuple[str, bool]:
-    """Infer error category and whether the error is purely a minor spelling typo."""
+) -> Tuple[str, bool, List[str], List[str]]:
+    """Infer error category, whether minor typo, and mismatched content vocabulary lists."""
     changed_user: List[str] = []
     changed_expected: List[str] = []
     only_minor_typos = True
@@ -340,6 +424,10 @@ def detect_error_category(
                     if not (dist <= 1 and len(e_words[0]) >= 4):
                         only_minor_typos = False
             else:
+                # Check if any aligned words inside a multi-word replace are inflection errors
+                for uw in u_words:
+                    if any(is_inflection_mismatch(uw, ew) for ew in e_words):
+                        has_inflection_error = True
                 only_minor_typos = False
         elif op["type"] == "extra":
             changed_user.extend(op["user"].split())
@@ -348,30 +436,54 @@ def detect_error_category(
             changed_expected.extend(op["expected"].split())
             only_minor_typos = False
 
+    u_tok_set = {w.lower() for w in user_tokens}
+    t_tok_set = {w.lower() for w in target_tokens}
+    content_expected = [
+        w for w in changed_expected
+        if len(w) >= 3 and w.lower() not in FUNCTION_WORDS and w.lower() not in u_tok_set
+    ]
+    content_user = [
+        w for w in changed_user
+        if len(w) >= 3 and w.lower() not in FUNCTION_WORDS and w.lower() not in t_tok_set
+    ]
+
     if not has_changes:
-        return default_category, False
+        return default_category, False, [], []
 
     if only_minor_typos:
-        return "Орфография", True
+        return "Орфография", True, [], []
 
     if is_word_order_error(user_tokens, target_tokens):
-        return "Порядок слов", False
+        return "Порядок слов", False, [], []
 
     changed_all = set(changed_user) | set(changed_expected)
     if changed_all and changed_all.issubset(ARTICLES):
-        return "Артикли", False
+        return "Артикли", False, [], []
     if changed_all & PREPOSITIONS and len(changed_all - PREPOSITIONS) == 0:
-        return "Предлоги", False
-    if has_inflection_error:
-        return "Окончания и формы", False
-    if changed_all & MODALS:
-        return "Модальные", False
-    if changed_all & AUXILIARIES:
-        return "Времена", False
-    if len(changed_user) == 1 and len(changed_expected) == 1 and levenshtein(changed_user[0], changed_expected[0]) <= 2:
-        return "Орфография", False
+        return "Предлоги", False, [], []
+    if has_inflection_error and len(content_expected) <= 1:
+        return "Окончания и формы", False, content_expected, content_user
 
-    return default_category or "Грамматика", False
+    # Vocabulary mismatch: user missed or replaced real content words (e.g. captures/hands vs covers/basics)
+    if content_expected and not has_inflection_error:
+        non_gram_miss = not (changed_all & MODALS) and not (changed_all & AUXILIARIES)
+        if non_gram_miss or len(content_expected) >= 2:
+            return "Лексика", False, content_expected, content_user
+
+    if has_inflection_error:
+        return "Окончания и формы", False, content_expected, content_user
+    if changed_all & MODALS:
+        return "Модальные", False, content_expected, content_user
+    if changed_all & AUXILIARIES:
+        return "Времена", False, content_expected, content_user
+    if len(changed_user) == 1 and len(changed_expected) == 1 and levenshtein(changed_user[0], changed_expected[0]) <= 2:
+        return "Орфография", False, [], []
+
+    # Never falsely fall back to "Окончания и формы" when no ending error occurred
+    safe_default = default_category or "Грамматика"
+    if safe_default == "Окончания и формы" and not has_inflection_error:
+        safe_default = "Лексика" if content_expected else "Конструкции"
+    return safe_default, False, content_expected, content_user
 
 
 def evaluate_answer(
@@ -430,9 +542,18 @@ def evaluate_answer(
             "feedback_short": "Отлично! Точное совпадение.",
         }
 
-    inferred_cat, is_minor_typo = detect_error_category(
+    inferred_cat, is_minor_typo, missing_vocab, wrong_vocab = detect_error_category(
         best_diff, user_tokens, best_target_tokens, default_category
     )
+    dynamic_explanation_ru = ""
+    if inferred_cat == "Лексика" and missing_vocab:
+        exp_str = ", ".join(dict.fromkeys(missing_vocab[:4]))
+        usr_str = ", ".join(dict.fromkeys(wrong_vocab[:3]))
+        dynamic_explanation_ru = (
+            f"Ошибка в подборе лексики (а не в грамматике): вместо «{usr_str}» здесь точнее «{exp_str}»."
+            if usr_str
+            else f"Ошибка в подборе лексики: не хватило ключевых слов «{exp_str}»."
+        )
 
     # Speaking / shadowing has slightly higher tolerance for recognition glitches
     if mode in ("speaking", "shadowing") and best_score >= 90.0:
@@ -464,5 +585,8 @@ def evaluate_answer(
         "matched_target": best_target,
         "diff": best_diff,
         "inferred_category": inferred_cat,
+        "missing_vocab": missing_vocab,
+        "wrong_vocab": wrong_vocab,
+        "dynamic_explanation_ru": dynamic_explanation_ru,
         "feedback_short": f"Есть неточность ({inferred_cat}). Разберите отличие ниже.",
     }

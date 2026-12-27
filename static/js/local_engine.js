@@ -344,9 +344,67 @@ function computeDiff(uToks, tToks) {
 
 const MODALS = new Set(["must", "mustn't", "should", "shouldn't", "would", "wouldn't", "could", "couldn't", "may", "might", "can", "cannot", "ought"]);
 
+const IRREGULAR_VERB_FAMILIES = [
+  ["go", "goes", "went", "gone", "going"],
+  ["do", "does", "did", "done", "doing"],
+  ["have", "has", "had", "having"],
+  ["be", "am", "is", "are", "was", "were", "been", "being"],
+  ["make", "makes", "made", "making"],
+  ["take", "takes", "took", "taken", "taking"],
+  ["write", "writes", "wrote", "written", "writing"],
+  ["see", "sees", "saw", "seen", "seeing"],
+  ["run", "runs", "ran", "running"],
+  ["come", "comes", "came", "coming"],
+  ["get", "gets", "got", "gotten", "getting"],
+  ["give", "gives", "gave", "given", "giving"],
+  ["find", "finds", "found", "finding"],
+  ["think", "thinks", "thought", "thinking"],
+  ["know", "knows", "knew", "known", "knowing"],
+  ["speak", "speaks", "spoke", "spoken", "speaking"],
+  ["say", "says", "said", "saying"],
+  ["buy", "buys", "bought", "buying"],
+  ["bring", "brings", "brought", "bringing"],
+  ["build", "builds", "built", "building"],
+  ["send", "sends", "sent", "sending"],
+  ["spend", "spends", "spent", "spending"],
+  ["keep", "keeps", "kept", "keeping"],
+  ["leave", "leaves", "left", "leaving"],
+  ["feel", "feels", "felt", "feeling"],
+  ["meet", "meets", "met", "meeting"],
+  ["lead", "leads", "led", "leading"],
+  ["understand", "understands", "understood", "understanding"],
+  ["begin", "begins", "began", "begun", "beginning"],
+  ["break", "breaks", "broke", "broken", "breaking"],
+  ["choose", "chooses", "chose", "chosen", "choosing"],
+  ["drive", "drives", "drove", "driven", "driving"],
+  ["eat", "eats", "ate", "eaten", "eating"],
+  ["fall", "falls", "fell", "fallen", "falling"],
+  ["fly", "flies", "flew", "flown", "flying"],
+  ["forget", "forgets", "forgot", "forgotten", "forgetting"],
+  ["grow", "grows", "grew", "grown", "growing"],
+  ["hear", "hears", "heard", "hearing"],
+  ["hold", "holds", "held", "holding"],
+  ["lose", "loses", "lost", "losing"],
+  ["pay", "pays", "paid", "paying"],
+  ["rise", "rises", "rose", "risen", "rising"],
+  ["sell", "sells", "sold", "selling"],
+  ["show", "shows", "showed", "shown", "showing"],
+  ["sit", "sits", "sat", "sitting"],
+  ["sleep", "sleeps", "slept", "sleeping"],
+  ["stand", "stands", "stood", "standing"],
+  ["teach", "teaches", "taught", "teaching"],
+  ["tell", "tells", "told", "telling"],
+  ["wear", "wears", "wore", "worn", "wearing"],
+  ["win", "wins", "won", "winning"],
+].map((arr) => new Set(arr));
+
 function isInflectionMismatch(uWord, eWord) {
   const a = (uWord || "").toLowerCase(), b = (eWord || "").toLowerCase();
-  if (a === b || a.length < 3 || b.length < 3) return false;
+  if (a === b || a.length < 2 || b.length < 2) return false;
+  for (const fam of IRREGULAR_VERB_FAMILIES) {
+    if (fam.has(a) && fam.has(b)) return true;
+  }
+  if (a.length < 3 || b.length < 3) return false;
   const [shortW, longW] = a.length < b.length ? [a, b] : [b, a];
   const tail = longW.slice(shortW.length);
   if (longW.startsWith(shortW) && ["s", "es", "ed", "d", "ing", "er", "est"].includes(tail)) return true;
@@ -380,7 +438,17 @@ function isWordOrderError(uToks, tToks) {
   return false;
 }
 
-function suggestRemediation({ category, targetText = "", topicId = "", languageCode = "en" }) {
+function suggestRemediation({ category, targetText = "", topicId = "", languageCode = "en", missingVocab = [] }) {
+  if (category === "Лексика") {
+    const wordsNote = missingVocab?.length ? ` (${missingVocab.slice(0, 3).join(", ")})` : "";
+    return {
+      category: "Лексика",
+      topic_id: topicId || (languageCode === "de" ? "de_a1_start" : "en_a1_foundations"),
+      unit_label: "🃏 Слова главы / Колоды Oxford (Quizlet)",
+      practice_mode: "vocab",
+      tip: `Здесь дело в подборе слов${wordsNote}, а не в грамматике. Потренируйте лексику в Quizlet или сохраните слово в словарь!`,
+    };
+  }
   if (languageCode === "de") {
     return {
       category,
@@ -518,34 +586,78 @@ function evaluateAnswerLocal({ user_answer, target_text, alternatives = [], lang
   if (best.score === 100) {
     return { status: "correct", is_correct: true, score: 100, matched_target: best.target, diff: best.ops, inferred_category: error_category, feedback_short: "Отлично! Точное совпадение." };
   }
-  // Typo, inflection/ending, word order & grammar category detection
+  // Typo, inflection/ending, word order, vocabulary & grammar category detection
+  const FUNC_WORDS = new Set([
+    ...ARTICLES, ...PREPOSITIONS, ...MODALS, ...AUXILIARIES,
+    "i", "you", "he", "she", "it", "we", "they", "me", "him", "her", "us", "them",
+    "my", "your", "his", "its", "our", "their", "this", "that", "these", "those",
+    "and", "or", "but", "so", "if", "when", "while", "because", "although", "though",
+    "whereas", "not", "no", "very", "too", "as", "than", "then", "there", "here",
+    "who", "which", "what", "where", "how", "why", "all", "some", "any", "every",
+    "each", "more", "most", "much", "many", "few", "little", "other", "another",
+  ]);
   let onlyMinorTypo = true;
   let hasInflectionError = false;
   const changed = [];
+  const changedUser = [];
+  const changedExpected = [];
   for (const op of best.ops) {
     if (op.type === "equal") continue;
     if (op.type === "replace") {
       const uw = op.user.split(" "), ew = op.expected.split(" ");
       changed.push(...uw, ...ew);
+      changedUser.push(...uw);
+      changedExpected.push(...ew);
       if (uw.length === 1 && ew.length === 1 && isInflectionMismatch(uw[0], ew[0])) {
         hasInflectionError = true;
         onlyMinorTypo = false;
-      } else if (!(uw.length === 1 && ew.length === 1 && levenshtein(uw[0], ew[0]) <= 1 && ew[0].length >= 4)) {
+      } else if (uw.length === 1 && ew.length === 1 && levenshtein(uw[0], ew[0]) <= 1 && ew[0].length >= 4) {
+        // minor typo
+      } else {
+        for (const u1 of uw) {
+          if (ew.some((e1) => isInflectionMismatch(u1, e1))) hasInflectionError = true;
+        }
         onlyMinorTypo = false;
       }
+    } else if (op.type === "extra") {
+      const uw = op.user.split(" ");
+      changed.push(...uw);
+      changedUser.push(...uw);
+      onlyMinorTypo = false;
     } else {
-      changed.push(...(op.user || op.expected).split(" "));
+      const ew = op.expected.split(" ");
+      changed.push(...ew);
+      changedExpected.push(...ew);
       onlyMinorTypo = false;
     }
   }
+  const uTokSet = new Set(uToks.map((w) => w.toLowerCase()));
+  const tTokSet = new Set(best.tToks.map((w) => w.toLowerCase()));
+  const contentExpected = changedExpected.filter((w) => w.length >= 3 && !FUNC_WORDS.has(w.toLowerCase()) && !uTokSet.has(w.toLowerCase()));
+  const contentUser = changedUser.filter((w) => w.length >= 3 && !FUNC_WORDS.has(w.toLowerCase()) && !tTokSet.has(w.toLowerCase()));
+
   let cat = error_category || "Грамматика";
   if (onlyMinorTypo) cat = "Орфография";
   else if (isWordOrderError(uToks, best.tToks)) cat = "Порядок слов";
   else if (changed.length && changed.every((w) => ARTICLES.has(w))) cat = "Артикли";
   else if (changed.length && changed.every((w) => PREPOSITIONS.has(w))) cat = "Предлоги";
+  else if (hasInflectionError && contentExpected.length <= 1) cat = "Окончания и формы";
+  else if (contentExpected.length && !hasInflectionError && ((!changed.some((w) => MODALS.has(w)) && !changed.some((w) => AUXILIARIES.has(w))) || contentExpected.length >= 2)) {
+    cat = "Лексика";
+  }
   else if (hasInflectionError) cat = "Окончания и формы";
   else if (changed.some((w) => MODALS.has(w))) cat = "Модальные";
   else if (changed.some((w) => AUXILIARIES.has(w))) cat = "Времена";
+  else if (cat === "Окончания и формы" && !hasInflectionError) cat = contentExpected.length ? "Лексика" : "Конструкции";
+
+  let dynamic_explanation_ru = "";
+  if (cat === "Лексика" && contentExpected.length) {
+    const expStr = [...new Set(contentExpected)].slice(0, 4).join(", ");
+    const usrStr = [...new Set(contentUser)].slice(0, 3).join(", ");
+    dynamic_explanation_ru = usrStr
+      ? `Ошибка в подборе лексики (а не в грамматике): вместо «${usrStr}» здесь точнее «${expStr}».`
+      : `Ошибка в подборе лексики: не хватило ключевых слов «${expStr}».`;
+  }
 
   if ((mode === "speaking" || mode === "shadowing") && best.score >= 90) {
     return { status: "correct", is_correct: true, score: best.score, matched_target: best.target, diff: best.ops, inferred_category: cat, feedback_short: `Отличное произношение! Точность: ${Math.round(best.score)}%.` };
@@ -553,7 +665,7 @@ function evaluateAnswerLocal({ user_answer, target_text, alternatives = [], lang
   if (onlyMinorTypo) {
     return { status: "typo", is_correct: true, score: best.score, matched_target: best.target, diff: best.ops, inferred_category: "Орфография", feedback_short: "Засчитано с небольшой опечаткой." };
   }
-  return { status: "incorrect", is_correct: false, score: best.score, matched_target: best.target, diff: best.ops, inferred_category: cat, feedback_short: `Есть неточность (${cat}). Разберите отличие ниже.` };
+  return { status: "incorrect", is_correct: false, score: best.score, matched_target: best.target, diff: best.ops, inferred_category: cat, missing_vocab: contentExpected, wrong_vocab: contentUser, dynamic_explanation_ru, feedback_short: `Есть неточность (${cat}). Разберите отличие ниже.` };
 }
 
 // ---- Direct Browser Gemini REST API ----
@@ -1383,9 +1495,11 @@ Return STRICT JSON: {"exercises":[{"prompt_ru":"","target_text":"","alternatives
         targetText: (payload.full_target_text || "").trim() || res.matched_target,
         topicId: origEx?.topic_id || "",
         languageCode: payload.language_code,
+        missingVocab: res.missing_vocab || [],
       });
     }
-    return { ...res, logged_error, rehab_result, remediation, explanation_ru: payload.explanation_ru };
+    const finalExplanation = (!res.is_correct && res.dynamic_explanation_ru) ? res.dynamic_explanation_ru : payload.explanation_ru;
+    return { ...res, logged_error, rehab_result, remediation, explanation_ru: finalExplanation };
   },
 
   async getVocab({ lang, filter = "all", tag = "", q = "" }) {

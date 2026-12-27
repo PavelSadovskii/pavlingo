@@ -525,8 +525,13 @@ export async function renderPractice(root, ctx) {
                         ? `<div style="margin-top:6px; padding:9px 11px; border-radius:11px; background:var(--orange-soft); border:1px solid rgba(255,149,0,0.3); display:flex; flex-direction:column; gap:7px;">
                             <div style="font-size:12.5px;">🎯 <strong>${escapeHtml(checkedResult.remediation.category)}:</strong> ${escapeHtml(checkedResult.remediation.tip)}</div>
                             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                              <button type="button" class="chip-btn" id="pr-rem-theory">📖 Теория (${escapeHtml(checkedResult.remediation.unit_label)})</button>
-                              <button type="button" class="chip-btn" id="pr-rem-drill" style="color:var(--accent); font-weight:700;">⚡ Закрепить эту тему</button>
+                              ${
+                                checkedResult.remediation.practice_mode === "vocab"
+                                  ? `<button type="button" class="chip-btn" id="pr-rem-vocab-unit" style="color:var(--accent); font-weight:700;">🃏 Слова главы (Quizlet)</button>
+                                     <button type="button" class="chip-btn" id="pr-rem-oxford">📚 Колоды Oxford (B1–C1)</button>`
+                                  : `<button type="button" class="chip-btn" id="pr-rem-theory">📖 Теория (${escapeHtml(checkedResult.remediation.unit_label)})</button>
+                                     <button type="button" class="chip-btn" id="pr-rem-drill" style="color:var(--accent); font-weight:700;">⚡ Закрепить эту тему</button>`
+                              }
                             </div>
                           </div>`
                         : ""
@@ -672,6 +677,12 @@ export async function renderPractice(root, ctx) {
       const rem = checkedResult?.remediation;
       if (rem?.topic_id) navigate("practice", { mode: "topic", topicId: rem.topic_id, practiceMode: rem.practice_mode || "cloze" });
     });
+    root.querySelector("#pr-rem-vocab-unit")?.addEventListener("click", () => {
+      const rem = checkedResult?.remediation;
+      if (rem?.topic_id) navigate("courses", { topicId: rem.topic_id, step: "vocab" });
+      else navigate("vocabulary");
+    });
+    root.querySelector("#pr-rem-oxford")?.addEventListener("click", () => navigate("vocabulary"));
 
     root.querySelector("#speak-native")?.addEventListener("click", () => say(item.target_text, 1.0));
     root.querySelector("#speak-native-slow")?.addEventListener("click", () => say(item.target_text, 0.75));

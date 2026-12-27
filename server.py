@@ -1432,12 +1432,16 @@ class AppRequestHandler(BaseHTTPRequestHandler):
                         target_text=(body.get("full_target_text") or "").strip() or res["matched_target"],
                         topic_id=orig_tid,
                         language_code=lang,
+                        missing_vocab=res.get("missing_vocab") or [],
                     )
 
                 res["logged_error"] = logged_error
                 res["rehab_result"] = rehab_result
                 res["remediation"] = remediation
-                res["explanation_ru"] = explanation_ru
+                if not res["is_correct"] and res.get("dynamic_explanation_ru"):
+                    res["explanation_ru"] = res["dynamic_explanation_ru"]
+                else:
+                    res["explanation_ru"] = explanation_ru
                 return self._send_json(res)
 
             if path == "/api/srs/review-item":
