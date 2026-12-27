@@ -169,6 +169,138 @@ async function saveTopicStepProgress(settings, topicId, patch) {
   return cur;
 }
 
+const QUIZ_DISTRACTOR_FAMILIES = [
+  ["do", "does", "did", "is", "are", "was", "were", "have", "has", "had"],
+  ["in", "on", "at", "to", "for", "with", "of", "by", "from", "into", "over", "about"],
+  ["a", "an", "the", "this", "that", "some", "any"],
+  ["must", "should", "might", "could", "would", "can", "cannot", "need", "will"],
+  ["which", "that", "who", "whose", "where", "when", "whether", "what"],
+  ["although", "despite", "whereas", "however", "moreover", "since", "unless", "until", "because"],
+  ["always", "usually", "rarely", "never", "just", "already", "yet", "still"],
+];
+
+function matchCasing(word, template) {
+  if (!word) return word;
+  if (template && /^[A-ZÄÖÜ]/.test(template)) {
+    return word[0].toUpperCase() + word.slice(1);
+  }
+  return word.toLowerCase();
+}
+
+function buildSmartQuizDistractors(answer, chapterPool = []) {
+  const clean = String(answer || "").trim();
+  const low = clean.toLowerCase();
+  const out = [];
+  const add = (w) => {
+    const c = matchCasing(String(w || "").trim(), clean);
+    if (!c || c.toLowerCase() === low || out.some((x) => x.toLowerCase() === c.toLowerCase())) return;
+    out.push(c);
+  };
+
+  // 1) Grammatical family distractors (auxiliaries, prepositions, modals, connectors, etc.)
+  for (const fam of QUIZ_DISTRACTOR_FAMILIES) {
+    if (fam.includes(low)) {
+      const shuffled = [...fam].filter((x) => x !== low).sort(() => Math.random() - 0.5);
+      for (const cand of shuffled) {
+        add(cand);
+        if (out.length >= 3) break;
+      }
+    }
+  }
+
+  // 2) Morphological verb/form distractors (-s, -ed, -ing, to + V1)
+  if (out.length < 3 && /^[a-z]+$/i.test(low) && low.length >= 4) {
+    if (low.endsWith("ing")) {
+      const stem = low.slice(0, -3);
+      add(stem);
+      add(stem + "ed");
+      add("to " + stem);
+    } else if (low.endsWith("ed")) {
+      const stem = low.endsWith("ied") ? low.slice(0, -3) + "y" : low.slice(0, -2);
+      add(stem);
+      add(stem + "ing");
+      add(stem + "s");
+    } else if (low.endsWith("s") && !low.endsWith("ss") && !low.endsWith("us")) {
+      const stem = low.endsWith("ies") ? low.slice(0, -3) + "y" : low.slice(0, -1);
+      add(stem);
+      add(stem + "ed");
+      add(stem + "ing");
+    } else {
+      add(low + "s");
+      add(low + "ed");
+      add(low + "ing");
+    }
+  }
+
+  // 3) Same-chapter cloze answers as semantic/contextual distractors
+  const poolShuffled = [...chapterPool].sort(() => Math.random() - 0.5);
+  for (const cand of poolShuffled) {
+    if (out.length >= 3) break;
+    add(cand);
+  }
+
+  // 4) Safe fallback if chapter is tiny
+  for (const fb of ["does", "have", "being", "would"]) {
+    if (out.length >= 3) break;
+    add(fb);
+  }
+  return out.slice(0, 3);
+}
+
+function buildFreshQuizVariant(topic, ch, usedKeys, count = 3) {
+  const candidates = [];
+  const exs = [...(topic.exercises || [])].sort(() => Math.random() - 0.5);
+  const allClozeAnswers = exs.map((e) => e.cloze_answer).filter(Boolean);
+
+  // Source 1: Chapter common mistakes (trap-spotter questions)
+  for (const [mIdx, cm] of (ch.common_mistakes || []).entries()) {
+    if (!cm?.right || !cm?.wrong) continue;
+    const key = `cm_${mIdx}`;
+    if (usedKeys.has(key)) continue;
+    const opts = [cm.right, cm.wrong];
+    // Shuffle options cleanly
+    const order = Math.random() < 0.5 ? [0, 1] : [1, 0];
+    candidates.push({
+      _key: key,
+      question: "Найдите грамматически правильный и естественный вариант:",
+      options: order.map((idx) => opts[idx]),
+      correct_idx: order.indexOf(0),
+      explanation: cm.why || `Правильный вариант: «${cm.right}».`,
+    });
+  }
+
+  // Source 2: Unseen chapter exercises turned into 4-choice Grammar Cloze questions
+  for (const ex of exs) {
+    if (!ex.cloze_sentence || !ex.cloze_answer) continue;
+    const key = `ex_${ex.id}`;
+    if (usedKeys.has(key)) continue;
+    const distractors = buildSmartQuizDistractors(ex.cloze_answer, allClozeAnswers);
+    const rawOpts = [ex.cloze_answer, ...distractors];
+    for (let i = rawOpts.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [rawOpts[i], rawOpts[j]] = [rawOpts[j], rawOpts[i]];
+    }
+    candidates.push({
+      _key: key,
+      question: `Выберите правильное слово для пропуска: «${ex.cloze_sentence}» (${ex.prompt_ru})`,
+      options: rawOpts,
+      correct_idx: rawOpts.indexOf(ex.cloze_answer),
+      explanation: `${ex.explanation_ru || ex.hint || "Правильная форма по правилу главы."} Полная фраза: «${ex.target_text}».`,
+    });
+  }
+
+  // Prefer mixing 1 trap-spotter + 2 cloze-choice questions when available
+  const cmPool = candidates.filter((c) => c._key.startsWith("cm_"));
+  const exPool = candidates.filter((c) => c._key.startsWith("ex_"));
+  const picked = [];
+  if (cmPool.length) picked.push(cmPool.shift());
+  while (picked.length < count && exPool.length) picked.push(exPool.shift());
+  while (picked.length < count && cmPool.length) picked.push(cmPool.shift());
+
+  picked.forEach((q) => usedKeys.add(q._key));
+  return picked;
+}
+
 function buildFallbackChapter(topic) {
   const exs = topic.exercises || [];
   const examples = exs.slice(0, 6).map((ex) => ({
@@ -232,6 +364,9 @@ export async function renderCourses(root, ctx) {
   }
 
   let quizAnswers = {}; // qIdx -> chosen option index
+  let activeQuizQuestions = null; // null = default ch.concept_checks (Variant #1)
+  let quizVariantNum = 1;
+  let usedQuizKeys = new Set();
   let loadedTopic = null;
 
   // Ordered textbook units
@@ -267,6 +402,9 @@ export async function renderCourses(root, ctx) {
     selectedTopicId = topicId;
     activeStep = VALID_STEPS.has(step) ? step : "theory";
     quizAnswers = {};
+    activeQuizQuestions = null;
+    quizVariantNum = 1;
+    usedQuizKeys = new Set();
     loadedTopic = null;
     saveTextbookBookmark(lang, settings, { topicId: selectedTopicId, step: activeStep, active: true });
     await draw();
@@ -288,7 +426,8 @@ export async function renderCourses(root, ctx) {
       const topic = loadedTopic;
       const ch = topic.chapter || buildFallbackChapter(topic);
       const tProg = tbProg[topic.id] || {};
-      const hasQuiz = (ch.concept_checks || []).length > 0;
+      const curQuizList = activeQuizQuestions && activeQuizQuestions.length ? activeQuizQuestions : (ch.concept_checks || []);
+      const hasQuiz = curQuizList.length > 0;
       const doneExCount = (topic.exercises || []).filter((e) => (e.correct_count || 0) > 0).length;
       const totalExCount = (topic.exercises || []).length;
 
@@ -300,7 +439,7 @@ export async function renderCourses(root, ctx) {
       const steps = [
         { id: "theory", num: 1, label: "Теория", icon: "📖", done: Boolean(tProg.theory_read) },
         { id: "examples", num: 2, label: `Примеры (${(ch.examples || []).length})`, icon: "💬", done: Boolean(tProg.examples_seen) },
-        ...(hasQuiz ? [{ id: "quiz", num: 3, label: `Проверка (${ch.concept_checks.length})`, icon: "✅", done: Boolean(tProg.quiz_passed) }] : []),
+        ...(hasQuiz ? [{ id: "quiz", num: 3, label: `Проверка (${curQuizList.length})`, icon: "✅", done: Boolean(tProg.quiz_passed) }] : []),
         { id: "practice", num: hasQuiz ? 4 : 3, label: `Практика (${doneExCount}/${totalExCount})`, icon: "⌨️", done: totalExCount > 0 && doneExCount >= totalExCount },
       ];
 
@@ -440,26 +579,29 @@ export async function renderCourses(root, ctx) {
             </div>
           </div>`;
       } else if (activeStep === "quiz" && hasQuiz) {
-        const totalQ = ch.concept_checks.length;
+        const totalQ = curQuizList.length;
         const answeredCount = Object.keys(quizAnswers).length;
-        const correctCount = ch.concept_checks.filter((q, i) => quizAnswers[i] === q.correct_idx).length;
+        const correctCount = curQuizList.filter((q, i) => quizAnswers[i] === q.correct_idx).length;
         const allAnswered = answeredCount >= totalQ;
 
         stepHtml = `
           <div class="tb-article">
             <section class="card tb-section">
               <div class="section-title" style="margin-bottom:6px;">
-                <span>Быстрая проверка понимания (Concept Check)</span>
-                <span class="pill ${allAnswered ? (correctCount === totalQ ? "green" : "orange") : "blue"}">
-                  ${answeredCount} / ${totalQ} отвечено${allAnswered ? ` • Верно: ${correctCount}/${totalQ}` : ""}
-                </span>
+                <span>Быстрая проверка понимания ${quizVariantNum > 1 ? `· Вариант #${quizVariantNum}` : "(Concept Check)"}</span>
+                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                  ${quizVariantNum > 1 ? `<span class="pill purple">Новые вопросы</span>` : ""}
+                  <span class="pill ${allAnswered ? (correctCount === totalQ ? "green" : "orange") : "blue"}">
+                    ${answeredCount} / ${totalQ} отвечено${allAnswered ? ` • Верно: ${correctCount}/${totalQ}` : ""}
+                  </span>
+                </div>
               </div>
               <p style="margin:0 0 16px; font-size:13.5px; color:var(--text-secondary);">
-                Как в учебниках Oxford Practice Grammar — короткий тест на понимание правил перед основной практикой.
+                Как в учебниках Oxford Practice Grammar — короткий тест на понимание правил перед основной практикой. При повторном запуске подбираются <strong>другие вопросы</strong>.
               </p>
 
               <div style="display:flex; flex-direction:column; gap:16px;">
-                ${ch.concept_checks
+                ${curQuizList
                   .map((q, qIdx) => {
                     const chosen = quizAnswers[qIdx];
                     const isAnswered = chosen !== undefined;
@@ -498,7 +640,7 @@ export async function renderCourses(root, ctx) {
             <div class="tb-step-footer">
               <button class="btn ghost" id="tb-back-examples">← К примерам</button>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                ${allAnswered ? `<button class="btn secondary" id="tb-retry-quiz">🔁 Пройти тест заново</button>` : ""}
+                ${allAnswered ? `<button class="btn secondary" id="tb-retry-quiz">🔀 Другие вопросы (новый вариант)</button>` : ""}
                 <button class="btn primary lg" id="tb-go-practice">Перейти к упражнениям главы →</button>
               </div>
             </div>
@@ -756,24 +898,24 @@ export async function renderCourses(root, ctx) {
           const oIdx = Number(btn.getAttribute("data-quiz-o"));
           if (quizAnswers[qIdx] !== undefined) return;
           quizAnswers[qIdx] = oIdx;
-          const isQCorrect = oIdx === ch.concept_checks[qIdx]?.correct_idx;
+          const isQCorrect = oIdx === curQuizList[qIdx]?.correct_idx;
           api.logActivity({ language_code: lang, xp: isQCorrect ? 6 : 2, drills: 1, minutes: 0.4 })
             .then(() => {
               refresh({ silent: true }).catch(() => {});
               syncWidgetToGist(lang).catch(() => {});
             })
             .catch(() => {});
-          if (Object.keys(quizAnswers).length >= (ch.concept_checks || []).length) {
-            const corr = ch.concept_checks.filter((q, i) => quizAnswers[i] === q.correct_idx).length;
+          if (Object.keys(quizAnswers).length >= curQuizList.length) {
+            const corr = curQuizList.filter((q, i) => quizAnswers[i] === q.correct_idx).length;
             await saveTopicStepProgress(settings, topic.id, {
               theory_read: true,
               examples_seen: true,
-              quiz_passed: corr >= Math.ceil(ch.concept_checks.length * 0.6),
+              quiz_passed: corr >= Math.ceil(curQuizList.length * 0.6),
               quiz_score: corr,
             });
             syncWidgetToGist(lang, { force: true }).catch(() => {});
-            if (corr === ch.concept_checks.length) {
-              toast(`🎉 Отлично! ${corr}/${ch.concept_checks.length} в проверке понимания!`);
+            if (corr === curQuizList.length) {
+              toast(`🎉 Отлично! ${corr}/${curQuizList.length} в проверке понимания!`);
             }
           }
           draw();
@@ -781,6 +923,16 @@ export async function renderCourses(root, ctx) {
       });
       root.querySelector("#tb-back-examples")?.addEventListener("click", () => goStep("examples"));
       root.querySelector("#tb-retry-quiz")?.addEventListener("click", async () => {
+        let fresh = buildFreshQuizVariant(topic, ch, usedQuizKeys, 3);
+        if (!fresh.length) {
+          usedQuizKeys = new Set();
+          fresh = buildFreshQuizVariant(topic, ch, usedQuizKeys, 3);
+        }
+        if (fresh.length) {
+          activeQuizQuestions = fresh;
+          quizVariantNum += 1;
+          toast(`🔀 Подобрано ${fresh.length} новых вопроса по теме!`);
+        }
         quizAnswers = {};
         await draw();
         scrollTopNow();
