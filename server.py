@@ -1921,41 +1921,8 @@ class AppRequestHandler(BaseHTTPRequestHandler):
                 return self._send_json({"submission_id": sub_id, "evaluation": result}, 201)
 
             if path == "/api/import-backup":
-                conn = db.get_connection(self.db_path)
-                imported_vocab = 0
-                for v in body.get("vocabulary", []):
-                    if not v.get("term"):
-                        continue
-                    conn.execute(
-                        """
-                        INSERT OR IGNORE INTO vocabulary
-                        (language_code, term, translation_ru, ipa, part_of_speech, gender, plural_form, verb_forms, example_target, example_ru, topic_tag, level, is_custom, repetitions, ease_factor, interval_days, next_review_date)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                        """,
-                        (
-                            v.get("language_code", "en"),
-                            v["term"],
-                            v.get("translation_ru", ""),
-                            v.get("ipa", ""),
-                            v.get("part_of_speech", ""),
-                            v.get("gender", ""),
-                            v.get("plural_form", ""),
-                            v.get("verb_forms", ""),
-                            v.get("example_target", ""),
-                            v.get("example_ru", ""),
-                            v.get("topic_tag", "Imported"),
-                            v.get("level", "B1"),
-                            v.get("is_custom", 1),
-                            v.get("repetitions", 0),
-                            v.get("ease_factor", 2.5),
-                            v.get("interval_days", 0),
-                            v.get("next_review_date", date.today().isoformat()),
-                        ),
-                    )
-                    imported_vocab += 1
-                conn.commit()
-                conn.close()
-                return self._send_json({"ok": True, "imported_vocab": imported_vocab})
+                res = db.merge_backup_data(body, self.db_path)
+                return self._send_json(res)
 
             return self._send_json({"error": "Not found"}, 404)
 

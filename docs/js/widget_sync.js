@@ -167,84 +167,162 @@ export function computeWidgetPresentation(raw, { now = new Date(), forcedMood = 
 }
 
 let lastGistSyncAt = 0;
+let lastCloudPullAt = 0;
+let cloudSyncPromise = null;
 
-/**
- * Syncs compact widget stats to a Secret GitHub Gist (optional, 100% free).
- * Enables automatic 24/7 iPhone Home Screen widget updates + Mac <-> iPhone sync.
- */
-export async function syncWidgetToGist(lang = "en", { force = false, includeBackup = false } = {}) {
-  const now = Date.now();
-  if (!force && now - lastGistSyncAt < 8000) return { skipped: true };
+const LAST_SYNC_KEY = "pavlingo_last_cloud_sync";
 
-  const settings = await api.getSettings();
-  const token = (settings.widget_gist_token || "").trim();
-  if (!token) return { ok: false, reason: "no_token" };
+function syncBookmarksToLocalStorage(settingsObj = {}) {
+  try {
+    const tp = JSON.parse(settingsObj.textbook_progress_json || "{}") || {};
+    for (const lc of ["en", "de"]) {
+      const remBm = tp[`__loc_${lc}`];
+      if (!remBm || !remBm.topicId) continue;
+      const lsKey = `pavlingo_tb_loc_${lc}`;
+      let cur = null;
+      try { cur = JSON.parse(localStorage.getItem(lsKey) || "null"); } catch (_) {}
+      if (!cur || Number(remBm.updatedAt || 0) > Number(cur.updatedAt || 0)) {
+        localStorage.setItem(lsKey, JSON.stringify(remBm));
+      }
+    }
+  } catch (_) {}
+}
 
-  lastGistSyncAt = now;
-  const payload = await api.getWidgetPayload(lang);
-  const files = {
-    "pavlingo_widget.json": { content: JSON.stringify(payload, null, 2) },
-  };
-  if (includeBackup) {
-    const backup = await api.exportBackup();
-    files["pavlingo_backup.json"] = { content: JSON.stringify(backup) };
+export function getLastCloudSyncLabel() {
+  try {
+    const raw = localStorage.getItem(LAST_SYNC_KEY);
+    if (!raw) return "";
+    const dt = new Date(raw);
+    if (Number.isNaN(dt.getTime())) return "";
+    const diffSec = Math.round((Date.now() - dt.getTime()) / 1000);
+    if (diffSec < 45) return "только что";
+    if (diffSec < 3600) return `${Math.max(1, Math.round(diffSec / 60))} мин назад`;
+    const hh = String(dt.getHours()).padStart(2, "0");
+    const mm = String(dt.getMinutes()).padStart(2, "0");
+    return `${hh}:${mm}`;
+  } catch (_) {
+    return "";
   }
-
-  const gistId = (settings.widget_gist_id || "").trim();
-  const headers = {
-    Accept: "application/vnd.github+json",
-    Authorization: `Bearer ${token}`,
-    "Content-Type": "application/json",
-  };
-
-  let res;
-  if (gistId) {
-    res = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
-      method: "PATCH",
-      headers,
-      body: JSON.stringify({ files }),
-    });
-  } else {
-    res = await fetch("https://api.github.com/gists", {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
-        description: `${payload.brand || "Pavlingo"} — iPhone Widget & Sync`,
-        public: false,
-        files,
-      }),
-    });
-  }
-
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data.message || `GitHub Gist HTTP ${res.status}`);
-  }
-  if (data.id && data.id !== gistId) {
-    await api.saveSettings({ widget_gist_id: data.id });
-  }
-  return { ok: true, gist_id: data.id || gistId, raw_url: data.files?.["pavlingo_widget.json"]?.raw_url || "" };
 }
 
 /**
- * Pulls full progress backup from Secret GitHub Gist (Mac <-> iPhone sync).
+ * Full lossless two-way cloud sync (Pull & Merge -> Push Merged Progress + iPhone Widget)
+ * via Pavel's private GitHub Gist. Safe to call on launch, tab focus, or after any lesson.
  */
-export async function pullBackupFromGist() {
-  const settings = await api.getSettings();
-  const token = (settings.widget_gist_token || "").trim();
-  const gistId = (settings.widget_gist_id || "").trim();
-  if (!token || !gistId) throw new Error("Укажите GitHub Token и Gist ID");
+export async function syncCloudAll(lang = "en", { force = false } = {}) {
+  if (cloudSyncPromise) return cloudSyncPromise;
+  const now = Date.now();
+  if (!force && now - lastGistSyncAt < 12000) return { skipped: true };
 
-  const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
-    headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}` },
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.message || `GitHub Gist HTTP ${res.status}`);
-  const raw = data.files?.["pavlingo_backup.json"]?.content;
-  if (!raw) throw new Error("В этом Gist ещё нет бэкапа — сначала нажмите «Отправить в облако» на другом устройстве.");
-  const backup = JSON.parse(raw);
-  await api.importBackup(backup);
-  return { ok: true, exported_at: backup.exported_at };
+  cloudSyncPromise = (async () => {
+    const settings = await api.getSettings();
+    const token = (settings.widget_gist_token || "").trim();
+    if (!token) return { ok: false, reason: "no_token" };
+
+    const gistId = (settings.widget_gist_id || "").trim();
+    const headers = {
+      Accept: "application/vnd.github+json",
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    };
+
+    let pulledChanges = 0;
+
+    // 1) Pull & lossless merge from Gist first (so we never clobber the other device's progress!)
+    if (gistId && (force || now - lastCloudPullAt > 45000)) {
+      const getRes = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
+        headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}` },
+      });
+      if (getRes.ok) {
+        const gData = await getRes.json().catch(() => ({}));
+        const rawBackup = gData.files?.["pavlingo_backup.json"]?.content;
+        if (rawBackup) {
+          try {
+            const parsed = JSON.parse(rawBackup);
+            const mergeRes = await api.importBackup(parsed);
+            pulledChanges = Number(mergeRes?.changes || 0);
+            if (parsed.settings) syncBookmarksToLocalStorage(parsed.settings);
+          } catch (_) {}
+        }
+        lastCloudPullAt = Date.now();
+      }
+    }
+
+    // 2) Export merged local state + fresh iPhone widget stats and push in 1 single PATCH/POST
+    const [payload, backup] = await Promise.all([
+      api.getWidgetPayload(lang),
+      api.exportBackup(),
+    ]);
+    const files = {
+      "pavlingo_widget.json": { content: JSON.stringify(payload, null, 2) },
+      "pavlingo_backup.json": { content: JSON.stringify(backup) },
+    };
+
+    let res;
+    if (gistId) {
+      res = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({ files }),
+      });
+    } else {
+      res = await fetch("https://api.github.com/gists", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          description: `${payload.brand || "Pavlingo"} — iPhone Widget & Cloud Sync`,
+          public: false,
+          files,
+        }),
+      });
+    }
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.message || `GitHub Gist HTTP ${res.status}`);
+    }
+    const finalGistId = data.id || gistId;
+    if (finalGistId && finalGistId !== gistId) {
+      await api.saveSettings({ widget_gist_id: finalGistId });
+    }
+    lastGistSyncAt = Date.now();
+    lastCloudPullAt = lastGistSyncAt;
+    const syncedAt = new Date().toISOString();
+    try { localStorage.setItem(LAST_SYNC_KEY, syncedAt); } catch (_) {}
+    return {
+      ok: true,
+      gist_id: finalGistId,
+      pulledChanges,
+      syncedAt,
+      raw_url: data.files?.["pavlingo_widget.json"]?.raw_url || "",
+    };
+  })();
+
+  try {
+    return await cloudSyncPromise;
+  } finally {
+    cloudSyncPromise = null;
+  }
+}
+
+/**
+ * Syncs widget stats + full progress backup to Secret GitHub Gist.
+ * Automatically merges cloud changes first to keep Mac <-> iPhone strictly in sync.
+ */
+export async function syncWidgetToGist(lang = "en", { force = false, includeBackup = true } = {}) {
+  if (includeBackup) {
+    return syncCloudAll(lang, { force });
+  }
+  return syncCloudAll(lang, { force });
+}
+
+/**
+ * Pulls and merges full progress backup from Secret GitHub Gist (Mac <-> iPhone sync).
+ */
+export async function pullBackupFromGist(lang = "en") {
+  const res = await syncCloudAll(lang, { force: true });
+  if (!res.ok) throw new Error("Укажите GitHub Token и Gist ID");
+  return res;
 }
 
 /**

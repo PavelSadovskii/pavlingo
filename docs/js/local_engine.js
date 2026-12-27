@@ -1994,28 +1994,272 @@ Return STRICT JSON: {"reply":"...","reply_translation_ru":"...","feedback":{"sco
 
   async exportBackup() {
     await ensureInit();
+    const excluded = new Set(["gemini_api_key", "openai_api_key", "widget_gist_token", "widget_gist_id", "tts_voice_en", "tts_voice_de", "tts_accent_en", "tts_accent_de", "theme"]);
+    const safeSettings = {};
+    for (const [k, v] of Object.entries(dbState.settings || {})) {
+      if (excluded.has(k) || k.includes("api_key") || k.includes("token")) continue;
+      safeSettings[k] = v;
+    }
+    const exercise_progress = Object.entries(dbState.exercise_progress || {}).map(([eid, p]) => ({
+      exercise_id: eid,
+      ...p,
+    }));
+    const vocab_progress = (dbState.vocabulary || []).filter(
+      (v) => v.is_custom === 1 || Boolean(v.last_reviewed_at) || Number(v.repetitions || 0) > 0 || Number(v.interval_days || 0) > 0
+    );
+    const daily_activity = Object.entries(dbState.daily_activity || {}).map(([key, d]) => {
+      const m = key.match(/^(\d{4}-\d{2}-\d{2})_([a-z]+)$/);
+      const ad = d.activity_date || (m ? m[1] : "");
+      const lc = d.language_code || (m ? m[2] : "en");
+      return { activity_date: ad, language_code: lc, ...d };
+    }).filter((d) => d.activity_date);
+
     return {
+      schema_version: 2,
       exported_at: new Date().toISOString(),
-      settings: { ...dbState.settings, gemini_api_key: "", openai_api_key: "" },
-      custom_topics: dbState.custom_topics,
-      custom_exercises: dbState.custom_exercises,
-      vocabulary: dbState.vocabulary,
-      error_journal: dbState.error_journal,
-      writing_submissions: dbState.writing_submissions,
+      settings: safeSettings,
+      custom_topics: dbState.custom_topics || [],
+      custom_exercises: dbState.custom_exercises || [],
+      exercise_progress,
+      vocab_progress,
+      error_journal: dbState.error_journal || [],
+      daily_activity,
+      writing_submissions: (dbState.writing_submissions || []).slice(0, 120),
     };
   },
 
-  async importBackup(data) {
+  async importBackup(data = {}) {
     await ensureInit();
-    let imported = 0;
-    for (const v of data.vocabulary || []) {
-      if (!v.term) continue;
-      if (!dbState.vocabulary.some((x) => x.language_code === v.language_code && x.term.toLowerCase() === v.term.toLowerCase())) {
-        dbState.vocabulary.push({ ...v, id: nextId() });
-        imported++;
+    let merged_vocab = 0;
+    let merged_exercises = 0;
+    let merged_days = 0;
+    let merged_writing = 0;
+    let merged_errors = 0;
+    let merged_topics = 0;
+    let merged_settings = 0;
+
+    // 1. Custom Topics & Exercises
+    for (const t of data.custom_topics || []) {
+      if (!t.id) continue;
+      if (!(dbState.custom_topics || []).some((x) => x.id === t.id)) {
+        const kp = Array.isArray(t.key_patterns) ? t.key_patterns : JSON.parse(t.key_patterns_json || "[]");
+        dbState.custom_topics.push({ ...t, key_patterns: kp, is_custom: 1 });
+        merged_topics++;
       }
     }
+    for (const ex of data.custom_exercises || []) {
+      if (!ex.id) continue;
+      if (!(dbState.custom_exercises || []).some((x) => x.id === ex.id)) {
+        const alts = Array.isArray(ex.alternatives) ? ex.alternatives : JSON.parse(ex.alternatives_json || "[]");
+        dbState.custom_exercises.push({ ...ex, alternatives: alts, is_custom: 1 });
+      }
+    }
+
+    // 2. Daily Activity (monotonic MAX, keyed by `${activity_date}_${language_code}`)
+    for (const d of data.daily_activity || []) {
+      const lc = d.language_code || "en";
+      const ad = d.activity_date || "";
+      if (!ad) continue;
+      const key = `${ad}_${lc}`;
+      const cur = dbState.daily_activity[key];
+      const remMin = Number(d.minutes_spent != null ? d.minutes_spent : (d.minutes_studied || 0));
+      const next = {
+        activity_date: ad,
+        language_code: lc,
+        xp: Math.max(Number(cur?.xp || 0), Number(d.xp || 0)),
+        drills_completed: Math.max(Number(cur?.drills_completed || 0), Number(d.drills_completed || 0)),
+        words_reviewed: Math.max(Number(cur?.words_reviewed || 0), Number(d.words_reviewed || 0)),
+        speaking_turns: Math.max(Number(cur?.speaking_turns || 0), Number(d.speaking_turns || 0)),
+        minutes_spent: Math.max(Number(cur?.minutes_spent || 0), remMin),
+      };
+      if (
+        !cur ||
+        next.xp !== Number(cur.xp || 0) ||
+        next.drills_completed !== Number(cur.drills_completed || 0) ||
+        next.words_reviewed !== Number(cur.words_reviewed || 0) ||
+        next.speaking_turns !== Number(cur.speaking_turns || 0) ||
+        Math.round(next.minutes_spent * 10) !== Math.round(Number(cur.minutes_spent || 0) * 10)
+      ) {
+        dbState.daily_activity[key] = next;
+        merged_days++;
+      }
+    }
+
+    // 3. Exercise Progress (monotonic MAX + newest SRS)
+    const rawEp = data.exercise_progress || [];
+    const epList = Array.isArray(rawEp) ? rawEp : Object.entries(rawEp).map(([eid, v]) => ({ exercise_id: eid, ...v }));
+    for (const ep of epList) {
+      const eid = (ep.exercise_id || "").trim();
+      if (!eid) continue;
+      const cur = dbState.exercise_progress[eid];
+      const rAtt = Number(ep.attempts || 0);
+      const rCor = Number(ep.correct_count || 0);
+      const rTs = String(ep.last_practiced_at || "");
+      if (!cur) {
+        dbState.exercise_progress[eid] = {
+          language_code: ep.language_code || "en",
+          attempts: rAtt,
+          correct_count: rCor,
+          last_practiced_at: rTs || null,
+          srs_reps: Number(ep.srs_reps || 0),
+          srs_ease: Number(ep.srs_ease || 2.5),
+          srs_interval: Number(ep.srs_interval || 0),
+          srs_next_date: String(ep.srs_next_date || ""),
+        };
+        merged_exercises++;
+      } else {
+        const lTs = String(cur.last_practiced_at || "");
+        const nAtt = Math.max(Number(cur.attempts || 0), rAtt);
+        const nCor = Math.max(Number(cur.correct_count || 0), rCor);
+        const useRem = rTs > lTs || (!cur.srs_next_date && Boolean(ep.srs_next_date));
+        const nReps = useRem ? Number(ep.srs_reps || 0) : Number(cur.srs_reps || 0);
+        const nEase = useRem ? Number(ep.srs_ease || 2.5) : Number(cur.srs_ease || 2.5);
+        const nInt = useRem ? Number(ep.srs_interval || 0) : Number(cur.srs_interval || 0);
+        const nNext = useRem ? String(ep.srs_next_date || "") : String(cur.srs_next_date || "");
+        if (nAtt !== Number(cur.attempts || 0) || nCor !== Number(cur.correct_count || 0) || nInt !== Number(cur.srs_interval || 0) || nNext !== String(cur.srs_next_date || "")) {
+          dbState.exercise_progress[eid] = {
+            ...cur,
+            attempts: nAtt,
+            correct_count: nCor,
+            last_practiced_at: rTs > lTs ? rTs : cur.last_practiced_at,
+            srs_reps: nReps,
+            srs_ease: nEase,
+            srs_interval: nInt,
+            srs_next_date: nNext,
+          };
+          merged_exercises++;
+        }
+      }
+    }
+
+    // 4. Vocabulary & SRS Progress
+    const vList = data.vocab_progress != null ? data.vocab_progress : (data.vocabulary || []);
+    for (const v of vList) {
+      const term = (v.term || "").trim();
+      if (!term) continue;
+      const lc = v.language_code || "en";
+      const cur = dbState.vocabulary.find((x) => x.language_code === lc && x.term.toLowerCase() === term.toLowerCase());
+      const rTs = String(v.last_reviewed_at || "");
+      if (!cur) {
+        dbState.vocabulary.push({
+          ...v,
+          id: nextId(),
+          language_code: lc,
+          term,
+          is_custom: v.is_custom != null ? v.is_custom : 1,
+          repetitions: Number(v.repetitions || 0),
+          ease_factor: Number(v.ease_factor || 2.5),
+          interval_days: Number(v.interval_days || 0),
+          next_review_date: v.next_review_date || todayISO(),
+          last_reviewed_at: rTs || null,
+        });
+        merged_vocab++;
+      } else {
+        const lTs = String(cur.last_reviewed_at || "");
+        const remRev = Boolean(rTs) || Number(v.repetitions || 0) > 0 || Number(v.interval_days || 0) > 0;
+        const locRev = Boolean(lTs) || Number(cur.repetitions || 0) > 0 || Number(cur.interval_days || 0) > 0;
+        if (remRev && (rTs > lTs || !locRev)) {
+          cur.repetitions = Number(v.repetitions || 0);
+          cur.ease_factor = Number(v.ease_factor || 2.5);
+          cur.interval_days = Number(v.interval_days || 0);
+          cur.next_review_date = v.next_review_date || cur.next_review_date;
+          cur.last_reviewed_at = rTs || cur.last_reviewed_at;
+          merged_vocab++;
+        }
+      }
+    }
+
+    // 5. Writing Submissions
+    const wsSigs = new Set((dbState.writing_submissions || []).map((w) => `${w.task_id}::${String(w.text_content || "").trim().slice(0, 120)}`));
+    for (const ws of data.writing_submissions || []) {
+      const tid = (ws.task_id || "").trim();
+      const txt = (ws.text_content || "").trim();
+      if (!tid || !txt) continue;
+      const sig = `${tid}::${txt.slice(0, 120)}`;
+      if (wsSigs.has(sig)) continue;
+      wsSigs.add(sig);
+      dbState.writing_submissions.push({
+        id: nextId(),
+        language_code: ws.language_code || "en",
+        task_id: tid,
+        task_title: ws.task_title || "",
+        stage: Number(ws.stage || 1),
+        level: ws.level || "B2",
+        text_content: txt,
+        word_count: Number(ws.word_count || 0),
+        overall_score: Number(ws.overall_score || 0),
+        rubric: ws.rubric || JSON.parse(ws.rubric_json || "{}"),
+        feedback: ws.feedback || JSON.parse(ws.feedback_json || "{}"),
+        created_at: ws.created_at || new Date().toISOString(),
+      });
+      merged_writing++;
+    }
+    dbState.writing_submissions.sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
+
+    // 6. Error Journal
+    for (const err of data.error_journal || []) {
+      const ca = (err.correct_answer || "").trim();
+      if (!ca) continue;
+      const lc = err.language_code || "en";
+      const cur = dbState.error_journal.find((x) => x.language_code === lc && x.correct_answer.toLowerCase() === ca.toLowerCase());
+      const rTs = String(err.updated_at || "");
+      if (!cur) {
+        dbState.error_journal.push({ ...err, id: nextId(), language_code: lc, correct_answer: ca });
+        merged_errors++;
+      } else if (rTs > String(cur.updated_at || "")) {
+        cur.mistake_count = Math.max(Number(cur.mistake_count || 1), Number(err.mistake_count || 1));
+        cur.rehab_streak = Number(err.rehab_streak || 0);
+        cur.status = err.status || cur.status;
+        cur.last_rehab_date = err.last_rehab_date || cur.last_rehab_date;
+        cur.updated_at = rTs;
+        merged_errors++;
+      }
+    }
+
+    // 7. Settings (deep-merge textbook_progress_json + goals; never touch local API keys/tokens/voices)
+    const remS = data.settings || {};
+    if (remS.textbook_progress_json) {
+      let locTp = {};
+      let remTp = {};
+      try { locTp = JSON.parse(dbState.settings.textbook_progress_json || "{}") || {}; } catch (_) {}
+      try { remTp = JSON.parse(remS.textbook_progress_json || "{}") || {}; } catch (_) {}
+      let tpChanged = false;
+      for (const [k, rv] of Object.entries(remTp)) {
+        if (!rv || typeof rv !== "object") continue;
+        const lv = locTp[k];
+        if (!lv || typeof lv !== "object") {
+          locTp[k] = { ...rv };
+          tpChanged = true;
+        } else if (k.startsWith("__loc_")) {
+          if (Number(rv.updatedAt || 0) > Number(lv.updatedAt || 0)) {
+            locTp[k] = { ...rv };
+            tpChanged = true;
+          }
+        } else {
+          const nv = { ...lv };
+          for (const bk of ["theory_read", "examples_seen", "quiz_passed", "writing_done", "vocab_studied"]) {
+            if (rv[bk] && !nv[bk]) { nv[bk] = true; tpChanged = true; }
+          }
+          for (const nk of ["quiz_score", "writing_best_score"]) {
+            if (Number(rv[nk] || 0) > Number(nv[nk] || 0)) { nv[nk] = Number(rv[nk] || 0); tpChanged = true; }
+          }
+          locTp[k] = nv;
+        }
+      }
+      if (tpChanged) {
+        dbState.settings.textbook_progress_json = JSON.stringify(locTp);
+        merged_settings++;
+      }
+    }
+    for (const gk of ["goal_title", "goal_target_level", "goal_deadline", "daily_quest_target", "goal_target_hours", "goal_target_words", "goal_target_topics", "goal_target_drills", "brand_name", "user_name"]) {
+      if (remS[gk] != null && String(remS[gk]).trim() !== "" && dbState.settings[gk] !== String(remS[gk])) {
+        dbState.settings[gk] = String(remS[gk]);
+        merged_settings++;
+      }
+    }
+
     saveDB();
-    return { ok: true, imported_vocab: imported };
+    const changes = merged_vocab + merged_exercises + merged_days + merged_writing + merged_errors + merged_topics + merged_settings;
+    return { ok: true, changes, imported_vocab: merged_vocab, merged_exercises, merged_days, merged_writing, merged_errors, merged_topics, merged_settings };
   },
 };

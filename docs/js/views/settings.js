@@ -1,6 +1,6 @@
 import { api } from "../api.js";
 import { getAvailableVoicesForLang, onVoicesUpdated, speakText } from "../speech.js";
-import { buildScriptableSyncUrl, computeWidgetPresentation, generateScriptableCode, pullBackupFromGist, syncWidgetToGist } from "../widget_sync.js";
+import { buildScriptableSyncUrl, computeWidgetPresentation, generateScriptableCode, getLastCloudSyncLabel, pullBackupFromGist, syncCloudAll, syncWidgetToGist } from "../widget_sync.js";
 
 function escapeHtml(s = "") {
   return String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
@@ -258,14 +258,17 @@ export async function renderSettings(root, ctx) {
         </div>
       </div>
 
-      <!-- Optional Free Cloud Auto-Sync via Secret GitHub Gist -->
+      <!-- Free Two-Way Cloud Auto-Sync (Mac <-> iPhone) + Widget 24/7 via Secret GitHub Gist -->
       <form id="gist-sync-form" class="goal-editor-box" style="margin-top:6px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-          <strong style="font-size:14px;">☁️ Авто-обновление виджета 24/7 + Синхронизация Mac ↔ iPhone (бесплатный секретный GitHub Gist)</strong>
-          <span class="pill ${s.widget_gist_id ? "green" : "orange"}">${s.widget_gist_id ? "Gist подключён" : "Опционально"}</span>
+          <strong style="font-size:14px;">☁️ Авто-синхронизация Mac ↔ iPhone + виджет 24/7 (GitHub Gist)</strong>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            ${getLastCloudSyncLabel() ? `<span class="pill blue">Синхр.: ${escapeHtml(getLastCloudSyncLabel())}</span>` : ""}
+            <span class="pill ${s.widget_gist_id ? "green" : "orange"}">${s.widget_gist_id ? "✓ Подключено" : "Не настроено"}</span>
+          </div>
         </div>
-        <p style="margin:0 0 10px; font-size:12.5px; color:var(--text-secondary);">
-          Чтобы виджет обновлялся <strong>сам без нажатий</strong> и ваш прогресс синхронизировался между MacBook и iPhone: откройте <code>github.com/settings/tokens/new</code>, поставьте <strong>1 галочку <code>gist</code></strong>, создайте токен и вставьте сюда (Gist создастся автоматически, его увидите только вы). После подключения снова скопируйте код виджета — ключ встроится сам!
+        <p style="margin:0 0 10px; font-size:12.5px; color:var(--text-secondary); line-height:1.45;">
+          Автоматически объединяет весь прогресс (пройденные главы и закладку учебника, слова SRS с интервалами 7→14→30→60 дн., страйк, задания дня, тексты и ошибки) <strong>без потерь</strong> при открытии приложения и после занятий. Чтобы подключить второе устройство: скопируйте связку на первом и вставьте на втором!
         </p>
         <div class="form-row-2" style="margin-bottom:10px;">
           <label class="field">
@@ -278,8 +281,9 @@ export async function renderSettings(root, ctx) {
           </label>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-          <button type="submit" class="btn primary sm">☁️ Сохранить и отправить в облако</button>
-          <button type="button" class="btn secondary sm" id="pull-gist-btn">⬇️ Загрузить прогресс из облака</button>
+          <button type="submit" class="btn primary sm">☁️ Синхронизировать сейчас</button>
+          <button type="button" class="btn secondary sm" id="copy-sync-bundle-btn">📋 Скопировать связку для 2-го устройства</button>
+          <button type="button" class="btn secondary sm" id="paste-sync-bundle-btn">📥 Вставить связку</button>
           <span id="gist-sync-status" style="font-size:12.5px; color:var(--text-secondary);"></span>
         </div>
       </form>
@@ -544,7 +548,7 @@ export async function renderSettings(root, ctx) {
     const statusEl = root.querySelector("#gist-sync-status");
     const token = root.querySelector("#set-gist-token").value.trim();
     const gistId = root.querySelector("#set-gist-id").value.trim();
-    statusEl.textContent = "⏳ Сохраняем и отправляем в секретный Gist...";
+    statusEl.textContent = "⏳ Выполняем двустороннюю синхронизацию с GitHub Gist...";
     statusEl.style.color = "var(--text-secondary)";
     try {
       await api.saveSettings({ widget_gist_token: token, widget_gist_id: gistId });
@@ -552,11 +556,13 @@ export async function renderSettings(root, ctx) {
         statusEl.textContent = "Настройки Gist очищены.";
         return;
       }
-      const res = await syncWidgetToGist(lang, { force: true, includeBackup: true });
+      const res = await syncCloudAll(lang, { force: true });
       if (res.gist_id) root.querySelector("#set-gist-id").value = res.gist_id;
-      statusEl.textContent = `✅ Готово! Gist ID: ${res.gist_id} — теперь нажмите «Скопировать код виджета» выше.`;
+      statusEl.textContent = res.pulledChanges > 0
+        ? `✅ Синхронизировано! Подтянуто обновлений: ${res.pulledChanges} · Gist ID: ${res.gist_id}`
+        : `✅ Готово! Gist ID: ${res.gist_id} — прогресс и виджет синхронизированы.`;
       statusEl.style.color = "var(--green)";
-      toast("Виджет и бэкап отправлены в GitHub Gist!");
+      toast("☁️ Прогресс и виджет синхронизированы!");
       await refresh({ silent: true });
     } catch (err) {
       statusEl.textContent = `⚠️ Ошибка Gist: ${err.message}`;
@@ -564,25 +570,44 @@ export async function renderSettings(root, ctx) {
     }
   });
 
-  root.querySelector("#pull-gist-btn")?.addEventListener("click", async () => {
-    const statusEl = root.querySelector("#gist-sync-status");
+  root.querySelector("#copy-sync-bundle-btn")?.addEventListener("click", async () => {
     const token = root.querySelector("#set-gist-token").value.trim();
     const gistId = root.querySelector("#set-gist-id").value.trim();
     if (!token || !gistId) {
-      toast("Введите GitHub Token и Gist ID с первого устройства");
+      toast("Сначала подключите Gist и нажмите «Синхронизировать сейчас»");
       return;
     }
-    statusEl.textContent = "⏳ Загружаем прогресс из облака...";
+    const bundle = JSON.stringify({ pavlingo_sync: 1, token, gist_id: gistId });
     try {
-      await api.saveSettings({ widget_gist_token: token, widget_gist_id: gistId });
-      await pullBackupFromGist();
-      statusEl.textContent = "✅ Прогресс успешно синхронизирован из облака!";
+      await navigator.clipboard.writeText(bundle);
+      toast("📋 Связка скопирована! Откройте Pavlingo на 2-м устройстве → Настройки → «Вставить связку»");
+    } catch (_) {
+      window.prompt("Скопируйте эту связку и вставьте на втором устройстве:", bundle);
+    }
+  });
+
+  root.querySelector("#paste-sync-bundle-btn")?.addEventListener("click", async () => {
+    const statusEl = root.querySelector("#gist-sync-status");
+    let raw = "";
+    try { raw = await navigator.clipboard.readText(); } catch (_) {}
+    if (!raw || !raw.includes("pavlingo_sync")) {
+      raw = window.prompt("Вставьте связку, скопированную с первого устройства:") || "";
+    }
+    if (!raw.trim()) return;
+    try {
+      const parsed = JSON.parse(raw.trim());
+      if (!parsed.token || !parsed.gist_id) throw new Error("Неверный формат связки");
+      root.querySelector("#set-gist-token").value = parsed.token;
+      root.querySelector("#set-gist-id").value = parsed.gist_id;
+      statusEl.textContent = "⏳ Подключаем устройство и объединяем прогресс...";
+      await api.saveSettings({ widget_gist_token: parsed.token, widget_gist_id: parsed.gist_id });
+      const res = await syncCloudAll(lang, { force: true });
+      statusEl.textContent = `✅ Устройство подключено! Подтянуто обновлений: ${res.pulledChanges || 0}.`;
       statusEl.style.color = "var(--green)";
-      toast("Прогресс загружен из облака!");
+      toast("☁️ Устройства связаны и синхронизированы!");
       await refresh();
     } catch (err) {
-      statusEl.textContent = `⚠️ Ошибка загрузки: ${err.message}`;
-      statusEl.style.color = "var(--red)";
+      toast(`Ошибка связки: ${err.message}`);
     }
   });
 

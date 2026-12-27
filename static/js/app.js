@@ -12,7 +12,7 @@ import { renderStudio } from "./views/studio.js";
 import { renderVocabulary } from "./views/vocabulary.js";
 import { renderWriting } from "./views/writing.js";
 import { openSrsWarmupModal } from "./srs_warmup.js";
-import { updateAppBadge } from "./widget_sync.js";
+import { getLastCloudSyncLabel, syncCloudAll, updateAppBadge } from "./widget_sync.js";
 
 const state = {
   route: "dashboard",
@@ -82,6 +82,18 @@ function applySettings(settings) {
   } else {
     dot.classList.remove("live");
     label.textContent = "Smart Offline";
+  }
+
+  // Cloud Sync button indicator
+  const hasGist = Boolean((settings.widget_gist_token || "").trim() || settings.has_gist_token);
+  const lastSync = getLastCloudSyncLabel();
+  for (const id of ["cloud-sync-btn", "mobile-sync-btn"]) {
+    const btn = document.getElementById(id);
+    if (!btn) continue;
+    btn.style.opacity = hasGist ? "1" : "0.52";
+    btn.title = hasGist
+      ? `Облачная синхронизация Mac ↔ iPhone${lastSync ? ` (обновлено: ${lastSync})` : ""}`
+      : "Подключить синхронизацию Mac ↔ iPhone (Настройки)";
   }
 }
 
@@ -216,6 +228,50 @@ async function init() {
     toast(next === "dark" ? "Тёмная тема включена" : "Светлая тема включена");
   });
 
+  // 1-Tap Cloud Sync buttons (Desktop + Mobile)
+  const triggerManualSync = async () => {
+    const s = state.data?.settings || {};
+    const hasGist = Boolean((s.widget_gist_token || "").trim() || s.has_gist_token);
+    if (!hasGist) {
+      navigate("settings", { focusSection: "widget" });
+      toast("Подключите GitHub Gist внизу Настроек для авто-синхронизации Mac ↔ iPhone");
+      return;
+    }
+    toast("☁️ Синхронизируем прогресс с облаком...");
+    try {
+      const res = await syncCloudAll(state.language, { force: true });
+      if (res.ok) {
+        await refresh();
+        toast(
+          res.pulledChanges > 0
+            ? `☁️ Синхронизировано! Подтянуто обновлений: ${res.pulledChanges}`
+            : "☁️ Прогресс полностью синхронизирован между устройствами!"
+        );
+      }
+    } catch (err) {
+      toast(`⚠️ Ошибка синхронизации: ${err.message}`);
+    }
+  };
+  document.getElementById("cloud-sync-btn")?.addEventListener("click", triggerManualSync);
+  document.getElementById("mobile-sync-btn")?.addEventListener("click", triggerManualSync);
+
+  // Automatic background sync when returning to the app/tab
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    const s = state.data?.settings || {};
+    if (!(s.widget_gist_token || "").trim() && !s.has_gist_token) return;
+    syncCloudAll(state.language, { force: false })
+      .then(async (res) => {
+        if (res?.ok && res.pulledChanges > 0) {
+          await refresh();
+          toast("☁️ Прогресс обновлён с другого устройства");
+        } else if (res?.ok) {
+          applySettings(state.data?.settings);
+        }
+      })
+      .catch(() => {});
+  });
+
   // Word Modal events
   document.getElementById("word-modal-close")?.addEventListener("click", closeWordModal);
   document.getElementById("word-modal")?.addEventListener("click", (e) => {
@@ -253,6 +309,20 @@ async function init() {
     const initialSettings = await api.getSettings();
     state.language = initialSettings.active_language || "en";
     await refresh();
+
+    // Automatic cloud sync on startup (lossless two-way merge via secret GitHub Gist)
+    if ((initialSettings.widget_gist_token || "").trim() || initialSettings.has_gist_token) {
+      syncCloudAll(state.language, { force: true })
+        .then(async (res) => {
+          if (res?.ok && res.pulledChanges > 0) {
+            await refresh();
+            toast("☁️ Прогресс синхронизирован с другим устройством");
+          } else if (res?.ok) {
+            applySettings(state.data?.settings);
+          }
+        })
+        .catch(() => {});
+    }
 
     // Auto-launch Quizlet-style SRS Memory Warm-up once per session if already-studied items are due
     const dueWarmup = Number(state.data?.stats?.srs_warmup_due || 0);
