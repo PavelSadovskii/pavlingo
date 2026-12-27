@@ -84,15 +84,21 @@ export function renderDashboard(root, ctx) {
   const partsLeft = (gp.parts_progress || []).filter((p) => p.done < p.total).length;
   const savedTbBm = readTextbookBookmark(language, settings);
   const savedTbTopic = savedTbBm ? topics.find((t) => t.id === savedTbBm.topicId) : null;
+  const fallbackNextTopic = gp.next_unit ? topics.find((t) => t.id === gp.next_unit.id) : null;
   const resumeUnit = savedTbTopic
     ? {
         id: savedTbTopic.id,
         unit_number: savedTbTopic.unit_number,
         title: savedTbTopic.title,
+        level: savedTbTopic.level || "",
         step: savedTbBm.step || "theory",
       }
     : gp.next_unit
-    ? { ...gp.next_unit, step: "theory" }
+    ? {
+        ...gp.next_unit,
+        level: fallbackNextTopic?.level || gp.next_unit.level || "",
+        step: "theory",
+      }
     : null;
 
   updateAppBadge(gp);
@@ -110,30 +116,41 @@ export function renderDashboard(root, ctx) {
 
   const dayMinCredit = gp.daily_min_credit || Math.min(15, gp.daily_target || 30);
   const isDayCredited = Boolean(gp.day_credited || gp.daily_completed || (gp.daily_done || 0) >= dayMinCredit);
-  const heroMood = isDayCredited ? "done" : gp.practiced_today ? "active" : "remind";
-  const heroBadgeText = gp.daily_completed
-    ? "✅ Полный план дня закрыт • Страйк защищён"
-    : isDayCredited
-    ? `✅ День засчитан (${gp.daily_done} заданий) • Страйк 🔥 ${streak} дн. защищён`
-    : gp.practiced_today
-    ? `⚡ В процессе: ${gp.daily_done} из ${dayMinCredit} до зачёта дня (цель ${gp.daily_target})`
-    : streak > 0
-    ? `⏰ Сегодня ещё не занимался — сделай ${dayMinCredit} заданий и защити страйк 🔥 ${streak} дн.`
-    : `⏰ Сделай ${dayMinCredit} заданий в учебнике или миксе — и запусти страйк!`;
+  const tbAllDone = gp.units_left === 0 && gp.units_total > 0;
+  const stepLabel = resumeUnit ? STEP_LABELS[resumeUnit.step] || "Теория" : "";
+  const tbHeroBadge = tbAllDone
+    ? `🏆 Учебник пройден · Уровень ${escapeHtml(gp.target_level || "C2")}`
+    : savedTbTopic
+    ? `📖 Учебник · ${escapeHtml(gp.current_level || "A1")} → ${escapeHtml(gp.target_level || "C2")} · Шаг: ${escapeHtml(stepLabel)}`
+    : `📖 Учебник · ${escapeHtml(gp.current_level || "A1")} → ${escapeHtml(gp.target_level || "C2")}`;
+  const tbHeroTitle = tbAllDone
+    ? `Все ${gp.units_total} глав учебника пройдены!`
+    : resumeUnit
+    ? `Продолжить учебник · Unit ${resumeUnit.unit_number || ""}`
+    : "Продолжить учебник";
+  const unitsWord = gp.units_left === 1 ? "юнит" : gp.units_left >= 2 && gp.units_left <= 4 ? "юнита" : "юнитов";
+  const tbHeroDesc = tbAllDone
+    ? `Отличный результат! Можно закреплять лексику (SRS), идиомы, эссе и свободный разговор с AI.`
+    : resumeUnit
+    ? `<strong>${escapeHtml(resumeUnit.title)}</strong>${resumeUnit.level ? ` (${escapeHtml(resumeUnit.level)})` : ""} — осталось ${gp.units_left} ${unitsWord} (~${gp.hours_left} ч) до уровня ${escapeHtml(gp.target_level || "C2")}.`
+    : `Последовательный курс от базы до ${escapeHtml(gp.target_level || "C2")}: теория, примеры, проверка и практика.`;
+  const tbHeroCta = resumeUnit
+    ? `📖 Продолжить → Unit ${resumeUnit.unit_number || ""}${savedTbTopic ? ` (${escapeHtml(stepLabel)})` : ""}`
+    : "📖 Открыть учебник";
 
-  const heroTitle = gp.daily_completed
-    ? "Отличная работа! План на сегодня закрыт"
+  const dailyStripState = isDayCredited ? "credited" : gp.practiced_today ? "active" : "remind";
+  const dailyStripText = gp.daily_completed
+    ? `✅ <strong>План дня закрыт:</strong> ${gp.daily_done}/${gp.daily_target} заданий · 🔥 ${streak} дн.`
     : isDayCredited
-    ? `День засчитан! Выполнено ${gp.daily_done} из ${gp.daily_target} заданий`
+    ? `✅ <strong>День засчитан:</strong> ${gp.daily_done}/${gp.daily_target} заданий · 🔥 ${streak} дн.`
     : gp.practiced_today
-    ? `Ещё ${Math.max(0, dayMinCredit - gp.daily_done)} до зачёта дня (ост. ${gp.daily_remaining} до полной цели)`
-    : `Ежедневные задания (${gp.daily_target})`;
-
-  const heroCtaLabel = gp.daily_completed
-    ? "⚡ Ещё +10 бонусных заданий"
+    ? `⚡ <strong>Ежедневные задания:</strong> ${gp.daily_done}/${dayMinCredit} до зачёта дня (цель ${gp.daily_target})`
+    : `🎯 <strong>Ежедневные задания:</strong> 0/${dayMinCredit} до зачёта дня (цель ${gp.daily_target})${streak > 0 ? ` · 🔥 ${streak} дн.` : ""}`;
+  const dailyQuickLabel = gp.daily_completed
+    ? "⚡ +10 бонус"
     : gp.practiced_today
-    ? `▶ Продолжить задания (${gp.daily_remaining} ост.)`
-    : `🚀 Начать ежедневные задания (${gp.daily_target})`;
+    ? `▶ Микс (${gp.daily_remaining} ост.)`
+    : "▶ Ежедневный микс";
 
   root.innerHTML = `
     <div class="page-header">
@@ -158,33 +175,45 @@ export function renderDashboard(root, ctx) {
       </div>
     </div>
 
-    <!-- 1. DUOLINGO-STYLE DAILY QUEST HERO -->
-    <div class="daily-hero ${heroMood}">
+    <!-- 1. TEXTBOOK CONTINUE HERO (TOP OF HOME SCREEN) -->
+    <div class="daily-hero tb-hero ${tbAllDone ? "done" : ""}">
       <div class="daily-hero-top">
-        <span class="daily-status-chip">${heroBadgeText}</span>
-        <span class="daily-counter-chip">${gp.daily_done} / ${gp.daily_target} заданий</span>
+        <span class="daily-status-chip">${tbHeroBadge}</span>
+        <span class="daily-counter-chip">${gp.units_done} / ${gp.units_total} глав</span>
       </div>
 
-      <h2 class="daily-hero-title">${heroTitle}</h2>
-      <p class="daily-hero-desc">
-        Ежедневные задания: слова и коллокации (SRS), вставка пропусков, сборка фраз, диктант на слух, перевод RU → EN и работа над ошибками. После них можно дополнительно позаниматься в любом разделе.
-      </p>
+      <h2 class="daily-hero-title">${tbHeroTitle}</h2>
+      <p class="daily-hero-desc">${tbHeroDesc}</p>
 
       <div class="daily-bar-wrap">
         <div class="daily-bar-track">
-          <div class="daily-bar-fill" style="width:${Math.max(gp.daily_done ? 5 : 0, gp.daily_pct)}%;"></div>
+          <div class="daily-bar-fill" style="width:${Math.max(gp.overall_pct ? 4 : 0, gp.overall_pct)}%;"></div>
         </div>
-        <span class="daily-bar-pct">${gp.daily_pct}%</span>
+        <span class="daily-bar-pct">${gp.overall_pct}%</span>
       </div>
 
       <div class="daily-hero-actions">
-        <button class="btn daily-cta-btn lg" id="start-daily-quest-btn">${heroCtaLabel}</button>
+        <button class="btn daily-cta-btn lg" id="continue-textbook-btn" data-next-unit="${escapeHtml(resumeUnit?.id || "")}" data-next-step="${escapeHtml(resumeUnit?.step || "theory")}">${tbHeroCta}</button>
+        <button class="btn daily-ghost-btn sm" data-action="courses-toc">📚 Все ${gp.units_total} глав</button>
+      </div>
+    </div>
+
+    <!-- 2. COMPACT 1-LINE DAILY TASKS STRIP -->
+    <div class="daily-compact-bar ${dailyStripState}">
+      <div class="daily-compact-info">
+        <span class="daily-compact-text">${dailyStripText}</span>
+        <div class="daily-compact-meter" title="${gp.daily_done} / ${gp.daily_target} заданий (${gp.daily_pct}%)">
+          <div class="daily-compact-meter-fill" style="width:${Math.max(gp.daily_done ? 6 : 0, gp.daily_pct)}%;"></div>
+        </div>
+      </div>
+      <div class="daily-compact-actions">
+        <button class="chip-btn daily-compact-primary" id="start-daily-quest-btn">${dailyQuickLabel}</button>
         ${
           (stats.studied_total || 0) > 0
-            ? `<button class="btn daily-ghost-btn sm" id="launch-srs-warmup-btn">🧠 Повторить пройденное${stats.srs_warmup_due > 0 ? ` (${stats.srs_warmup_due})` : ""}</button>`
+            ? `<button class="chip-btn" id="launch-srs-warmup-btn">🧠 Повторить${stats.srs_warmup_due > 0 ? ` (${stats.srs_warmup_due})` : ""}</button>`
             : ""
         }
-        ${gp.practiced_today ? `<a class="btn daily-ghost-btn sm" id="home-sync-widget-btn" href="#">📲 Обновить виджет</a>` : ""}
+        ${gp.practiced_today ? `<a class="chip-btn" id="home-sync-widget-btn" href="#">📲 Виджет</a>` : ""}
       </div>
     </div>
 
@@ -277,17 +306,6 @@ export function renderDashboard(root, ctx) {
           <div class="goal-metric-sub">Изучено ${gp.idioms_done ?? 0} из ${gp.idioms_total ?? 0} (${gp.idioms_pct ?? 0}%)</div>
           <div class="progress-track" style="margin-top:6px;"><div class="progress-fill green" style="width:${gp.idioms_pct ?? 0}%;"></div></div>
         </div>
-      </div>
-
-      <div class="goal-card-footer">
-        ${
-          resumeUnit
-            ? `<button class="btn primary sm" id="continue-textbook-btn" data-next-unit="${escapeHtml(resumeUnit.id)}" data-next-step="${escapeHtml(resumeUnit.step)}">
-                📖 Продолжить учебник → Unit ${resumeUnit.unit_number || ""}: ${escapeHtml(resumeUnit.title)}${savedTbTopic ? ` · ${escapeHtml(STEP_LABELS[resumeUnit.step] || "Теория")}` : ""}
-              </button>`
-            : ""
-        }
-        <button class="btn secondary sm" data-action="courses-toc">📚 Оглавление учебника (${gp.units_total})</button>
       </div>
 
       <!-- Inline Goal Editor (collapsible) -->

@@ -1509,11 +1509,17 @@ input.answer-input {
 .daily-hero {
   border-radius: var(--radius-xl);
   padding: 24px 26px;
-  margin-bottom: 22px;
+  margin-bottom: 14px;
   color: #fff;
   box-shadow: var(--shadow-md);
   position: relative;
   overflow: hidden;
+}
+.daily-hero.tb-hero {
+  background: linear-gradient(135deg, #1E1B4B 0%, #3730A3 54%, #0284C7 100%);
+}
+.daily-hero.tb-hero .daily-bar-fill {
+  background: #34D399;
 }
 .daily-hero.remind {
   background: linear-gradient(135deg, #2B1318 0%, #9A3412 52%, #EA580C 100%);
@@ -1521,7 +1527,8 @@ input.answer-input {
 .daily-hero.active {
   background: linear-gradient(135deg, #0F1E3F 0%, #1D4ED8 58%, #0284C7 100%);
 }
-.daily-hero.done {
+.daily-hero.done,
+.daily-hero.tb-hero.done {
   background: linear-gradient(135deg, #063223 0%, #047857 55%, #10B981 100%);
 }
 .daily-hero-top {
@@ -1606,6 +1613,10 @@ input.answer-input {
   font-weight: 800 !important;
   border: none !important;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
+  max-width: 100%;
 }
 .daily-cta-btn:hover {
   transform: translateY(-1px);
@@ -1618,6 +1629,80 @@ input.answer-input {
 }
 .daily-ghost-btn:hover {
   background: rgba(255, 255, 255, 0.25) !important;
+}
+
+/* Compact 1-Line Daily Tasks Strip */
+.daily-compact-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 11px 16px;
+  margin-bottom: 22px;
+  border-radius: 16px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+.daily-compact-bar.credited {
+  border-color: rgba(16, 185, 129, 0.4);
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.08), var(--bg-elevated) 55%);
+}
+.daily-compact-bar.remind {
+  border-color: rgba(249, 115, 22, 0.32);
+  background: linear-gradient(90deg, rgba(249, 115, 22, 0.06), var(--bg-elevated) 55%);
+}
+.daily-compact-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+  flex: 1 1 260px;
+}
+.daily-compact-text {
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+.daily-compact-meter {
+  width: 64px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.daily-compact-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.35s var(--ease-apple);
+}
+.daily-compact-bar.credited .daily-compact-meter-fill {
+  background: var(--green);
+}
+.daily-compact-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.daily-compact-actions .chip-btn {
+  text-decoration: none;
+  font-size: 12.5px;
+  padding: 6px 11px;
+}
+.daily-compact-primary {
+  background: var(--accent-soft) !important;
+  color: var(--accent) !important;
+  border-color: rgba(0, 122, 255, 0.28) !important;
+  font-weight: 700 !important;
+}
+.daily-compact-primary:hover {
+  background: var(--accent) !important;
+  color: #fff !important;
 }
 
 /* Measurable Goal Metrics */
@@ -1900,6 +1985,16 @@ input.answer-input {
   }
   .daily-hero-title {
     font-size: 20px;
+  }
+  .daily-compact-bar {
+    padding: 10px 13px;
+    gap: 9px;
+  }
+  .daily-compact-text {
+    font-size: 12.5px;
+  }
+  .daily-compact-meter {
+    display: none;
   }
   .dq-choice-grid,
   .widget-preview-row,
