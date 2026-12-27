@@ -97,9 +97,9 @@ export async function renderPractice(root, ctx) {
   let queueMode = params.mode || (params.topicId ? "topic" : "mixed");
   let topicId = params.topicId || "";
 
-  const queueLimit = Number(params.limit || (topicId ? 20 : 10));
-  root.innerHTML = `<div class="loading-state"><div class="spinner"></div><p>Подбираем ${queueLimit} заданий для тренировки...</p></div>`;
-  const qRes = await api.getPracticeQueue({ lang, topicId, mode: queueMode, limit: queueLimit });
+  const queueLimit = Number(params.limit || (topicId ? 10 : 10));
+  root.innerHTML = `<div class="loading-state"><div class="spinner"></div><p>Подбираем уникальные задания для тренировки...</p></div>`;
+  const qRes = await api.getPracticeQueue({ lang, topicId, mode: queueMode, practiceMode: mode, limit: queueLimit });
   let items = qRes.items || [];
 
   if (!items.length) {
@@ -458,8 +458,28 @@ export async function renderPractice(root, ctx) {
     });
 
     root.querySelectorAll("#mode-tabs .seg-btn").forEach((b) => {
-      b.addEventListener("click", () => {
-        mode = b.getAttribute("data-m");
+      b.addEventListener("click", async () => {
+        const nextMode = b.getAttribute("data-m");
+        if (!nextMode || nextMode === mode) return;
+        mode = nextMode;
+        if (queueMode !== "weak_spots") {
+          const freshRes = await api.getPracticeQueue({
+            lang,
+            topicId,
+            mode: queueMode,
+            practiceMode: mode,
+            limit: queueLimit,
+            exclude: Array.from(seenIds),
+          });
+          if (freshRes.items?.length) {
+            items = freshRes.items;
+            freshRes.items.forEach((x) => seenIds.add(x.id));
+            idx = 0;
+            isRetryRound = false;
+            sessionMistakes = [];
+            sessionStats = { correct: 0, total: 0 };
+          }
+        }
         resetCardState(false);
         draw();
       });

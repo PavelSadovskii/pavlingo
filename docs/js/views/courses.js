@@ -503,7 +503,24 @@ export async function renderCourses(root, ctx) {
             </div>
           </div>`;
       } else {
-        // Step 4: Guided Practice Exercises (Exercise A -> B -> C -> D)
+        // Step 4: Guided Practice Exercises (Exercise A -> B -> C -> D, each with its own disjoint sentences!)
+        const stableExs = [...(topic.exercises || [])].sort((a, b) => String(a.id).localeCompare(String(b.id)));
+        const modeMeta = [
+          { key: "cloze", code: "A", pill: "indigo", icon: "🧩", title: "Вставка пропусков (Cloze)", desc: "Закрепить ключевую грамматическую форму и предлоги в контексте" },
+          { key: "builder", code: "B", pill: "purple", icon: "🧱", title: "Сборка фраз (порядок слов)", desc: "Идеально для отработки порядка слов и сложных конструкций (можно перетаскивать!)" },
+          { key: "typing", code: "C", pill: "blue", icon: "⌨️", title: "Полный перевод RU → EN", desc: "Активное воспроизведение с разбором ошибок Smart Diff и Gemini AI" },
+          { key: "dictation", code: "D", pill: "orange", icon: "🎧", title: "Диктант на слух", desc: "Закрепить звучание и правописание фраз из этой главы" },
+        ];
+        const buckets = { cloze: [], builder: [], typing: [], dictation: [] };
+        stableExs.forEach((ex, i) => {
+          const slotKey = stableExs.length >= 4 ? modeMeta[i % 4].key : "cloze";
+          buckets[slotKey].push(ex);
+        });
+        const exBadgeById = {};
+        modeMeta.forEach((m) => {
+          buckets[m.key].forEach((ex) => { exBadgeById[ex.id] = m; });
+        });
+
         stepHtml = `
           <div class="tb-article">
             <section class="card tb-section">
@@ -512,63 +529,48 @@ export async function renderCourses(root, ctx) {
                 <span class="pill ${doneExCount >= totalExCount && totalExCount > 0 ? "green" : "blue"}">Освоено ${doneExCount} / ${totalExCount}</span>
               </div>
               <p style="margin:0 0 16px; font-size:13.5px; color:var(--text-secondary);">
-                Выберите ступень закрепления — рекомендуемый порядок учебника: <strong>Пропуски → Сборка фразы → Перевод → Диктант</strong>.
+                В каждом упражнении (A, B, C, D) — <strong>свой уникальный набор предложений без повторов</strong>. Рекомендуемый порядок: <strong>Пропуски → Сборка → Перевод → Диктант</strong>.
               </p>
 
               <div class="grid-2" style="gap:12px; margin-bottom:20px;">
-                <div class="card interactive tb-ex-launcher" data-launch-mode="cloze">
-                  <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span class="pill indigo">Упражнение A</span>
-                    <span style="font-size:20px;">🧩</span>
-                  </div>
-                  <strong style="font-size:16px; margin-top:6px;">Вставка пропусков (Cloze)</strong>
-                  <span style="font-size:13px; color:var(--text-secondary);">Закрепить ключевую грамматическую форму и предлоги в контексте</span>
-                </div>
-
-                <div class="card interactive tb-ex-launcher" data-launch-mode="builder">
-                  <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span class="pill purple">Упражнение B</span>
-                    <span style="font-size:20px;">🧱</span>
-                  </div>
-                  <strong style="font-size:16px; margin-top:6px;">Сборка фраз (порядок слов)</strong>
-                  <span style="font-size:13px; color:var(--text-secondary);">Идеально для отработки инверсии и сложных конструкций (можно перетаскивать!)</span>
-                </div>
-
-                <div class="card interactive tb-ex-launcher" data-launch-mode="typing">
-                  <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span class="pill blue">Упражнение C</span>
-                    <span style="font-size:20px;">⌨️</span>
-                  </div>
-                  <strong style="font-size:16px; margin-top:6px;">Полный перевод RU → EN</strong>
-                  <span style="font-size:13px; color:var(--text-secondary);">Активное воспроизведение с разбором ошибок Smart Diff и Gemini AI</span>
-                </div>
-
-                <div class="card interactive tb-ex-launcher" data-launch-mode="dictation">
-                  <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span class="pill orange">Упражнение D</span>
-                    <span style="font-size:20px;">🎧</span>
-                  </div>
-                  <strong style="font-size:16px; margin-top:6px;">Диктант на слух</strong>
-                  <span style="font-size:13px; color:var(--text-secondary);">Закрепить звучание и правописание фраз из этой главы</span>
-                </div>
+                ${modeMeta
+                  .map((m) => {
+                    const list = buckets[m.key];
+                    const mDone = list.filter((e) => (e.correct_count || 0) > 0).length;
+                    const mTotal = list.length || totalExCount;
+                    return `
+                    <div class="card interactive tb-ex-launcher" data-launch-mode="${m.key}">
+                      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                        <span class="pill ${m.pill}">Упражнение ${m.code} • ${mDone}/${mTotal}</span>
+                        <span style="font-size:20px;">${m.icon}</span>
+                      </div>
+                      <strong style="font-size:16px; margin-top:6px;">${m.title}</strong>
+                      <span style="font-size:13px; color:var(--text-secondary);">${m.desc}</span>
+                    </div>`;
+                  })
+                  .join("")}
               </div>
 
               <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
-                <div class="tb-section-label" style="margin:0;">Все фразы в этой главе (${totalExCount})</div>
+                <div class="tb-section-label" style="margin:0;">Все уникальные фразы в этой главе (${totalExCount})</div>
                 <button class="btn secondary sm" id="tb-gen-more-btn">⚡ +10 новых заданий по этой главе ${settings.has_gemini_key ? "(Gemini AI)" : ""}</button>
               </div>
               <div style="display:flex; flex-direction:column; gap:8px; max-height:340px; overflow-y:auto;">
-                ${(topic.exercises || [])
-                  .map(
-                    (ex, i) => `
+                ${stableExs
+                  .map((ex, i) => {
+                    const bm = exBadgeById[ex.id];
+                    return `
                   <div style="padding:10px 13px; border-radius:12px; background:var(--bg-canvas); border:1px solid var(--border-hairline); display:flex; justify-content:space-between; align-items:center; gap:10px;">
                     <div>
                       <div style="font-size:13.5px; font-weight:600;">${i + 1}. ${escapeHtml(ex.prompt_ru)}</div>
                       <div style="font-size:12px; color:var(--text-secondary); margin-top:2px;">${escapeHtml(ex.hint || ex.error_category)}</div>
                     </div>
-                    ${ex.correct_count > 0 ? `<span class="pill green">✓</span>` : `<span class="pill">Новое</span>`}
-                  </div>`
-                  )
+                    <div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">
+                      ${bm ? `<span class="pill ${bm.pill}" title="${bm.title}">${bm.code}</span>` : ""}
+                      ${ex.correct_count > 0 ? `<span class="pill green">✓</span>` : `<span class="pill">Новое</span>`}
+                    </div>
+                  </div>`;
+                  })
                   .join("")}
               </div>
             </section>

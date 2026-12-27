@@ -1158,7 +1158,7 @@ export const localEngine = {
     return { ok: true };
   },
 
-  async getPracticeQueue({ lang, topicId = "", mode = "topic", limit = 10, exclude = [] }) {
+  async getPracticeQueue({ lang, topicId = "", mode = "topic", practiceMode = "", limit = 10, exclude = [] }) {
     await ensureInit();
     const excludeSet = new Set(exclude || []);
     if (mode === "weak_spots") {
@@ -1189,6 +1189,27 @@ export const localEngine = {
     }));
     if (topicId) pool = pool.filter((e) => e.topic_id === topicId);
     else if (mode === "jku") pool = pool.filter((e) => topicsById[e.topic_id]?.track === "jku_ai");
+
+    // Disjoint deterministic partition per practiceMode so Cloze, Builder, Typing, Dictation, Speaking never repeat sentences
+    const pmode = String(practiceMode || "").toLowerCase();
+    if (pmode) {
+      const stable = [...pool].sort((a, b) => String(a.id).localeCompare(String(b.id)));
+      if (topicId) {
+        const slotMap = { cloze: 0, builder: 1, typing: 2, dictation: 3 };
+        if (pmode in slotMap && stable.length >= 4) {
+          const slot = slotMap[pmode];
+          const bucket = stable.filter((_, i) => i % 4 === slot);
+          if (bucket.length) pool = bucket;
+        }
+      } else {
+        const slotMap = { cloze: 0, builder: 1, typing: 2, dictation: 3, speaking: 4 };
+        if (pmode in slotMap && stable.length >= 5) {
+          const slot = slotMap[pmode];
+          const bucket = stable.filter((_, i) => i % 5 === slot);
+          if (bucket.length) pool = bucket;
+        }
+      }
+    }
 
     // Prioritize unseen/unmastered exercises, shuffle within same mastery tier
     pool.sort((a, b) => (a._cc - b._cc) || (Math.random() - 0.5));

@@ -55,6 +55,7 @@ export const api = {
     if (await isStaticMode()) return localEngine.getPracticeQueue(opts);
     const p = new URLSearchParams({ lang: opts.lang, mode: opts.mode || "topic", limit: String(opts.limit || 10) });
     if (opts.topicId) p.set("topic_id", opts.topicId);
+    if (opts.practiceMode) p.set("practice_mode", opts.practiceMode);
     if (opts.exclude?.length) p.set("exclude", opts.exclude.join(","));
     return request(`./api/practice/queue?${p.toString()}`);
   },

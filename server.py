@@ -10,6 +10,7 @@ import base64
 import json
 import mimetypes
 import os
+import random
 import re
 import socket
 import sys
@@ -734,10 +735,46 @@ class AppRequestHandler(BaseHTTPRequestHandler):
 
             if path == "/api/practice/queue":
                 mode = (qs.get("mode") or ["topic"])[0]
+                practice_mode = (qs.get("practice_mode") or [""])[0].strip().lower()
                 topic_id = (qs.get("topic_id") or [""])[0]
                 limit = int((qs.get("limit") or ["10"])[0])
                 exclude_ids = {x for x in (qs.get("exclude") or [""])[0].split(",") if x}
                 conn = db.get_connection(self.db_path)
+
+                def _select_mode_partition(rows_list: List[Any], pmode: str, is_topic_scope: bool) -> List[Any]:
+                    if not rows_list or not pmode:
+                        return rows_list
+                    stable = sorted(rows_list, key=lambda r: str(r["id"]))
+                    if is_topic_scope:
+                        slot_map = {"cloze": 0, "builder": 1, "typing": 2, "dictation": 3}
+                        if pmode in slot_map and len(stable) >= 4:
+                            slot = slot_map[pmode]
+                            bucket = [r for i, r in enumerate(stable) if i % 4 == slot]
+                            if bucket:
+                                return bucket
+                    else:
+                        slot_map = {"cloze": 0, "builder": 1, "typing": 2, "dictation": 3, "speaking": 4}
+                        if pmode in slot_map and len(stable) >= 5:
+                            slot = slot_map[pmode]
+                            bucket = [r for i, r in enumerate(stable) if i % 5 == slot]
+                            if bucket:
+                                return bucket
+                    return rows_list
+
+                def _order_and_pick(rows_list: List[Any], is_topic_scope: bool) -> List[Dict[str, Any]]:
+                    partitioned = _select_mode_partition(rows_list, practice_mode, is_topic_scope)
+                    # Sort by mastery ascending, randomized within the same mastery tier
+                    shuffled = list(partitioned)
+                    random.shuffle(shuffled)
+                    shuffled.sort(key=lambda r: int(r["cc"] or 0))
+                    fresh = [r for r in shuffled if r["id"] not in exclude_ids]
+                    chosen = (fresh if fresh else shuffled)[:limit]
+                    out: List[Dict[str, Any]] = []
+                    for r in chosen:
+                        ed = dict(r)
+                        ed["alternatives"] = json.loads(ed.pop("alternatives_json", "[]") or "[]")
+                        out.append(ed)
+                    return out
 
                 items: List[Dict[str, Any]] = []
                 if mode == "weak_spots":
@@ -776,15 +813,11 @@ class AppRequestHandler(BaseHTTPRequestHandler):
                         JOIN topics t ON t.id = e.topic_id
                         LEFT JOIN exercise_progress p ON p.exercise_id = e.id
                         WHERE e.topic_id = ?
-                        ORDER BY cc ASC, RANDOM()
+                        ORDER BY e.id ASC
                         """,
                         (topic_id,),
                     ).fetchall()
-                    filtered = [r for r in rows if r["id"] not in exclude_ids] or rows
-                    for r in filtered[:limit]:
-                        ed = dict(r)
-                        ed["alternatives"] = json.loads(ed.pop("alternatives_json", "[]") or "[]")
-                        items.append(ed)
+                    items = _order_and_pick(rows, True)
                 elif mode == "jku":
                     rows = conn.execute(
                         """
@@ -793,15 +826,11 @@ class AppRequestHandler(BaseHTTPRequestHandler):
                         JOIN topics t ON t.id = e.topic_id
                         LEFT JOIN exercise_progress p ON p.exercise_id = e.id
                         WHERE e.language_code = ? AND t.track = 'jku_ai'
-                        ORDER BY cc ASC, RANDOM()
+                        ORDER BY e.id ASC
                         """,
                         (lang,),
                     ).fetchall()
-                    filtered = [r for r in rows if r["id"] not in exclude_ids] or rows
-                    for r in filtered[:limit]:
-                        ed = dict(r)
-                        ed["alternatives"] = json.loads(ed.pop("alternatives_json", "[]") or "[]")
-                        items.append(ed)
+                    items = _order_and_pick(rows, False)
                 else:
                     rows = conn.execute(
                         """
@@ -810,15 +839,11 @@ class AppRequestHandler(BaseHTTPRequestHandler):
                         JOIN topics t ON t.id = e.topic_id
                         LEFT JOIN exercise_progress p ON p.exercise_id = e.id
                         WHERE e.language_code = ?
-                        ORDER BY cc ASC, RANDOM()
+                        ORDER BY e.id ASC
                         """,
                         (lang,),
                     ).fetchall()
-                    filtered = [r for r in rows if r["id"] not in exclude_ids] or rows
-                    for r in filtered[:limit]:
-                        ed = dict(r)
-                        ed["alternatives"] = json.loads(ed.pop("alternatives_json", "[]") or "[]")
-                        items.append(ed)
+                    items = _order_and_pick(rows, False)
 
                 conn.close()
                 return self._send_json({"items": items, "count": len(items)})

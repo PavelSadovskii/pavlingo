@@ -163,6 +163,33 @@ class LanguageAppBackendTests(unittest.TestCase):
         self.assertNotIn("Gradient Descent", page2["text"])
         self.assertIn("Eigenvalues", page2["text"])
 
+    def test_all_exercises_unique_and_disjoint_by_mode(self):
+        import re
+        conn = db.get_connection(self.db_path)
+        rows = conn.execute("SELECT id, topic_id, language_code, target_text FROM exercises ORDER BY id ASC").fetchall()
+        conn.close()
+
+        self.assertGreaterEqual(len(rows), 350)
+        norm = lambda s: re.sub(r"[^a-zäöüß0-9]+", " ", s.lower()).strip()
+        seen_texts = set()
+        by_topic = {}
+        for r in rows:
+            k = norm(r["target_text"])
+            self.assertNotIn(k, seen_texts, f"Duplicate exercise sentence: {r['target_text']}")
+            seen_texts.add(k)
+            by_topic.setdefault(r["topic_id"], []).append(r)
+
+        # Every English textbook unit has at least 16 unique drills (4 per mode with 0 overlap)
+        en_boot = server.build_bootstrap("en", self.db_path)
+        for t in en_boot["topics"]:
+            exs = sorted(by_topic.get(t["id"], []), key=lambda r: str(r["id"]))
+            self.assertGreaterEqual(len(exs), 16, f"Topic {t['id']} has only {len(exs)} exercises")
+            buckets = [{r["id"] for i, r in enumerate(exs) if i % 4 == slot} for slot in range(4)]
+            for i in range(4):
+                self.assertGreaterEqual(len(buckets[i]), 4)
+                for j in range(i + 1, 4):
+                    self.assertTrue(buckets[i].isdisjoint(buckets[j]))
+
 
 if __name__ == "__main__":
     unittest.main()
