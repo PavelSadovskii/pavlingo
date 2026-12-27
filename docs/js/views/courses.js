@@ -1,12 +1,20 @@
 import { api } from "../api.js";
 import { ICONS } from "../icons.js";
+import { speakText, stopSpeaking } from "../speech.js";
 
 function escapeHtml(s = "") {
   return String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
 }
 
+function fmtInline(txt = "") {
+  return escapeHtml(txt)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+}
+
 function renderSimpleMarkdown(md = "") {
-  const lines = md.split("\n");
+  const lines = String(md || "").split("\n");
   let html = "";
   let inList = false;
   for (const raw of lines) {
@@ -15,163 +23,748 @@ function renderSimpleMarkdown(md = "") {
       if (inList) { html += "</ul>"; inList = false; }
       continue;
     }
-    const fmt = (txt) =>
-      escapeHtml(txt)
-        .replace(/`([^`]+)`/g, "<code>$1</code>")
-        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-        .replace(/\*([^*]+)\*/g, "<em>$1</em>");
-
     if (line.startsWith("### ")) {
       if (inList) { html += "</ul>"; inList = false; }
-      html += `<h3>${fmt(line.slice(4))}</h3>`;
+      html += `<h3>${fmtInline(line.slice(4))}</h3>`;
     } else if (/^[-*]\s+/.test(line) || /^\d+\.\s+/.test(line)) {
       if (!inList) { html += "<ul>"; inList = true; }
-      html += `<li>${fmt(line.replace(/^([-*]|\d+\.)\s+/, ""))}</li>`;
+      html += `<li>${fmtInline(line.replace(/^([-*]|\d+\.)\s+/, ""))}</li>`;
     } else {
       if (inList) { html += "</ul>"; inList = false; }
-      html += `<p>${fmt(line)}</p>`;
+      html += `<p>${fmtInline(line)}</p>`;
     }
   }
   if (inList) html += "</ul>";
   return html;
 }
 
+function highlightPhrase(sentence = "", highlight = "") {
+  const safe = escapeHtml(sentence);
+  if (!highlight) return safe;
+  // Support ellipsis highlights like "had accepted ... would be living"
+  const parts = String(highlight).split("...").map((p) => p.trim()).filter(Boolean);
+  let out = safe;
+  for (const part of parts) {
+    const escaped = escapeHtml(part).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    out = out.replace(new RegExp(`(${escaped})`, "i"), '<mark class="tb-mark">$1</mark>');
+  }
+  return out;
+}
+
+function loadTextbookProgress(settings) {
+  try {
+    return JSON.parse(settings?.textbook_progress_json || "{}") || {};
+  } catch (_) {
+    return {};
+  }
+}
+
+async function saveTopicStepProgress(settings, topicId, patch) {
+  const cur = loadTextbookProgress(settings);
+  cur[topicId] = { ...(cur[topicId] || {}), ...patch, updated_at: new Date().toISOString() };
+  const json = JSON.stringify(cur);
+  settings.textbook_progress_json = json;
+  await api.saveSettings({ textbook_progress_json: json });
+  return cur;
+}
+
+function buildFallbackChapter(topic) {
+  const exs = topic.exercises || [];
+  const examples = exs.slice(0, 6).map((ex) => ({
+    en: ex.native_variant || ex.target_text,
+    highlight: ex.cloze_answer || "",
+    ru: ex.prompt_ru,
+    note: ex.explanation_ru || ex.hint || "Пример из загруженного материала.",
+    register: topic.level || "Study",
+  }));
+  const formulas = (topic.key_patterns || []).map((p, idx) => ({
+    title: `Конструкция #${idx + 1}`,
+    pattern: p,
+    normal: "",
+    transformed: "",
+    note: "",
+  }));
+  return {
+    unit_number: topic.unit_number || null,
+    part_title: topic.is_custom ? "Часть IV · Мои загруженные главы" : "Глава учебника",
+    source_inspiration: topic.is_custom ? "Ваш загруженный конспект / PDF" : "Pavlingo Textbook",
+    reading_minutes: 4,
+    why_when: "",
+    fallback_theory_md: topic.theory_md || "",
+    formulas,
+    examples,
+    common_mistakes: [],
+    academic_tip: "",
+    concept_checks: [],
+  };
+}
+
 export async function renderCourses(root, ctx) {
-  const { data, navigate, params = {}, toast, refresh } = ctx;
+  const { data, navigate, params = {}, toast, refresh, openWordModal } = ctx;
+  const lang = data.language;
+  const settings = data.settings || {};
+  const ttsLang = lang === "de" ? settings.tts_accent_de || "de-DE" : settings.tts_accent_en || "en-US";
+  const ttsVoice = lang === "de" ? settings.tts_voice_de || "" : settings.tts_voice_en || "";
+  const ttsRate = Number(settings.tts_rate || 1.0);
+  const say = (txt, rate = ttsRate) => speakText(txt, { lang: ttsLang, rate, voiceName: ttsVoice });
+
+  ctx.onCleanup(() => stopSpeaking());
+
   let activeTrack = params.track || "all";
   let selectedTopicId = params.topicId || null;
+  let activeStep = params.step || "theory"; // theory | examples | quiz | practice
+  let quizAnswers = {}; // qIdx -> chosen option index
+  let loadedTopic = null;
+
+  // Ordered textbook units
+  const getOrderedTopics = () =>
+    [...(data.topics || [])].sort((a, b) => {
+      const ua = a.unit_number ?? (a.is_custom ? 900 : 500 + (a.sort_order || 0));
+      const ub = b.unit_number ?? (b.is_custom ? 900 : 500 + (b.sort_order || 0));
+      return ua - ub;
+    });
+
+  async function openChapter(topicId, step = "theory") {
+    selectedTopicId = topicId;
+    activeStep = step;
+    quizAnswers = {};
+    loadedTopic = null;
+    window.scrollTo({ top: 0, behavior: "instant" });
+    await draw();
+  }
 
   async function draw() {
+    const tbProg = loadTextbookProgress(settings);
+    const orderedTopics = getOrderedTopics();
+
+    // =========================================================================
+    // VIEW B: SINGLE TEXTBOOK CHAPTER (4-STEP OXFORD / HARVARD LESSON FLOW)
+    // =========================================================================
     if (selectedTopicId) {
-      root.innerHTML = `<div class="loading-state"><div class="spinner"></div></div>`;
-      const topic = await api.getTopicDetail(selectedTopicId);
+      if (!loadedTopic || loadedTopic.id !== selectedTopicId) {
+        root.innerHTML = `<div class="loading-state"><div class="spinner"></div><p>Открываем главу учебника...</p></div>`;
+        loadedTopic = await api.getTopicDetail(selectedTopicId);
+      }
+      const topic = loadedTopic;
+      const ch = topic.chapter || buildFallbackChapter(topic);
+      const tProg = tbProg[topic.id] || {};
+      const hasQuiz = (ch.concept_checks || []).length > 0;
+      const doneExCount = (topic.exercises || []).filter((e) => (e.correct_count || 0) > 0).length;
+      const totalExCount = (topic.exercises || []).length;
+
+      // Prev / Next chapter navigation
+      const curOrderIdx = orderedTopics.findIndex((t) => t.id === topic.id);
+      const prevTopic = curOrderIdx > 0 ? orderedTopics[curOrderIdx - 1] : null;
+      const nextTopic = curOrderIdx >= 0 && curOrderIdx < orderedTopics.length - 1 ? orderedTopics[curOrderIdx + 1] : null;
+
+      const steps = [
+        { id: "theory", num: 1, label: "Теория", icon: "📖", done: Boolean(tProg.theory_read) },
+        { id: "examples", num: 2, label: `Примеры (${(ch.examples || []).length})`, icon: "💬", done: Boolean(tProg.examples_seen) },
+        ...(hasQuiz ? [{ id: "quiz", num: 3, label: `Проверка (${ch.concept_checks.length})`, icon: "✅", done: Boolean(tProg.quiz_passed) }] : []),
+        { id: "practice", num: hasQuiz ? 4 : 3, label: `Практика (${doneExCount}/${totalExCount})`, icon: "⌨️", done: totalExCount > 0 && doneExCount >= totalExCount },
+      ];
+
+      if (activeStep === "quiz" && !hasQuiz) activeStep = "practice";
+
+      let stepHtml = "";
+
+      if (activeStep === "theory") {
+        stepHtml = `
+          <div class="tb-article">
+            ${
+              ch.source_inspiration
+                ? `<div class="tb-source-bar">
+                    <span>📚 Методика: <strong>${escapeHtml(ch.source_inspiration)}</strong></span>
+                    <span>⏱ ~${ch.reading_minutes || 4} мин чтения</span>
+                  </div>`
+                : ""
+            }
+
+            ${
+              ch.why_when
+                ? `<section class="card tb-section">
+                    <div class="tb-section-label">1. Когда и зачем используется</div>
+                    <p class="tb-lead">${fmtInline(ch.why_when)}</p>
+                  </section>`
+                : `<section class="card tb-section theory-box">
+                    <div class="tb-section-label">Теория главы</div>
+                    ${renderSimpleMarkdown(ch.fallback_theory_md || topic.theory_md)}
+                  </section>`
+            }
+
+            ${
+              (ch.formulas || []).length
+                ? `<section class="card tb-section">
+                    <div class="tb-section-label">2. Как строится предложение (формулы и схемы)</div>
+                    <div class="tb-formula-list">
+                      ${ch.formulas
+                        .map(
+                          (f) => `
+                        <div class="tb-formula-card">
+                          <div class="tb-formula-title">${escapeHtml(f.title)}</div>
+                          <div class="tb-formula-pattern">${escapeHtml(f.pattern)}</div>
+                          ${
+                            f.normal || f.transformed
+                              ? `<div class="tb-transform-grid">
+                                  ${f.normal ? `<div class="tb-tr-box"><span class="tb-tr-tag">База / Сравнение</span><div>${escapeHtml(f.normal)}</div></div>` : ""}
+                                  ${f.transformed ? `<div class="tb-tr-box accent"><span class="tb-tr-tag">Целевая форма</span><div><strong>${escapeHtml(f.transformed)}</strong></div></div>` : ""}
+                                </div>`
+                              : ""
+                          }
+                          ${f.note ? `<div class="tb-formula-note">💡 ${fmtInline(f.note)}</div>` : ""}
+                        </div>`
+                        )
+                        .join("")}
+                    </div>
+                  </section>`
+                : ""
+            }
+
+            ${
+              (ch.common_mistakes || []).length
+                ? `<section class="card tb-section">
+                    <div class="tb-section-label">3. Типичные ошибки и ловушки (Common Mistakes)</div>
+                    <div class="tb-mistakes-list">
+                      ${ch.common_mistakes
+                        .map(
+                          (m) => `
+                        <div class="tb-mistake-row">
+                          <div class="tb-mistake-pair">
+                            <div class="tb-wrong">❌ ${escapeHtml(m.wrong)}</div>
+                            <div class="tb-right">✅ ${escapeHtml(m.right)}</div>
+                          </div>
+                          <div class="tb-mistake-why">${fmtInline(m.why)}</div>
+                        </div>`
+                        )
+                        .join("")}
+                    </div>
+                  </section>`
+                : ""
+            }
+
+            ${
+              ch.academic_tip
+                ? `<section class="card tb-academic-box">
+                    <div class="tb-section-label" style="color:var(--indigo);">🎓 Академический и карьерный стиль (Oxford / Harvard Note)</div>
+                    <p style="margin:0; font-size:14.5px; line-height:1.58;">${fmtInline(ch.academic_tip)}</p>
+                  </section>`
+                : ""
+            }
+
+            <div class="tb-step-footer">
+              <div></div>
+              <button class="btn primary lg" id="tb-go-examples">Понял теорию → Живые примеры (${(ch.examples || []).length}) ${ICONS.arrowRight}</button>
+            </div>
+          </div>`;
+      } else if (activeStep === "examples") {
+        stepHtml = `
+          <div class="tb-article">
+            <section class="card tb-section">
+              <div class="section-title" style="margin-bottom:6px;">
+                <span>Живые примеры в контексте</span>
+                <span class="pill blue">Слушай и сохраняй в словарь</span>
+              </div>
+              <p style="margin:0 0 14px; font-size:13.5px; color:var(--text-secondary);">
+                Прослушайте каждый пример вслух — целевая конструкция подсвечена. Понравившуюся фразу можно в 1 клик отправить в словарь (SRS).
+              </p>
+
+              <div class="tb-examples-list">
+                ${(ch.examples || [])
+                  .map(
+                    (ex, i) => `
+                  <div class="tb-example-card">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+                      <div class="tb-example-en">${highlightPhrase(ex.en, ex.highlight)}</div>
+                      <span class="pill">${escapeHtml(ex.register || "Example")}</span>
+                    </div>
+                    <div class="tb-example-ru">${escapeHtml(ex.ru)}</div>
+                    ${ex.note ? `<div class="tb-example-note">💬 ${fmtInline(ex.note)}</div>` : ""}
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+                      <button type="button" class="chip-btn" data-say-ex="${i}">🔊 Слушать</button>
+                      <button type="button" class="chip-btn" data-say-slow="${i}">🐢 0.75x</button>
+                      <button type="button" class="chip-btn" data-save-ex="${i}" style="color:var(--accent); font-weight:700;">+ В словарь (SRS)</button>
+                    </div>
+                  </div>`
+                  )
+                  .join("")}
+              </div>
+            </section>
+
+            ${
+              (topic.key_patterns || []).length
+                ? `<section class="card tb-section">
+                    <div class="tb-section-label">Ключевые шаблоны главы (нажмите, чтобы сохранить в словарь)</div>
+                    <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                      ${topic.key_patterns
+                        .map((p) => `<button type="button" class="chip-btn tb-pattern-chip" data-save-pattern="${escapeHtml(p)}">+ ${escapeHtml(p)}</button>`)
+                        .join("")}
+                    </div>
+                  </section>`
+                : ""
+            }
+
+            <div class="tb-step-footer">
+              <button class="btn ghost" id="tb-back-theory">← Назад к теории</button>
+              <button class="btn primary lg" id="tb-go-quiz-or-practice">
+                ${hasQuiz ? `Далее: Быстрая проверка (${ch.concept_checks.length}) →` : `Далее: Перейти к практике →`}
+              </button>
+            </div>
+          </div>`;
+      } else if (activeStep === "quiz" && hasQuiz) {
+        const totalQ = ch.concept_checks.length;
+        const answeredCount = Object.keys(quizAnswers).length;
+        const correctCount = ch.concept_checks.filter((q, i) => quizAnswers[i] === q.correct_idx).length;
+        const allAnswered = answeredCount >= totalQ;
+
+        stepHtml = `
+          <div class="tb-article">
+            <section class="card tb-section">
+              <div class="section-title" style="margin-bottom:6px;">
+                <span>Быстрая проверка понимания (Concept Check)</span>
+                <span class="pill ${allAnswered ? (correctCount === totalQ ? "green" : "orange") : "blue"}">
+                  ${answeredCount} / ${totalQ} отвечено${allAnswered ? ` • Верно: ${correctCount}/${totalQ}` : ""}
+                </span>
+              </div>
+              <p style="margin:0 0 16px; font-size:13.5px; color:var(--text-secondary);">
+                Как в учебниках Oxford Practice Grammar — короткий тест на понимание правил перед основной практикой.
+              </p>
+
+              <div style="display:flex; flex-direction:column; gap:16px;">
+                ${ch.concept_checks
+                  .map((q, qIdx) => {
+                    const chosen = quizAnswers[qIdx];
+                    const isAnswered = chosen !== undefined;
+                    return `
+                      <div class="tb-quiz-card">
+                        <div class="tb-quiz-q">${qIdx + 1}. ${escapeHtml(q.question)}</div>
+                        <div class="tb-quiz-opts">
+                          ${q.options
+                            .map((opt, oIdx) => {
+                              let cls = "dq-choice-btn";
+                              if (isAnswered) {
+                                if (oIdx === q.correct_idx) cls += " correct";
+                                else if (oIdx === chosen) cls += " wrong";
+                              }
+                              return `
+                                <button type="button" class="${cls}" data-quiz-q="${qIdx}" data-quiz-o="${oIdx}" ${isAnswered ? "disabled" : ""}>
+                                  <span class="dq-choice-num">${String.fromCharCode(65 + oIdx)}</span>
+                                  <span>${escapeHtml(opt)}</span>
+                                </button>`;
+                            })
+                            .join("")}
+                        </div>
+                        ${
+                          isAnswered
+                            ? `<div class="tb-quiz-explain ${chosen === q.correct_idx ? "ok" : "err"}">
+                                <strong>${chosen === q.correct_idx ? "✅ Верно!" : "❌ Не совсем."}</strong> ${escapeHtml(q.explanation)}
+                              </div>`
+                            : ""
+                        }
+                      </div>`;
+                  })
+                  .join("")}
+              </div>
+            </section>
+
+            <div class="tb-step-footer">
+              <button class="btn ghost" id="tb-back-examples">← К примерам</button>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                ${allAnswered ? `<button class="btn secondary" id="tb-retry-quiz">🔁 Пройти тест заново</button>` : ""}
+                <button class="btn primary lg" id="tb-go-practice">Перейти к упражнениям главы →</button>
+              </div>
+            </div>
+          </div>`;
+      } else {
+        // Step 4: Guided Practice Exercises (Exercise A -> B -> C -> D)
+        stepHtml = `
+          <div class="tb-article">
+            <section class="card tb-section">
+              <div class="section-title" style="margin-bottom:6px;">
+                <span>Упражнения по главе (от простого к свободному)</span>
+                <span class="pill ${doneExCount >= totalExCount && totalExCount > 0 ? "green" : "blue"}">Освоено ${doneExCount} / ${totalExCount}</span>
+              </div>
+              <p style="margin:0 0 16px; font-size:13.5px; color:var(--text-secondary);">
+                Выберите ступень закрепления — рекомендуемый порядок учебника: <strong>Пропуски → Сборка фразы → Перевод → Диктант</strong>.
+              </p>
+
+              <div class="grid-2" style="gap:12px; margin-bottom:20px;">
+                <div class="card interactive tb-ex-launcher" data-launch-mode="cloze">
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span class="pill indigo">Упражнение A</span>
+                    <span style="font-size:20px;">🧩</span>
+                  </div>
+                  <strong style="font-size:16px; margin-top:6px;">Вставка пропусков (Cloze)</strong>
+                  <span style="font-size:13px; color:var(--text-secondary);">Закрепить ключевую грамматическую форму и предлоги в контексте</span>
+                </div>
+
+                <div class="card interactive tb-ex-launcher" data-launch-mode="builder">
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span class="pill purple">Упражнение B</span>
+                    <span style="font-size:20px;">🧱</span>
+                  </div>
+                  <strong style="font-size:16px; margin-top:6px;">Сборка фраз (порядок слов)</strong>
+                  <span style="font-size:13px; color:var(--text-secondary);">Идеально для отработки инверсии и сложных конструкций (можно перетаскивать!)</span>
+                </div>
+
+                <div class="card interactive tb-ex-launcher" data-launch-mode="typing">
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span class="pill blue">Упражнение C</span>
+                    <span style="font-size:20px;">⌨️</span>
+                  </div>
+                  <strong style="font-size:16px; margin-top:6px;">Полный перевод RU → EN</strong>
+                  <span style="font-size:13px; color:var(--text-secondary);">Активное воспроизведение с разбором ошибок Smart Diff и Gemini AI</span>
+                </div>
+
+                <div class="card interactive tb-ex-launcher" data-launch-mode="dictation">
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span class="pill orange">Упражнение D</span>
+                    <span style="font-size:20px;">🎧</span>
+                  </div>
+                  <strong style="font-size:16px; margin-top:6px;">Диктант на слух</strong>
+                  <span style="font-size:13px; color:var(--text-secondary);">Закрепить звучание и правописание фраз из этой главы</span>
+                </div>
+              </div>
+
+              <div class="tb-section-label">Все фразы в этой главе (${totalExCount})</div>
+              <div style="display:flex; flex-direction:column; gap:8px; max-height:340px; overflow-y:auto;">
+                ${(topic.exercises || [])
+                  .map(
+                    (ex, i) => `
+                  <div style="padding:10px 13px; border-radius:12px; background:var(--bg-canvas); border:1px solid var(--border-hairline); display:flex; justify-content:space-between; align-items:center; gap:10px;">
+                    <div>
+                      <div style="font-size:13.5px; font-weight:600;">${i + 1}. ${escapeHtml(ex.prompt_ru)}</div>
+                      <div style="font-size:12px; color:var(--text-secondary); margin-top:2px;">${escapeHtml(ex.hint || ex.error_category)}</div>
+                    </div>
+                    ${ex.correct_count > 0 ? `<span class="pill green">✓</span>` : `<span class="pill">Новое</span>`}
+                  </div>`
+                  )
+                  .join("")}
+              </div>
+            </section>
+
+            <div class="tb-step-footer">
+              ${prevTopic ? `<button class="btn secondary" id="tb-prev-unit">← ${prevTopic.unit_number ? `Unit ${prevTopic.unit_number}` : "Пред. глава"}</button>` : `<button class="btn ghost" id="tb-back-toc">← Оглавление учебника</button>`}
+              ${
+                nextTopic
+                  ? `<button class="btn primary lg" id="tb-next-unit">Следующая глава: ${nextTopic.unit_number ? `Unit ${nextTopic.unit_number} · ` : ""}${escapeHtml(nextTopic.title.slice(0, 32))}${nextTopic.title.length > 32 ? "…" : ""} →</button>`
+                  : `<button class="btn primary lg" id="tb-back-toc-end">🏆 К оглавлению учебника</button>`
+              }
+            </div>
+          </div>`;
+      }
+
       root.innerHTML = `
-        <div class="page-header">
+        <div class="page-header" style="margin-bottom:14px;">
           <div>
-            <button class="btn ghost sm" id="back-to-courses" style="margin-bottom:8px; padding-left:0;">← Все темы</button>
+            <button class="btn ghost sm" id="back-to-courses" style="margin-bottom:6px; padding-left:0;">← Оглавление учебника</button>
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+              ${ch.unit_number ? `<span class="pill purple">Unit ${ch.unit_number}</span>` : ""}
               <span class="pill indigo">${escapeHtml(topic.level)}</span>
               <span class="pill blue">${escapeHtml(topic.category)}</span>
-              ${topic.is_custom ? `<span class="pill purple">Мой материал</span>` : ""}
+              ${topic.is_custom ? `<span class="pill purple">Мой PDF / конспект</span>` : ""}
             </div>
             <h1 class="page-title">${escapeHtml(topic.title)}</h1>
             <p class="page-subtitle">${escapeHtml(topic.subtitle)}</p>
           </div>
-          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
             ${topic.is_custom ? `<button class="btn danger sm" id="delete-topic-btn">${ICONS.trash} Удалить</button>` : ""}
-            <button class="btn primary lg" id="start-topic-drill">Начать практику (${topic.exercises.length}) ${ICONS.arrowRight}</button>
+            <button class="btn primary" id="quick-practice-btn">⚡ Сразу к практике (${totalExCount})</button>
           </div>
         </div>
 
-        <div class="grid-dashboard">
-          <div class="card theory-box">
-            <div class="section-title"><span>Теория и тонкости</span></div>
-            ${renderSimpleMarkdown(topic.theory_md || "Практикуйте фразы ниже для закрепления темы.")}
-
-            ${
-              topic.key_patterns?.length
-                ? `
-              <h3 style="margin-top:18px;">Ключевые конструкции</h3>
-              <div style="display:flex; flex-wrap:wrap; gap:8px;">
-                ${topic.key_patterns.map((p) => `<span class="pill blue" style="font-size:13px; padding:6px 12px;">${escapeHtml(p)}</span>`).join("")}
-              </div>`
-                : ""
-            }
-          </div>
-
-          <div class="card">
-            <div class="section-title"><span>Фразы в уроке (${topic.exercises.length})</span></div>
-            <div style="display:flex; flex-direction:column; gap:10px; max-height:460px; overflow-y:auto;">
-              ${topic.exercises
-                .map(
-                  (ex, i) => `
-                <div style="padding:11px 13px; border-radius:13px; background:var(--bg-canvas); border:1px solid var(--border-hairline);">
-                  <div style="display:flex; justify-content:space-between; gap:8px;">
-                    <span style="font-size:13.5px; font-weight:600;">${i + 1}. ${escapeHtml(ex.prompt_ru)}</span>
-                    ${ex.correct_count > 0 ? `<span class="pill green">✓</span>` : ""}
-                  </div>
-                  <div style="font-size:12.5px; color:var(--text-secondary); margin-top:4px;">${escapeHtml(ex.hint || ex.error_category)}</div>
-                </div>`
-                )
-                .join("")}
-            </div>
-          </div>
+        <!-- 4-Step Textbook Lesson Stepper -->
+        <div class="tb-stepper">
+          ${steps
+            .map(
+              (st) => `
+            <button type="button" class="tb-step-tab ${activeStep === st.id ? "active" : ""} ${st.done ? "done" : ""}" data-tb-step="${st.id}">
+              <span class="tb-step-badge">${st.done ? "✓" : st.num}</span>
+              <span>${st.icon} ${st.label}</span>
+            </button>`
+            )
+            .join("")}
         </div>
+
+        ${stepHtml}
       `;
 
-      root.querySelector("#back-to-courses").addEventListener("click", () => {
+      // Bindings for Chapter View
+      root.querySelector("#back-to-courses")?.addEventListener("click", () => {
+        stopSpeaking();
         selectedTopicId = null;
+        loadedTopic = null;
         draw();
       });
-      root.querySelector("#start-topic-drill").addEventListener("click", () => {
-        navigate("practice", { mode: "topic", topicId: topic.id });
+      root.querySelector("#tb-back-toc")?.addEventListener("click", () => {
+        selectedTopicId = null;
+        loadedTopic = null;
+        draw();
+      });
+      root.querySelector("#tb-back-toc-end")?.addEventListener("click", () => {
+        selectedTopicId = null;
+        loadedTopic = null;
+        draw();
+      });
+      root.querySelector("#quick-practice-btn")?.addEventListener("click", () => {
+        navigate("practice", { mode: "topic", topicId: topic.id, practiceMode: "cloze" });
       });
       root.querySelector("#delete-topic-btn")?.addEventListener("click", async () => {
         await api.deleteTopic(topic.id);
         toast("Пользовательская тема удалена");
         selectedTopicId = null;
+        loadedTopic = null;
         await navigate("courses");
       });
+
+      root.querySelectorAll("[data-tb-step]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          stopSpeaking();
+          activeStep = btn.getAttribute("data-tb-step");
+          draw();
+        });
+      });
+
+      // Theory -> Examples
+      root.querySelector("#tb-go-examples")?.addEventListener("click", async () => {
+        await saveTopicStepProgress(settings, topic.id, { theory_read: true });
+        activeStep = "examples";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        draw();
+      });
+      root.querySelector("#tb-back-theory")?.addEventListener("click", () => {
+        stopSpeaking();
+        activeStep = "theory";
+        draw();
+      });
+
+      // Examples audio & SRS
+      root.querySelectorAll("[data-say-ex]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const ex = (ch.examples || [])[Number(btn.getAttribute("data-say-ex"))];
+          if (ex) say(ex.en, ttsRate);
+        });
+      });
+      root.querySelectorAll("[data-say-slow]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const ex = (ch.examples || [])[Number(btn.getAttribute("data-say-slow"))];
+          if (ex) say(ex.en, 0.75);
+        });
+      });
+      root.querySelectorAll("[data-save-ex]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const ex = (ch.examples || [])[Number(btn.getAttribute("data-save-ex"))];
+          if (!ex) return;
+          try {
+            await api.addVocab({
+              language_code: lang,
+              term: ex.highlight && ex.highlight.length >= 3 && !ex.highlight.includes("...") ? ex.highlight : ex.en,
+              translation_ru: ex.ru,
+              topic_tag: topic.category || topic.title,
+              example_target: ex.en,
+              example_ru: ex.ru,
+            });
+            toast("Пример добавлен в словарь (SRS)!");
+          } catch (err) {
+            toast(`Ошибка: ${err.message}`);
+          }
+        });
+      });
+      root.querySelectorAll("[data-save-pattern]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const pat = btn.getAttribute("data-save-pattern");
+          openWordModal({ term: pat, topic_tag: topic.category || "Конструкции" });
+        });
+      });
+
+      root.querySelector("#tb-go-quiz-or-practice")?.addEventListener("click", async () => {
+        stopSpeaking();
+        await saveTopicStepProgress(settings, topic.id, { theory_read: true, examples_seen: true });
+        activeStep = hasQuiz ? "quiz" : "practice";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        draw();
+      });
+
+      // Concept Check Quiz
+      root.querySelectorAll("[data-quiz-q]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const qIdx = Number(btn.getAttribute("data-quiz-q"));
+          const oIdx = Number(btn.getAttribute("data-quiz-o"));
+          if (quizAnswers[qIdx] !== undefined) return;
+          quizAnswers[qIdx] = oIdx;
+          if (Object.keys(quizAnswers).length >= (ch.concept_checks || []).length) {
+            const corr = ch.concept_checks.filter((q, i) => quizAnswers[i] === q.correct_idx).length;
+            await saveTopicStepProgress(settings, topic.id, {
+              theory_read: true,
+              examples_seen: true,
+              quiz_passed: corr >= Math.ceil(ch.concept_checks.length * 0.6),
+              quiz_score: corr,
+            });
+            if (corr === ch.concept_checks.length) {
+              toast(`🎉 Отлично! ${corr}/${ch.concept_checks.length} в проверке понимания!`);
+            }
+          }
+          draw();
+        });
+      });
+      root.querySelector("#tb-back-examples")?.addEventListener("click", () => {
+        activeStep = "examples";
+        draw();
+      });
+      root.querySelector("#tb-retry-quiz")?.addEventListener("click", () => {
+        quizAnswers = {};
+        draw();
+      });
+      root.querySelector("#tb-go-practice")?.addEventListener("click", () => {
+        activeStep = "practice";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        draw();
+      });
+
+      // Practice launchers
+      root.querySelectorAll("[data-launch-mode]").forEach((card) => {
+        card.addEventListener("click", () => {
+          const pMode = card.getAttribute("data-launch-mode");
+          navigate("practice", { mode: "topic", topicId: topic.id, practiceMode: pMode });
+        });
+      });
+      root.querySelector("#tb-prev-unit")?.addEventListener("click", () => prevTopic && openChapter(prevTopic.id, "theory"));
+      root.querySelector("#tb-next-unit")?.addEventListener("click", () => nextTopic && openChapter(nextTopic.id, "theory"));
       return;
     }
 
-    const topics = data.topics;
+    // =========================================================================
+    // VIEW A: TEXTBOOK TABLE OF CONTENTS (SEQUENTIAL UNIT 1 -> UNIT 13 ROADMAP)
+    // =========================================================================
+    const topics = orderedTopics;
     const filtered = activeTrack === "all" ? topics : topics.filter((t) => t.track === activeTrack);
+
+    // Compute overall chapter completion (theory + quiz + exercises)
+    const calcChapterPct = (t) => {
+      const tp = tbProg[t.id] || {};
+      const theoryPt = tp.theory_read ? 25 : 0;
+      const quizPt = tp.quiz_passed ? 25 : 0;
+      const exPt = Math.round(((t.progress_pct || 0) / 100) * 50);
+      return Math.min(100, theoryPt + quizPt + exPt);
+    };
+
+    // Bookmark: next unfinished unit in sequence
+    const nextBookmark = topics.find((t) => calcChapterPct(t) < 90) || topics[0];
+    const completedChaptersCount = topics.filter((t) => calcChapterPct(t) >= 85).length;
+
+    // Group chapters by Part
+    const grouped = [];
+    for (const t of filtered) {
+      const partName =
+        t.part_title ||
+        (t.track === "cefr"
+          ? "Часть I · Архитектура английского предложения (A1–B1)"
+          : t.track === "grammar"
+          ? "Часть II · Продвинутая грамматика (Oxford B2–C1)"
+          : t.track === "jku_ai"
+          ? "Часть III · Университетский трек JKU AI & Academic English"
+          : "Часть IV · Мои загруженные главы");
+      let grp = grouped.find((g) => g.title === partName);
+      if (!grp) {
+        grp = { title: partName, items: [] };
+        grouped.push(grp);
+      }
+      grp.items.push(t);
+    }
 
     root.innerHTML = `
       <div class="page-header">
         <div>
-          <h1 class="page-title">Курсы, грамматика и JKU AI</h1>
-          <p class="page-subtitle">Системные уроки A0–C1, продвинутые конструкции (Conditionals, Inversion, Связки, Идиомы) и университетские модули</p>
+          <h1 class="page-title">📖 Интерактивный учебник</h1>
+          <p class="page-subtitle">Пошаговый курс по стандартам Oxford & Harvard: Теория → Живые примеры → Проверка → Практика (${completedChaptersCount} из ${topics.length} глав освоено)</p>
         </div>
-        <button class="btn primary" id="open-studio-btn">${ICONS.plus} Загрузить свою тему</button>
+        <button class="btn primary" id="open-studio-btn">${ICONS.plus} Добавить главу из PDF</button>
       </div>
+
+      ${
+        nextBookmark
+          ? `
+        <div class="tb-bookmark-banner">
+          <div style="flex:1; min-width:220px;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+              <span class="tb-bm-pill">🔖 Закладка учебника</span>
+              ${nextBookmark.unit_number ? `<span class="tb-bm-pill">Unit ${nextBookmark.unit_number}</span>` : ""}
+              <span class="tb-bm-pill">${escapeHtml(nextBookmark.level)}</span>
+            </div>
+            <h2 style="margin:0 0 4px; font-size:21px; letter-spacing:-0.02em;">${escapeHtml(nextBookmark.title)}</h2>
+            <p style="margin:0; font-size:13.5px; opacity:0.86;">${escapeHtml(nextBookmark.subtitle)}</p>
+          </div>
+          <button class="btn daily-cta-btn lg" id="resume-textbook-btn">📖 Открыть главу →</button>
+        </div>`
+          : ""
+      }
 
       <div style="margin-bottom:20px;">
         <div class="segmented" id="track-filter">
-          <button class="seg-btn ${activeTrack === "all" ? "active" : ""}" data-track="all">Все (${topics.length})</button>
-          <button class="seg-btn ${activeTrack === "jku_ai" ? "active" : ""}" data-track="jku_ai">🎓 JKU AI</button>
-          <button class="seg-btn ${activeTrack === "grammar" ? "active" : ""}" data-track="grammar">⚡ Грамматика B2–C1</button>
-          <button class="seg-btn ${activeTrack === "cefr" ? "active" : ""}" data-track="cefr">📘 База A0–B1</button>
-          <button class="seg-btn ${activeTrack === "custom" ? "active" : ""}" data-track="custom">✨ Мои загрузки</button>
+          <button class="seg-btn ${activeTrack === "all" ? "active" : ""}" data-track="all">📚 Весь учебник (${topics.length})</button>
+          <button class="seg-btn ${activeTrack === "cefr" ? "active" : ""}" data-track="cefr">📘 Часть I · База</button>
+          <button class="seg-btn ${activeTrack === "grammar" ? "active" : ""}" data-track="grammar">⚡ Часть II · B2–C1</button>
+          <button class="seg-btn ${activeTrack === "jku_ai" ? "active" : ""}" data-track="jku_ai">🎓 Часть III · JKU AI</button>
+          <button class="seg-btn ${activeTrack === "custom" ? "active" : ""}" data-track="custom">✨ Мои PDF</button>
         </div>
       </div>
 
       ${
-        filtered.length
-          ? `<div class="grid-3">
-              ${filtered
-                .map(
-                  (t) => `
-                <div class="card interactive" style="display:flex; flex-direction:column; gap:10px;" data-topic-card="${escapeHtml(t.id)}">
-                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                    <span class="pill ${t.track === "jku_ai" ? "indigo" : t.level === "C1" ? "purple" : "blue"}">${escapeHtml(t.category)}</span>
-                    <span class="pill">${escapeHtml(t.level)}</span>
-                  </div>
-                  <div style="font-size:16px; font-weight:700; letter-spacing:-0.015em;">${escapeHtml(t.title)}</div>
-                  <div style="font-size:13.5px; color:var(--text-secondary); flex:1;">${escapeHtml(t.subtitle)}</div>
-                  <div style="margin-top:6px;">
-                    <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-secondary); margin-bottom:5px;">
-                      <span>${t.completed_count} из ${t.exercise_count} фраз</span>
-                      <strong>${t.progress_pct}%</strong>
+        grouped.length
+          ? grouped
+              .map(
+                (grp) => `
+            <div class="tb-part-section">
+              <div class="tb-part-header">${escapeHtml(grp.title)}</div>
+              <div class="grid-3">
+                ${grp.items
+                  .map((t) => {
+                    const tp = tbProg[t.id] || {};
+                    const chPct = calcChapterPct(t);
+                    return `
+                  <div class="card interactive tb-unit-card" data-topic-card="${escapeHtml(t.id)}">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                      <span class="pill ${t.track === "jku_ai" ? "indigo" : t.level === "C1" ? "purple" : "blue"}">
+                        ${t.unit_number ? `Unit ${t.unit_number}` : escapeHtml(t.category)}
+                      </span>
+                      <div style="display:flex; gap:5px; align-items:center;">
+                        <span class="pill">${escapeHtml(t.level)}</span>
+                        <span style="font-size:11.5px; color:var(--text-tertiary);">~${t.reading_minutes || 4} м</span>
+                      </div>
                     </div>
-                    <div class="progress-track">
-                      <div class="progress-fill ${t.progress_pct === 100 ? "green" : ""}" style="width:${t.progress_pct}%;"></div>
+
+                    <div style="font-size:16px; font-weight:700; letter-spacing:-0.015em; line-height:1.3;">${escapeHtml(t.title)}</div>
+                    <div style="font-size:13px; color:var(--text-secondary); flex:1;">${escapeHtml(t.subtitle)}</div>
+
+                    <div class="tb-mini-checks">
+                      <span class="${tp.theory_read ? "done" : ""}">${tp.theory_read ? "✓" : "○"} Теория</span>
+                      <span class="${tp.quiz_passed ? "done" : ""}">${tp.quiz_passed ? "✓" : "○"} Тест</span>
+                      <span class="${t.completed_count >= t.exercise_count && t.exercise_count > 0 ? "done" : ""}">⌨️ ${t.completed_count}/${t.exercise_count}</span>
                     </div>
-                  </div>
-                </div>`
-                )
-                .join("")}
+
+                    <div>
+                      <div class="progress-track">
+                        <div class="progress-fill ${chPct >= 85 ? "green" : ""}" style="width:${chPct}%;"></div>
+                      </div>
+                    </div>
+                  </div>`;
+                  })
+                  .join("")}
+              </div>
             </div>`
+              )
+              .join("")
           : `<div class="card empty-card">
-              <p>В этом разделе пока нет тем.</p>
-              <button class="btn primary sm" id="empty-upload-btn">Загрузить конспект или создать тему</button>
+              <p>В этом разделе учебника пока нет глав.</p>
+              <button class="btn primary sm" id="empty-upload-btn">Загрузить конспект или PDF</button>
             </div>`
       }
     `;
 
     root.querySelector("#open-studio-btn")?.addEventListener("click", () => navigate("studio"));
     root.querySelector("#empty-upload-btn")?.addEventListener("click", () => navigate("studio"));
+    root.querySelector("#resume-textbook-btn")?.addEventListener("click", () => {
+      if (nextBookmark) openChapter(nextBookmark.id, "theory");
+    });
     root.querySelectorAll("#track-filter .seg-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         activeTrack = btn.getAttribute("data-track");
@@ -180,8 +773,7 @@ export async function renderCourses(root, ctx) {
     });
     root.querySelectorAll("[data-topic-card]").forEach((card) => {
       card.addEventListener("click", () => {
-        selectedTopicId = card.getAttribute("data-topic-card");
-        draw();
+        openChapter(card.getAttribute("data-topic-card"), "theory");
       });
     });
   }

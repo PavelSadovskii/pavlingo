@@ -27,6 +27,7 @@ if BASE_DIR not in sys.path:
 
 from backend import ai_service, db, evaluator, pdf_extractor, writing_evaluator
 from backend.seed_data.en_scenarios import SCENARIOS
+from backend.seed_data.textbook_chapters import TEXTBOOK_CHAPTERS
 from backend.seed_data.writing_tasks import ACADEMIC_PHRASEBANK, WRITING_TASKS
 
 mimetypes.add_type("application/javascript", ".js")
@@ -178,6 +179,18 @@ def build_bootstrap(lang: str, db_path: str = db.DB_PATH) -> Dict[str, Any]:
         td["exercise_count"] = ex_total
         td["completed_count"] = ex_done
         td["progress_pct"] = round((ex_done / ex_total) * 100) if ex_total > 0 else 0
+        ch = TEXTBOOK_CHAPTERS.get(td["id"])
+        if ch:
+            td["unit_number"] = ch.get("unit_number")
+            td["part_title"] = ch.get("part_title", "")
+            td["source_inspiration"] = ch.get("source_inspiration", "")
+            td["reading_minutes"] = ch.get("reading_minutes", 4)
+            td["has_textbook"] = True
+        else:
+            td["unit_number"] = None
+            td["part_title"] = "Часть IV · Мои загруженные главы" if td.get("is_custom") else ""
+            td["reading_minutes"] = 4
+            td["has_textbook"] = False
         topics_out.append(td)
 
     # Error categories breakdown
@@ -600,6 +613,7 @@ class AppRequestHandler(BaseHTTPRequestHandler):
                     ed["alternatives"] = json.loads(ed.pop("alternatives_json", "[]") or "[]")
                     exercises.append(ed)
                 td["exercises"] = exercises
+                td["chapter"] = TEXTBOOK_CHAPTERS.get(td["id"])
                 return self._send_json(td)
 
             if path == "/api/practice/queue":

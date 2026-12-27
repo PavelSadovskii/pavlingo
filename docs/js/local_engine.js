@@ -522,10 +522,22 @@ export const localEngine = {
     const totCorr = progVals.reduce((a, p) => a + p.correct_count, 0);
 
     const exList = allExercises(lang);
+    const chaptersMap = seedCache.textbook_chapters || {};
     const topics = allTopics(lang).map((t) => {
       const tEx = exList.filter((e) => e.topic_id === t.id);
       const done = tEx.filter((e) => (dbState.exercise_progress[e.id]?.correct_count || 0) > 0).length;
-      return { ...t, exercise_count: tEx.length, completed_count: done, progress_pct: tEx.length ? Math.round((done / tEx.length) * 100) : 0 };
+      const ch = chaptersMap[t.id];
+      return {
+        ...t,
+        exercise_count: tEx.length,
+        completed_count: done,
+        progress_pct: tEx.length ? Math.round((done / tEx.length) * 100) : 0,
+        unit_number: ch?.unit_number ?? null,
+        part_title: ch?.part_title || (t.is_custom ? "Часть IV · Мои загруженные главы" : ""),
+        source_inspiration: ch?.source_inspiration || "",
+        reading_minutes: ch?.reading_minutes || 4,
+        has_textbook: Boolean(ch),
+      };
     });
 
     const s = { ...dbState.settings };
@@ -830,7 +842,8 @@ export const localEngine = {
     const exercises = allExercises(null)
       .filter((e) => e.topic_id === id)
       .map((e) => ({ ...e, ...(dbState.exercise_progress[e.id] || { attempts: 0, correct_count: 0 }) }));
-    return { ...topic, exercises };
+    const chapter = (seedCache.textbook_chapters || {})[id] || null;
+    return { ...topic, exercises, chapter };
   },
 
   async deleteTopic(id) {

@@ -24,6 +24,7 @@ from backend.seed_data.en_courses import EN_EXERCISES, EN_TOPICS
 from backend.seed_data.en_jku_ai import JKU_EXERCISES, JKU_TOPICS
 from backend.seed_data.en_scenarios import SCENARIOS
 from backend.seed_data.en_vocab import EN_VOCABULARY
+from backend.seed_data.textbook_chapters import TEXTBOOK_CHAPTERS
 from backend.seed_data.writing_tasks import ACADEMIC_PHRASEBANK, WRITING_TASKS
 
 
@@ -39,6 +40,7 @@ def build() -> None:
         "scenarios": SCENARIOS,
         "writing_tasks": WRITING_TASKS,
         "academic_phrasebank": ACADEMIC_PHRASEBANK,
+        "textbook_chapters": TEXTBOOK_CHAPTERS,
     }
     seed_path = os.path.join(DOCS_DIR, "seed_data.json")
     with open(seed_path, "w", encoding="utf-8") as f:
