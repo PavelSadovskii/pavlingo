@@ -38,6 +38,43 @@ function renderSimpleMarkdown(md = "") {
   return html;
 }
 
+function isAbstractFormula(pat = "") {
+  return /\b(Subject|Verb|Object|Aux|Noun|Clause|V1|V2|V3|V-ing|sth|sb|vs|Stative)\b|[+=<>]|\(\+s\)/i.test(pat);
+}
+
+function renderKeyPatternsSection(topic, ch) {
+  const pats = topic.key_patterns || [];
+  if (!pats.length) return "";
+  const formulaPats = pats.filter(isAbstractFormula);
+  const phrasePats = pats.filter((p) => !isAbstractFormula(p));
+
+  return `
+    ${
+      phrasePats.length
+        ? `<section class="card tb-section">
+            <div class="tb-section-label">Ключевые выражения главы (нажмите, чтобы сохранить в словарь)</div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              ${phrasePats
+                .map((p) => `<button type="button" class="chip-btn tb-pattern-chip" data-save-pattern="${escapeHtml(p)}">+ ${escapeHtml(p)}</button>`)
+                .join("")}
+            </div>
+          </section>`
+        : ""
+    }
+    ${
+      formulaPats.length
+        ? `<section class="card tb-section">
+            <div class="tb-section-label">📌 Шпаргалка по формулам главы</div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              ${formulaPats
+                .map((p) => `<span class="pill blue" style="font-family:var(--font-mono); font-size:12.5px; padding:6px 11px;">${escapeHtml(p)}</span>`)
+                .join("")}
+            </div>
+          </section>`
+        : ""
+    }`;
+}
+
 function highlightPhrase(sentence = "", highlight = "") {
   const safe = escapeHtml(sentence);
   if (!highlight) return safe;
@@ -308,18 +345,7 @@ export async function renderCourses(root, ctx) {
               </div>
             </section>
 
-            ${
-              (topic.key_patterns || []).length
-                ? `<section class="card tb-section">
-                    <div class="tb-section-label">Ключевые шаблоны главы (нажмите, чтобы сохранить в словарь)</div>
-                    <div style="display:flex; flex-wrap:wrap; gap:8px;">
-                      ${topic.key_patterns
-                        .map((p) => `<button type="button" class="chip-btn tb-pattern-chip" data-save-pattern="${escapeHtml(p)}">+ ${escapeHtml(p)}</button>`)
-                        .join("")}
-                    </div>
-                  </section>`
-                : ""
-            }
+            ${renderKeyPatternsSection(topic, ch)}
 
             <div class="tb-step-footer">
               <button class="btn ghost" id="tb-back-theory">← Назад к теории</button>
@@ -562,13 +588,15 @@ export async function renderCourses(root, ctx) {
           try {
             await api.addVocab({
               language_code: lang,
-              term: ex.highlight && ex.highlight.length >= 3 && !ex.highlight.includes("...") ? ex.highlight : ex.en,
+              term: ex.en,
               translation_ru: ex.ru,
               topic_tag: topic.category || topic.title,
               example_target: ex.en,
               example_ru: ex.ru,
             });
-            toast("Пример добавлен в словарь (SRS)!");
+            btn.textContent = "✓ В словаре";
+            btn.disabled = true;
+            toast("Фраза с переводом добавлена в словарь (SRS)!");
           } catch (err) {
             toast(`Ошибка: ${err.message}`);
           }
@@ -576,8 +604,17 @@ export async function renderCourses(root, ctx) {
       });
       root.querySelectorAll("[data-save-pattern]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          const pat = btn.getAttribute("data-save-pattern");
-          openWordModal({ term: pat, topic_tag: topic.category || "Конструкции" });
+          const pat = btn.getAttribute("data-save-pattern") || "";
+          const lowPat = pat.toLowerCase().replace(/\.\.\./g, "").trim();
+          const matchedEx =
+            (ch.examples || []).find((ex) => ex.en.toLowerCase().includes(lowPat.slice(0, 12))) ||
+            (topic.exercises || []).find((ex) => (ex.target_text || "").toLowerCase().includes(lowPat.slice(0, 12)));
+          openWordModal({
+            term: pat,
+            translation_ru: matchedEx?.ru || matchedEx?.prompt_ru || "",
+            topic_tag: topic.category || "Конструкции",
+            example_target: matchedEx?.en || matchedEx?.target_text || "",
+          });
         });
       });
 
