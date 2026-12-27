@@ -15,7 +15,7 @@ const GOAL_PRESETS = [
     goal_target_level: "C1+",
     daily_quest_target: "30",
     goal_target_hours: "60",
-    goal_target_words: "286",
+    goal_target_words: "540",
     goal_target_topics: "22",
     goal_target_drills: "1000",
   },
@@ -524,7 +524,7 @@ export function renderDashboard(root, ctx) {
       if (root.querySelector("#g-level")) root.querySelector("#g-level").value = p.goal_target_level || "C1+";
       root.querySelector("#g-daily").value = p.daily_quest_target;
       root.querySelector("#g-hours").value = p.goal_target_hours;
-      root.querySelector("#g-words").value = p.goal_target_words;
+      root.querySelector("#g-words").value = p.id === "full_textbook" && stats.vocab_total ? String(stats.vocab_total) : p.goal_target_words;
       root.querySelector("#g-topics").value = p.goal_target_topics;
       root.querySelector("#g-drills").value = p.goal_target_drills;
     });

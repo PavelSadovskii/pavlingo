@@ -181,6 +181,10 @@ class LanguageAppBackendTests(unittest.TestCase):
 
         # Every English textbook unit has at least 16 unique drills (4 per mode with 0 overlap)
         en_boot = server.build_bootstrap("en", self.db_path)
+        gp = en_boot["goal_progress"]
+        self.assertGreaterEqual(gp["collocations_total"], 250)
+        self.assertGreaterEqual(gp["idioms_total"], 190)
+        self.assertGreaterEqual(en_boot["stats"]["vocab_total"], 530)
         for t in en_boot["topics"]:
             exs = sorted(by_topic.get(t["id"], []), key=lambda r: str(r["id"]))
             self.assertGreaterEqual(len(exs), 16, f"Topic {t['id']} has only {len(exs)} exercises")

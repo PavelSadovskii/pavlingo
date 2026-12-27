@@ -322,7 +322,7 @@ def build_bootstrap(lang: str, db_path: str = db.DB_PATH) -> Dict[str, Any]:
     hours_pct = min(100, round((hours_done / hours_target) * 100))
 
     raw_words_setting = settings.get("goal_target_words", "")
-    words_target = max(10, int(float(str(vocab_total) if raw_words_setting in ("", "1000") and vocab_total > 0 else (raw_words_setting or max(10, vocab_total)))))
+    words_target = max(10, int(float(str(vocab_total) if raw_words_setting in ("", "1000", "286") and vocab_total > 0 else (raw_words_setting or max(10, vocab_total)))))
     words_done = vocab_studied
     words_left = max(0, words_target - words_done)
     words_pct = min(100, round((words_done / words_target) * 100))

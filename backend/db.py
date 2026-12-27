@@ -193,7 +193,7 @@ def init_db(db_path: str = DB_PATH) -> None:
         "goal_target_level": "C1+",
         "goal_deadline": "",
         "goal_target_hours": "60",
-        "goal_target_words": "286",
+        "goal_target_words": "540",
         "goal_target_topics": "22",
         "goal_target_drills": "1000",
         "widget_gist_token": "",
@@ -221,6 +221,7 @@ def seed_initial_content(db_path: str = DB_PATH) -> None:
     """Populate rich EN courses, expanded Oxford/Harvard units, JKU AI tracks, vocabulary, and DE starter pack idempotently."""
     from backend.seed_data.en_courses import EN_TOPICS, EN_EXERCISES
     from backend.seed_data.en_expanded_units import EXPANDED_EN_EXERCISES, EXPANDED_EN_TOPICS, EXPANDED_EN_VOCABULARY
+    from backend.seed_data.en_collocations_idioms import EXPANDED_COLLOCATIONS_IDIOMS
     from backend.seed_data.en_extra_drills import EXTRA_DRILLS
     from backend.seed_data.en_jku_ai import JKU_TOPICS, JKU_EXERCISES
     from backend.seed_data.en_vocab import EN_VOCABULARY
@@ -277,7 +278,7 @@ def seed_initial_content(db_path: str = DB_PATH) -> None:
             ),
         )
 
-    all_vocab = EN_VOCABULARY + EXPANDED_EN_VOCABULARY + DE_VOCABULARY
+    all_vocab = EN_VOCABULARY + EXPANDED_EN_VOCABULARY + EXPANDED_COLLOCATIONS_IDIOMS + DE_VOCABULARY
     today_str = date.today().isoformat()
     for v in all_vocab:
         cur.execute(

@@ -109,7 +109,7 @@ function defaultSettings() {
     goal_target_level: "C1+",
     goal_deadline: "",
     goal_target_hours: "60",
-    goal_target_words: "286",
+    goal_target_words: "540",
     goal_target_topics: "22",
     goal_target_drills: "1000",
     widget_gist_token: "",
@@ -791,7 +791,7 @@ export const localEngine = {
 
     const wordsTarget = Math.max(
       10,
-      Math.round(Number((!s.goal_target_words || s.goal_target_words === "1000") && vocab.length > 0 ? vocab.length : (s.goal_target_words || vocab.length || 286)))
+      Math.round(Number((!s.goal_target_words || s.goal_target_words === "1000" || s.goal_target_words === "286") && vocab.length > 0 ? vocab.length : (s.goal_target_words || vocab.length || 540)))
     );
     const wordsDone = vocabStudied;
     const wordsLeft = Math.max(0, wordsTarget - wordsDone);
