@@ -1162,7 +1162,8 @@ export const localEngine = {
       .filter((e) => e.topic_id === id)
       .map((e) => ({ ...e, ...(dbState.exercise_progress[e.id] || { attempts: 0, correct_count: 0 }) }));
     const chapter = (seedCache.textbook_chapters || {})[id] || null;
-    return { ...topic, exercises, chapter };
+    const latest_writing = (dbState.writing_submissions || []).find((w) => w.task_id === `tb_write_${id}`) || null;
+    return { ...topic, exercises, chapter, latest_writing };
   },
 
   async deleteTopic(id) {
@@ -1679,60 +1680,145 @@ Return STRICT JSON: {"reply":"...","reply_translation_ru":"...","feedback":{"sco
     };
   },
 
-  async evaluateWriting({ language_code, task_id, custom_topic = "", text }) {
+  async evaluateWriting({ language_code, task_id, custom_topic = "", text, tier, min_words, max_words, min_sentences, min_paragraphs, target_phrases, register, level, title }) {
     await ensureInit();
-    const task = seedCache.writing_tasks.find((t) => t.id === task_id) || { id: task_id, title: custom_topic || "Academic Essay", stage: 6, level: "B2–C1", min_words: 100, max_words: 600 };
-    const words = (text.trim().match(/[A-Za-zÄÖÜäöüß0-9'-]+/g) || []);
+    const isTbWriting = String(task_id || "").startsWith("tb_write_");
+    let task = seedCache.writing_tasks.find((t) => t.id === task_id);
+    if (!task && isTbWriting) {
+      const tbTid = task_id.slice("tb_write_".length);
+      const chWt = ((seedCache.textbook_chapters || {})[tbTid] || {}).writing_task;
+      if (chWt) task = { id: task_id, stage: chWt.tier || 1, ...chWt };
+    }
+    if (!task) {
+      task = {
+        id: task_id,
+        title: custom_topic || title || "Writing Practice",
+        stage: Number(tier || 3),
+        tier: Number(tier || 3),
+        level: level || "B2",
+        min_words: Number(min_words || 60),
+        max_words: Number(max_words || 220),
+        min_sentences: Number(min_sentences || 3),
+        min_paragraphs: Number(min_paragraphs || 1),
+        target_phrases: target_phrases || [],
+        register: register || "neutral",
+      };
+    }
+
+    const cleaned = text.trim();
+    const words = cleaned.match(/[A-Za-zÄÖÜäöüß0-9'-]+/g) || [];
     const wc = words.length;
-    const paras = text.trim().split(/\n\s*\n+/).filter((p) => p.trim());
-    const sents = text.trim().split(/(?<=[.!?])\s+/).filter((s) => s.trim().length > 2);
-    const avgLen = Math.round((wc / Math.max(1, sents.length)) * 10) / 10;
+    const paras = cleaned.split(/\n\s*\n+/).filter((p) => p.trim());
+    const rawSents = cleaned.split(/(?<=[.!?])\s+|\n+/).filter((s) => s.trim().length > 2);
+    const sentCount = rawSents.length || (wc >= 3 ? 1 : 0);
+    const avgLen = Math.round((wc / Math.max(1, sentCount)) * 10) / 10;
     const lexDiv = Math.round((new Set(words.map((w) => w.toLowerCase()).filter((w) => w.length > 2)).size / Math.max(1, wc)) * 100);
-    const low = text.toLowerCase();
+    const low = cleaned.toLowerCase();
     const connPool = language_code === "de" ? DE_ACADEMIC_CONNECTORS : EN_ACADEMIC_CONNECTORS;
     const conns = connPool.filter((c) => new RegExp(`\\b${c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(low));
     const hedg = language_code === "en" ? EN_HEDGING_WORDS.filter((h) => new RegExp(`\\b${h}\\b`, "i").test(low)) : [];
 
+    const effTier = Number(task.tier || (task.min_words <= 45 ? 1 : task.min_words <= 65 ? 2 : task.min_words <= 125 ? 3 : 5));
+    const effMinSents = Number(task.min_sentences || (task.min_words < 50 ? 1 : 3));
+    const effMinParas = Number(task.min_paragraphs || (task.min_words >= 130 ? 2 : 1));
+    const effRegister = String(task.register || (task.min_words >= 80 && !task.tier ? "academic" : "neutral")).toLowerCase();
+    const isAcademic = effRegister === "academic";
+    const tPhrases = (task.target_phrases || []).map((p) => String(p).trim()).filter(Boolean);
+    const usedTargets = tPhrases.filter((tp) => new RegExp(`(?:^|\\W)${tp.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:$|\\W)`, "i").test(low));
+
     const issues = [];
     if (language_code === "en") {
-      for (const [pat, label, tip, cat] of INFORMAL_RULES) {
-        const m = text.match(pat);
-        if (m) issues.push({ wrong: m[0], correct: label, category: cat, explanation_ru: tip });
+      if (isAcademic) {
+        for (const [pat, label, tip, cat] of INFORMAL_RULES) {
+          const m = cleaned.match(pat);
+          if (m) issues.push({ wrong: m[0], correct: label, category: cat, explanation_ru: tip });
+        }
       }
       for (const [pat, w, c, cat, tip] of COMMON_EN_PATTERNS) {
-        if (pat.test(text)) issues.push({ wrong: w, correct: c, category: cat, explanation_ru: tip });
+        if (pat.test(cleaned)) issues.push({ wrong: w, correct: c, category: cat, explanation_ru: tip });
+      }
+      if (wc >= 5 && !/[.!?]$/.test(cleaned)) {
+        issues.push({
+          wrong: cleaned.slice(-20),
+          correct: `${cleaned.slice(-20)}.`,
+          category: "Пунктуация",
+          explanation_ru: "Не забывайте завершать предложение точкой, вопросительным или восклицательным знаком.",
+        });
       }
     }
 
-    const metrics = { word_count: wc, sentence_count: sents.length, paragraph_count: paras.length, avg_sentence_len: avgLen, lexical_diversity: lexDiv, connectors_used: conns, hedging_used: hedg };
-    const sScore = wc < task.min_words ? Math.max(35, Math.round((wc / task.min_words) * 85)) : 92;
-    const cScore = Math.min(100, 58 + conns.length * 11);
-    const stScore = Math.max(35, Math.min(100, 72 + Math.min(16, hedg.length * 6) + (lexDiv >= 55 ? 8 : 0) - issues.filter((i) => i.category === "Академический стиль").length * 9));
-    const gScore = Math.max(40, Math.min(98, 94 - issues.filter((i) => i.category !== "Академический стиль").length * 12));
+    const metrics = {
+      word_count: wc,
+      sentence_count: sentCount,
+      paragraph_count: paras.length,
+      avg_sentence_len: avgLen,
+      lexical_diversity: lexDiv,
+      connectors_used: conns,
+      hedging_used: hedg,
+      target_phrases_used: usedTargets,
+      target_phrases_total: tPhrases.length,
+    };
+
+    let sScore = wc === 0 ? 0 : wc < task.min_words ? Math.max(35, Math.round((wc / Math.max(1, task.min_words)) * 85)) : 92;
+    if (sentCount < effMinSents) sScore = Math.max(45, sScore - 12);
+    if (effMinParas >= 2 && paras.length < effMinParas) sScore = Math.max(55, sScore - 14);
+    else if (paras.length >= effMinParas && wc >= task.min_words) sScore = Math.min(100, sScore + 6);
+
+    const cScore =
+      effTier <= 2
+        ? Math.min(100, 64 + Math.min(30, usedTargets.length * 12) + conns.length * 8)
+        : Math.min(100, 56 + conns.length * 11 + Math.min(18, usedTargets.length * 6));
+    const infCount = issues.filter((i) => i.category === "Академический стиль").length;
+    const stScore = isAcademic
+      ? Math.max(35, Math.min(100, 72 + Math.min(16, hedg.length * 6) + (lexDiv >= 55 ? 8 : 0) + Math.min(10, usedTargets.length * 4) - infCount * 9))
+      : Math.max(35, Math.min(100, 74 + Math.min(18, usedTargets.length * 6) + (lexDiv >= 55 ? 8 : 0)));
+    const gScore = Math.max(40, Math.min(98, 94 - issues.filter((i) => i.category !== "Академический стиль").length * 11));
     const overall = Math.round((sScore + cScore + stScore + gScore) / 4);
 
+    const estCefr =
+      effTier === 1 ? (overall >= 84 ? "A2" : "A1+")
+      : effTier === 2 ? (overall >= 85 ? "B1+" : "B1")
+      : effTier === 3 ? (overall >= 86 ? "B2+" : "B2")
+      : effTier === 6 ? (overall >= 90 ? "C2" : overall >= 80 ? "C1+" : "C1")
+      : overall >= 88 ? "C1" : overall >= 78 ? "B2+" : "B2";
+
     let evaluation = {
-      overall_score: overall, estimated_cefr: overall >= 88 ? "C1" : overall >= 78 ? "B2+" : "B2",
+      overall_score: overall,
+      estimated_cefr: estCefr,
       rubric: { structure: sScore, cohesion: cScore, academic_style: stScore, grammar: gScore },
       metrics,
       strengths_ru: [
-        wc >= task.min_words ? `Хороший объём (${wc} слов).` : "",
+        wc >= task.min_words ? `Отличный объём для этой ступени: ${wc} слов (цель: ${task.min_words}–${task.max_words}).` : "",
+        usedTargets.length ? `Использованы конструкции главы (${usedTargets.length}/${tPhrases.length}): ${usedTargets.slice(0, 5).join(", ")}.` : "",
+        effMinParas >= 2 && paras.length >= effMinParas ? `Хорошая разбивка на абзацы (${paras.length} абз.).` : "",
         conns.length >= 2 ? `Использованы связки: ${conns.slice(0, 5).join(", ")}.` : "",
-        hedg.length ? `Есть академический hedging: ${hedg.slice(0, 4).join(", ")}.` : "",
+        isAcademic && hedg.length ? `Есть академический hedging: ${hedg.slice(0, 4).join(", ")}.` : "",
       ].filter(Boolean),
       improvements_ru: [
-        wc < task.min_words ? `Разверните текст хотя бы до ${task.min_words} слов.` : "",
-        conns.length < 2 ? "Добавьте академические связки (however, whereas, consequently, furthermore)." : "",
-        issues.length ? "Замените разговорные формы и исправьте отмеченные неточности ниже." : "",
+        wc < task.min_words ? `Допиши ещё хотя бы ${task.min_words - wc} слов до цели ступени (${task.min_words}–${task.max_words}).` : "",
+        !usedTargets.length && tPhrases.length ? `Попробуй вплести 2–3 опорные фразы из главы: ${tPhrases.slice(0, 4).join(", ")}.` : "",
+        sentCount < effMinSents ? `Напиши минимум ${effMinSents} законченных предложений (сейчас: ${sentCount}).` : "",
+        effMinParas >= 2 && paras.length < effMinParas ? `Раздели текст на ${effMinParas} абзаца пустой строкой (Enter × 2).` : "",
+        effTier >= 3 && conns.length < 2 ? "Добавьте логические связки (however, whereas, consequently, furthermore)." : "",
+        issues.length ? "Исправь отмеченные ниже неточности." : "",
       ].filter(Boolean),
-      corrections: issues, upgraded_excerpt: "", ai_mode: "offline_academic",
+      corrections: issues,
+      upgraded_excerpt: task.model_example || "",
+      ai_mode: "offline_academic",
     };
 
-    if (wc >= 12) {
+    const llmMinWords = task.min_words <= 45 ? 6 : 12;
+    if (wc >= llmMinWords) {
+      const regHint =
+        effRegister === "everyday"
+          ? "Everyday level: natural contractions are fine; focus on natural phrasing and chapter grammar."
+          : isAcademic
+          ? "Academic level: evaluate formal register, cohesion, hedging, and precision."
+          : "Clear neutral/professional style.";
       const { text: aiRaw, error } = await callDirectLLM(
         dbState.settings,
-        `You are a JKU Linz academic writing supervisor. Evaluate student's essay (level ${task.level}) and return STRICT JSON: {"overall_score":85,"estimated_cefr":"B2+","rubric":{"structure":85,"cohesion":82,"academic_style":80,"grammar":88},"strengths_ru":["..."],"improvements_ru":["..."],"corrections":[{"wrong":"","correct":"","category":"Грамматика","explanation_ru":""}],"upgraded_excerpt":"Polished C1 rewrite of key paragraph"}`,
-        `Topic: ${custom_topic || task.title}\n\n${text.slice(0, 7000)}`,
+        `You are an Oxford/JKU writing tutor coaching a Russian speaker on level ${task.level}. ${regHint} Target words: ${task.min_words}-${task.max_words}. Return STRICT JSON: {"overall_score":85,"estimated_cefr":"${task.level}","rubric":{"structure":85,"cohesion":82,"academic_style":80,"grammar":88},"strengths_ru":["..."],"improvements_ru":["..."],"corrections":[{"wrong":"","correct":"","category":"Грамматика","explanation_ru":""}],"upgraded_excerpt":"Natural ${task.level} rewrite of student text"}`,
+        `Topic: ${custom_topic || task.title}\nTarget phrases: ${tPhrases.join(", ")}\n\n${cleaned.slice(0, 7000)}`,
         { expectJson: true }
       );
       const parsed = !error && aiRaw ? extractJson(aiRaw) : null;
@@ -1740,13 +1826,25 @@ Return STRICT JSON: {"reply":"...","reply_translation_ru":"...","feedback":{"sco
     }
 
     const sub = {
-      id: nextId(), language_code, task_id: task.id, task_title: custom_topic || task.title,
-      stage: task.stage, level: task.level, text_content: text, word_count: wc,
-      overall_score: evaluation.overall_score, rubric: evaluation.rubric, feedback: evaluation,
+      id: nextId(),
+      language_code,
+      task_id: task.id,
+      task_title: custom_topic || task.title,
+      stage: task.stage || effTier,
+      level: task.level,
+      text_content: cleaned,
+      word_count: wc,
+      overall_score: evaluation.overall_score,
+      rubric: evaluation.rubric,
+      feedback: evaluation,
       created_at: new Date().toISOString(),
     };
     dbState.writing_submissions.unshift(sub);
-    recordActivity(language_code, { xp: Math.max(15, Math.min(35, Math.round(wc / 6))), drills: 1, minutes: Math.max(2, Math.round(wc / 25)) });
+    recordActivity(language_code, {
+      xp: Math.max(15, Math.min(40, Math.round(wc / (isTbWriting ? 4 : 6)))),
+      drills: isTbWriting ? 3 : 1,
+      minutes: Math.max(2, Math.round(wc / 20)),
+    });
     saveDB();
     return { submission_id: sub.id, evaluation };
   },

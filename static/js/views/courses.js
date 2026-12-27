@@ -144,9 +144,174 @@ export const STEP_LABELS = {
   examples: "Примеры",
   quiz: "Проверка",
   practice: "Практика",
+  writing: "Письмо",
 };
 
-const VALID_STEPS = new Set(["theory", "examples", "quiz", "practice"]);
+const VALID_STEPS = new Set(["theory", "examples", "quiz", "practice", "writing"]);
+
+const WRITING_LADDER_TIERS = [
+  { tier: 1, short: "1. Фраза → 1 предл." },
+  { tier: 2, short: "2. 2–4 предложения" },
+  { tier: 3, short: "3. Целый абзац" },
+  { tier: 4, short: "4. 2 абзаца (C1)" },
+  { tier: 5, short: "5. 2–3 абзаца" },
+  { tier: 6, short: "6. Эссе C2 (3–4 абз.)" },
+];
+
+function countWords(text = "") {
+  const m = String(text).trim().match(/[A-Za-zÄÖÜäöüß0-9'-]+/g);
+  return m ? m.length : 0;
+}
+
+function countSentences(text = "") {
+  const cleaned = String(text).trim();
+  if (!cleaned) return 0;
+  const parts = cleaned.split(/(?<=[.!?])\s+|\n+/).filter((s) => s.trim().length > 2);
+  return parts.length || (countWords(cleaned) >= 3 ? 1 : 0);
+}
+
+function countParagraphs(text = "") {
+  const cleaned = String(text).trim();
+  if (!cleaned) return 0;
+  return cleaned.split(/\n\s*\n+/).filter((p) => p.trim()).length;
+}
+
+function isTargetPhraseUsed(text = "", phrase = "") {
+  const cleanP = String(phrase || "").trim().toLowerCase();
+  if (!cleanP || !text) return false;
+  const escaped = cleanP.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?:^|\\W)${escaped}(?:$|\\W)`, "i").test(String(text).toLowerCase());
+}
+
+function buildFallbackWritingTask(topic, ch) {
+  const phrases = (topic.key_patterns || []).filter((p) => !isAbstractFormula(p));
+  const exHighlights = (ch?.examples || []).map((e) => e.highlight).filter(Boolean);
+  const targets = [...new Set([...phrases, ...exHighlights])].slice(0, 6);
+  return {
+    tier: 3,
+    stage_label: "Ступень 3 · Полный абзац по теме главы",
+    level: topic.level || "B2",
+    title: `Свой связный текст по теме «${topic.title}»`,
+    prompt_ru: `Напиши 1–2 связных абзаца (70–140 слов), применяя ключевую лексику и конструкции из главы «${topic.title}».`,
+    min_words: 70,
+    max_words: 140,
+    min_sentences: 4,
+    min_paragraphs: 1,
+    target_phrases: targets,
+    outline_steps: [
+      "1. Введи главную мысль в первом предложении.",
+      "2. Раскрой тему на конкретном примере из учёбы или жизни.",
+      "3. Сделай короткий вывод, используя 2–3 опорные фразы главы.",
+    ],
+    phrase_warmups: [],
+    register: "neutral",
+    model_example: "",
+  };
+}
+
+function renderWritingRubricBar(label, score) {
+  const val = Number(score || 0);
+  const color = val >= 85 ? "var(--green)" : val >= 70 ? "var(--accent)" : "var(--orange)";
+  return `
+    <div>
+      <div style="display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:4px;">
+        <strong>${escapeHtml(label)}</strong>
+        <span style="font-variant-numeric:tabular-nums; color:var(--text-secondary);">${val} / 100</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" style="width:${val}%; background:${color};"></div>
+      </div>
+    </div>`;
+}
+
+function renderTbWritingEval(ev, wt) {
+  if (!ev) return "";
+  const rub = ev.rubric || {};
+  const m = ev.metrics || {};
+  const corrs = ev.corrections || [];
+  const usedTargets = m.target_phrases_used || [];
+  const isAcademic = wt.register === "academic";
+  return `
+    <section class="card tb-section" id="tb-writing-eval-box" style="border-color:var(--border-strong);">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+        <div>
+          <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+            <strong style="font-size:18px;">Разбор твоего текста</strong>
+            <span class="pill ${ev.overall_score >= 82 ? "green" : ev.overall_score >= 68 ? "blue" : "orange"}">Оценка: ${ev.overall_score} / 100</span>
+            <span class="pill purple">Уровень: ${escapeHtml(ev.estimated_cefr || wt.level || "B2")}</span>
+          </div>
+          <div style="font-size:12.5px; color:var(--text-secondary); margin-top:4px;">
+            Слов: ${m.word_count || 0} · Предложений: ${m.sentence_count || 0} · Абзацев: ${m.paragraph_count || 0}${m.target_phrases_total ? ` · Конструкций главы: ${usedTargets.length}/${m.target_phrases_total}` : ""}
+          </div>
+        </div>
+        <span class="pill ${ev.ai_mode === "gemini" ? "green" : "blue"}">
+          ${ev.ai_mode === "gemini" ? "✦ Gemini AI Разбор" : "⚡ Встроенный анализатор"}
+        </span>
+      </div>
+
+      <div class="grid-2" style="gap:12px; margin-bottom:14px;">
+        ${renderWritingRubricBar("Объём и структура", rub.structure)}
+        ${renderWritingRubricBar("Связность и конструкции", rub.cohesion)}
+        ${renderWritingRubricBar(isAcademic ? "Академический стиль" : "Стиль и лексика", rub.academic_style)}
+        ${renderWritingRubricBar("Грамматика и точность", rub.grammar)}
+      </div>
+
+      <div class="grid-2" style="gap:12px;">
+        <div style="padding:12px 14px; border-radius:14px; background:var(--green-soft);">
+          <strong style="color:var(--green); display:block; margin-bottom:5px; font-size:13.5px;">Что получилось хорошо</strong>
+          <ul style="margin:0; padding-left:17px; font-size:13px; display:flex; flex-direction:column; gap:4px;">
+            ${(ev.strengths_ru?.length ? ev.strengths_ru : ["Отличный шаг вперёд — продолжай практиковать письмо в каждой главе!"])
+              .map((s) => `<li>${escapeHtml(s)}</li>`)
+              .join("")}
+          </ul>
+        </div>
+        <div style="padding:12px 14px; border-radius:14px; background:var(--accent-soft);">
+          <strong style="color:var(--accent); display:block; margin-bottom:5px; font-size:13.5px;">Как усилить текст</strong>
+          <ul style="margin:0; padding-left:17px; font-size:13px; display:flex; flex-direction:column; gap:4px;">
+            ${(ev.improvements_ru?.length ? ev.improvements_ru : ["Попробуй переходить к следующей ступени и добавлять больше деталей и связок."])
+              .map((s) => `<li>${escapeHtml(s)}</li>`)
+              .join("")}
+          </ul>
+        </div>
+      </div>
+
+      ${
+        corrs.length
+          ? `<div style="margin-top:14px;">
+              <strong style="display:block; margin-bottom:8px; font-size:14px;">Точечные правки (${corrs.length})</strong>
+              <div style="display:flex; flex-direction:column; gap:7px;">
+                ${corrs
+                  .map(
+                    (c) => `
+                  <div style="padding:10px 13px; border-radius:12px; background:var(--bg-canvas); border:1px solid var(--border-hairline); font-size:13px;">
+                    <div>
+                      <span class="diff-wrong">${escapeHtml(c.wrong)}</span>
+                      <span style="margin:0 6px; color:var(--text-tertiary);">→</span>
+                      <span class="diff-expected">${escapeHtml(c.correct)}</span>
+                      <span class="pill" style="margin-left:6px; font-size:11px;">${escapeHtml(c.category || "Стиль")}</span>
+                    </div>
+                    ${c.explanation_ru ? `<div style="color:var(--text-secondary); margin-top:4px;">${escapeHtml(c.explanation_ru)}</div>` : ""}
+                  </div>`
+                  )
+                  .join("")}
+              </div>
+            </div>`
+          : ""
+      }
+
+      ${
+        ev.upgraded_excerpt
+          ? `<div style="margin-top:14px; padding:14px 16px; border-radius:14px; background:linear-gradient(135deg, var(--indigo-soft), var(--purple-soft)); border:1px solid var(--border-strong);">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+                <strong style="font-size:14px;">✦ Образец / как звучит ещё естественнее (${escapeHtml(wt.level || "B2–C1")})</strong>
+                <button type="button" class="chip-btn" id="tb-say-upgraded">🔊 Озвучить</button>
+              </div>
+              <div style="font-size:14px; line-height:1.58; white-space:pre-line;">${escapeHtml(ev.upgraded_excerpt)}</div>
+            </div>`
+          : ""
+      }
+    </section>`;
+}
 
 function loadTextbookProgress(settings) {
   try {
@@ -418,6 +583,12 @@ export async function renderCourses(root, ctx) {
   let quizVariantNum = 1;
   let usedQuizKeys = new Set();
   let loadedTopic = null;
+  let writingDraft = "";
+  let writingWarmups = {};
+  let writingEval = null;
+  let writingSubmitting = false;
+  let writingShowModel = false;
+  let writingDraftTopicId = null;
 
   // Ordered textbook units
   const getOrderedTopics = () =>
@@ -456,6 +627,12 @@ export async function renderCourses(root, ctx) {
     quizVariantNum = 1;
     usedQuizKeys = new Set();
     loadedTopic = null;
+    writingDraftTopicId = null;
+    writingDraft = "";
+    writingWarmups = {};
+    writingEval = null;
+    writingSubmitting = false;
+    writingShowModel = false;
     saveTextbookBookmark(lang, settings, { topicId: selectedTopicId, step: activeStep, active: true });
     await draw();
     scrollTopNow();
@@ -475,6 +652,14 @@ export async function renderCourses(root, ctx) {
       }
       const topic = loadedTopic;
       const ch = topic.chapter || buildFallbackChapter(topic);
+      const wt = ch.writing_task || buildFallbackWritingTask(topic, ch);
+      if (writingDraftTopicId !== topic.id) {
+        writingDraftTopicId = topic.id;
+        writingDraft = topic.latest_writing?.text_content || "";
+        writingEval = topic.latest_writing?.feedback || null;
+        writingWarmups = {};
+        writingShowModel = false;
+      }
       const tProg = tbProg[topic.id] || {};
       const curQuizList = activeQuizQuestions && activeQuizQuestions.length ? activeQuizQuestions : (ch.concept_checks || []);
       const hasQuiz = curQuizList.length > 0;
@@ -491,6 +676,7 @@ export async function renderCourses(root, ctx) {
         { id: "examples", num: 2, label: `Примеры (${(ch.examples || []).length})`, icon: "💬", done: Boolean(tProg.examples_seen) },
         ...(hasQuiz ? [{ id: "quiz", num: 3, label: `Проверка (${curQuizList.length})`, icon: "✅", done: Boolean(tProg.quiz_passed) }] : []),
         { id: "practice", num: hasQuiz ? 4 : 3, label: `Практика (${doneExCount}/${totalExCount})`, icon: "⌨️", done: totalExCount > 0 && doneExCount >= totalExCount },
+        { id: "writing", num: hasQuiz ? 5 : 4, label: `Письмо (Ст. ${wt.tier})`, icon: "✍️", done: Boolean(tProg.writing_done || topic.latest_writing) },
       ];
 
       if (activeStep === "quiz" && !hasQuiz) activeStep = "practice";
@@ -696,7 +882,7 @@ export async function renderCourses(root, ctx) {
               </div>
             </div>
           </div>`;
-      } else {
+      } else if (activeStep === "practice") {
         // Step 4: Guided Practice Exercises (Exercise A -> B -> C -> D, each with its own disjoint sentences!)
         const stableExs = [...(topic.exercises || [])].sort((a, b) => String(a.id).localeCompare(String(b.id)));
         const modeMeta = [
@@ -792,6 +978,148 @@ export async function renderCourses(root, ctx) {
 
             <div class="tb-step-footer">
               ${prevTopic ? `<button class="btn secondary" id="tb-prev-unit">← ${prevTopic.unit_number ? `Unit ${prevTopic.unit_number}` : "Пред. глава"}</button>` : `<button class="btn ghost" id="tb-back-toc">← Оглавление учебника</button>`}
+              <button class="btn primary lg" id="tb-go-writing">Далее: ✍️ Письмо главы (${escapeHtml(wt.stage_label.split("·")[1]?.trim() || `Ступень ${wt.tier}`)}) →</button>
+            </div>
+          </div>`;
+      } else if (activeStep === "writing") {
+        const wc = countWords(writingDraft);
+        const sc = countSentences(writingDraft);
+        const pc = countParagraphs(writingDraft);
+        const targets = wt.target_phrases || [];
+        const usedCount = targets.filter((tp) => isTargetPhraseUsed(writingDraft, tp)).length;
+        const inWordRange = wc >= wt.min_words && wc <= Math.round(wt.max_words * 1.25);
+        const editorHeight = wt.tier <= 1 ? 115 : wt.tier === 2 ? 150 : wt.tier === 3 ? 200 : 250;
+        const bestWritingScore = tProg.writing_best_score || topic.latest_writing?.overall_score || 0;
+        const hasGemini = Boolean(settings.has_gemini_key && settings.ai_provider === "gemini");
+
+        stepHtml = `
+          <div class="tb-article">
+            <!-- Progressive Writing Ladder Strip -->
+            <div class="tb-writing-ladder" title="Лестница письменной практики по учебнику">
+              ${WRITING_LADDER_TIERS.map((lt) => {
+                const cls = lt.tier < wt.tier ? "done" : lt.tier === wt.tier ? "current" : "";
+                return `<span class="tb-ladder-step ${cls}">${lt.tier < wt.tier ? "✓ " : ""}${escapeHtml(lt.short)}</span>`;
+              }).join("")}
+            </div>
+
+            <section class="card tb-section">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+                <div>
+                  <div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center; margin-bottom:6px;">
+                    <span class="pill indigo">✍️ ${escapeHtml(wt.stage_label)}</span>
+                    <span class="pill purple">${escapeHtml(wt.level || topic.level)}</span>
+                    <span class="pill blue">Цель: ${wt.min_words}–${wt.max_words} слов</span>
+                    ${wt.min_paragraphs >= 2 ? `<span class="pill orange">${wt.min_paragraphs}+ абзаца</span>` : `<span class="pill">${wt.min_sentences}+ предл.</span>`}
+                    ${bestWritingScore ? `<span class="pill green">✓ Лучший: ${bestWritingScore}/100</span>` : ""}
+                  </div>
+                  <h2 style="margin:0 0 6px; font-size:20px; letter-spacing:-0.02em;">${escapeHtml(wt.title)}</h2>
+                  <p style="margin:0; font-size:14px; color:var(--text-secondary); line-height:1.5;">${escapeHtml(wt.prompt_ru)}</p>
+                </div>
+                <span class="pill ${hasGemini ? "green" : "blue"}">${hasGemini ? "✦ Gemini AI проверка" : "⚡ Умная проверка"}</span>
+              </div>
+
+              ${
+                (wt.phrase_warmups || []).length
+                  ? `<div class="tb-phrase-warmup-box">
+                      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+                        <strong style="font-size:13.5px;">Шаг А · Разминка: начни с коротких словосочетаний</strong>
+                        <button type="button" class="chip-btn" id="tb-merge-warmups" style="color:var(--accent); font-weight:700;">↓ Перенести в текст</button>
+                      </div>
+                      <div class="grid-2" style="gap:9px;">
+                        ${wt.phrase_warmups
+                          .map(
+                            (wu, idx) => `
+                          <label class="field" style="margin:0;">
+                            <span style="font-size:12px;">${escapeHtml(wu.label)}</span>
+                            <input type="text" class="tb-warmup-input" data-warmup-idx="${idx}" value="${escapeHtml(writingWarmups[idx] || "")}" placeholder="${escapeHtml(wu.placeholder)}" />
+                          </label>`
+                          )
+                          .join("")}
+                      </div>
+                    </div>`
+                  : ""
+              }
+
+              ${
+                targets.length
+                  ? `<div style="margin:12px 0;">
+                      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:7px; flex-wrap:wrap;">
+                        <span style="font-size:12.5px; font-weight:700; color:var(--text-secondary);">Опорные слова и конструкции главы (нажми, чтобы вставить):</span>
+                        <span class="pill ${usedCount >= Math.min(3, targets.length) ? "green" : "blue"}" id="tb-w-targets-pill">Использовано: ${usedCount} / ${targets.length}</span>
+                      </div>
+                      <div class="tb-target-chips" id="tb-target-chips-wrap">
+                        ${targets
+                          .map((tp) => {
+                            const used = isTargetPhraseUsed(writingDraft, tp);
+                            return `<button type="button" class="chip-btn tb-target-chip ${used ? "used" : ""}" data-insert-phrase="${escapeHtml(tp)}">${used ? "✓ " : "+ "}${escapeHtml(tp)}</button>`;
+                          })
+                          .join("")}
+                      </div>
+                    </div>`
+                  : ""
+              }
+
+              <div style="margin-top:10px;">
+                ${(wt.phrase_warmups || []).length ? `<div style="font-size:13px; font-weight:700; margin-bottom:6px;">Шаг Б · Собери из этого связный текст:</div>` : ""}
+                <textarea class="answer-textarea" id="tb-writing-editor" style="min-height:${editorHeight}px; font-size:15.5px; line-height:1.62;" placeholder="${
+                  wt.min_paragraphs >= 2
+                    ? "Пишите связный текст здесь... Разделяйте абзацы пустой строкой (Enter × 2)."
+                    : wt.tier <= 1
+                    ? "Напиши 1–2 законченных предложения на основе словосочетаний выше..."
+                    : "Напиши связный текст здесь, используя опорные конструкции главы..."
+                }">${escapeHtml(writingDraft)}</textarea>
+
+                ${
+                  lang === "de"
+                    ? `<div class="umlaut-bar" style="margin-top:8px;">
+                        ${["ä", "ö", "ü", "ß", "Ä", "Ö", "Ü"].map((c) => `<button type="button" class="umlaut-key" data-tb-umlaut="${c}">${c}</button>`).join("")}
+                      </div>`
+                    : ""
+                }
+
+                <div class="tb-writing-toolbar">
+                  <div class="tb-writing-counters">
+                    <span class="pill ${inWordRange ? "green" : "blue"}" id="tb-w-words-pill">Слов: ${wc} / ${wt.min_words}–${wt.max_words}</span>
+                    <span class="pill" id="tb-w-sents-pill">Предл.: ${sc}/${wt.min_sentences}</span>
+                    ${wt.min_paragraphs >= 2 ? `<span class="pill ${pc >= wt.min_paragraphs ? "green" : ""}" id="tb-w-paras-pill">Абзацев: ${pc}/${wt.min_paragraphs}</span>` : ""}
+                  </div>
+                  <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                    ${wt.model_example ? `<button type="button" class="btn ghost sm" id="tb-toggle-model-btn">${writingShowModel ? "Скрыть пример" : "👁 Пример-ориентир"}</button>` : ""}
+                    <button type="button" class="btn primary lg" id="tb-submit-writing-btn" ${writingSubmitting ? "disabled" : ""}>
+                      ${writingSubmitting ? "⏳ Проверяем текст..." : "✨ Проверить текст"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              ${
+                (wt.outline_steps || []).length
+                  ? `<div class="tb-writing-outline">
+                      <strong style="font-size:13px; display:block; margin-bottom:5px;">🧭 Каркас / план для этой ступени:</strong>
+                      <div style="display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--text-secondary);">
+                        ${wt.outline_steps.map((s) => `<div>${escapeHtml(s)}</div>`).join("")}
+                      </div>
+                    </div>`
+                  : ""
+              }
+
+              ${
+                writingShowModel && wt.model_example
+                  ? `<div style="margin-top:12px; padding:13px 15px; border-radius:14px; background:var(--indigo-soft); border:1px solid var(--border-strong);">
+                      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+                        <strong style="font-size:13px; color:var(--indigo);">📖 Пример-ориентир (не списывай — напиши про себя!)</strong>
+                        <button type="button" class="chip-btn" id="tb-say-model">🔊 Слушать</button>
+                      </div>
+                      <div style="font-size:14px; line-height:1.55; white-space:pre-line;">${escapeHtml(wt.model_example)}</div>
+                    </div>`
+                  : ""
+              }
+            </section>
+
+            ${renderTbWritingEval(writingEval, wt)}
+
+            <div class="tb-step-footer">
+              <button class="btn ghost" id="tb-back-practice">← К практике главы</button>
               ${
                 nextTopic
                   ? `<button class="btn primary lg" id="tb-next-unit">Следующая глава: ${nextTopic.unit_number ? `Unit ${nextTopic.unit_number} · ` : ""}${escapeHtml(nextTopic.title.slice(0, 32))}${nextTopic.title.length > 32 ? "…" : ""} →</button>`
@@ -1073,6 +1401,167 @@ export async function renderCourses(root, ctx) {
       });
       root.querySelector("#tb-prev-unit")?.addEventListener("click", () => prevTopic && openChapter(prevTopic.id, "theory"));
       root.querySelector("#tb-next-unit")?.addEventListener("click", () => nextTopic && openChapter(nextTopic.id, "theory"));
+      root.querySelector("#tb-go-writing")?.addEventListener("click", () => goStep("writing"));
+      root.querySelector("#tb-back-practice")?.addEventListener("click", () => goStep("practice"));
+
+      // Step 5: Progressive Writing Lab bindings
+      const wEditor = root.querySelector("#tb-writing-editor");
+      let lastFocusedInput = wEditor;
+      const updateWritingLiveCounters = () => {
+        const val = wEditor?.value || "";
+        writingDraft = val;
+        const wc = countWords(val);
+        const sc = countSentences(val);
+        const pc = countParagraphs(val);
+        const inRange = wc >= wt.min_words && wc <= Math.round(wt.max_words * 1.25);
+        const wPill = root.querySelector("#tb-w-words-pill");
+        if (wPill) {
+          wPill.textContent = `Слов: ${wc} / ${wt.min_words}–${wt.max_words}`;
+          wPill.className = `pill ${inRange ? "green" : "blue"}`;
+        }
+        const sPill = root.querySelector("#tb-w-sents-pill");
+        if (sPill) sPill.textContent = `Предл.: ${sc}/${wt.min_sentences}`;
+        const pPill = root.querySelector("#tb-w-paras-pill");
+        if (pPill) {
+          pPill.textContent = `Абзацев: ${pc}/${wt.min_paragraphs}`;
+          pPill.className = `pill ${pc >= wt.min_paragraphs ? "green" : ""}`;
+        }
+        const targets = wt.target_phrases || [];
+        let usedCnt = 0;
+        root.querySelectorAll("[data-insert-phrase]").forEach((chip) => {
+          const phrase = chip.getAttribute("data-insert-phrase") || "";
+          const used = isTargetPhraseUsed(val, phrase);
+          if (used) usedCnt += 1;
+          chip.classList.toggle("used", used);
+          chip.textContent = `${used ? "✓ " : "+ "}${phrase}`;
+        });
+        const tPill = root.querySelector("#tb-w-targets-pill");
+        if (tPill) {
+          tPill.textContent = `Использовано: ${usedCnt} / ${targets.length}`;
+          tPill.className = `pill ${usedCnt >= Math.min(3, targets.length) ? "green" : "blue"}`;
+        }
+      };
+
+      wEditor?.addEventListener("focus", () => { lastFocusedInput = wEditor; });
+      wEditor?.addEventListener("input", updateWritingLiveCounters);
+      root.querySelectorAll(".tb-warmup-input").forEach((inp) => {
+        inp.addEventListener("focus", () => { lastFocusedInput = inp; });
+        inp.addEventListener("input", () => {
+          writingWarmups[inp.getAttribute("data-warmup-idx")] = inp.value;
+        });
+      });
+
+      root.querySelector("#tb-merge-warmups")?.addEventListener("click", () => {
+        const pieces = Object.keys(writingWarmups)
+          .sort((a, b) => Number(a) - Number(b))
+          .map((k) => (writingWarmups[k] || "").trim())
+          .filter(Boolean);
+        if (!pieces.length) {
+          toast("Сначала впиши 1–2 коротких словосочетания в поля разминки выше");
+          return;
+        }
+        const merged = pieces.join(". ") + (/[.!?]$/.test(pieces[pieces.length - 1]) ? "" : ".");
+        if (wEditor) {
+          wEditor.value = wEditor.value.trim() ? `${wEditor.value.trim()} ${merged}` : merged;
+          wEditor.focus();
+          updateWritingLiveCounters();
+          toast("Словосочетания перенесены — теперь преврати их в законченные предложения!");
+        }
+      });
+
+      root.querySelectorAll("[data-insert-phrase]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const phrase = btn.getAttribute("data-insert-phrase") || "";
+          const targetEl = lastFocusedInput || wEditor;
+          if (!targetEl) return;
+          const start = targetEl.selectionStart ?? targetEl.value.length;
+          const end = targetEl.selectionEnd ?? targetEl.value.length;
+          const before = targetEl.value.slice(0, start);
+          const after = targetEl.value.slice(end);
+          const pad = before && !/\s$/.test(before) ? " " : "";
+          targetEl.value = `${before}${pad}${phrase}${after ? (after.startsWith(" ") ? "" : " ") : " "}${after}`.replace(/\s{2,}$/, " ");
+          const newPos = before.length + pad.length + phrase.length + 1;
+          targetEl.focus();
+          if (typeof targetEl.setSelectionRange === "function") targetEl.setSelectionRange(newPos, newPos);
+          if (targetEl === wEditor) updateWritingLiveCounters();
+          else writingWarmups[targetEl.getAttribute("data-warmup-idx")] = targetEl.value;
+        });
+      });
+
+      root.querySelectorAll("[data-tb-umlaut]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const chU = btn.getAttribute("data-tb-umlaut") || "";
+          const targetEl = lastFocusedInput || wEditor;
+          if (!targetEl) return;
+          const s = targetEl.selectionStart ?? targetEl.value.length;
+          const e = targetEl.selectionEnd ?? targetEl.value.length;
+          targetEl.value = targetEl.value.slice(0, s) + chU + targetEl.value.slice(e);
+          targetEl.focus();
+          if (typeof targetEl.setSelectionRange === "function") targetEl.setSelectionRange(s + 1, s + 1);
+          if (targetEl === wEditor) updateWritingLiveCounters();
+        });
+      });
+
+      root.querySelector("#tb-toggle-model-btn")?.addEventListener("click", () => {
+        writingShowModel = !writingShowModel;
+        draw();
+      });
+      root.querySelector("#tb-say-model")?.addEventListener("click", () => {
+        if (wt.model_example) say(wt.model_example, ttsRate);
+      });
+      root.querySelector("#tb-say-upgraded")?.addEventListener("click", () => {
+        if (writingEval?.upgraded_excerpt) say(writingEval.upgraded_excerpt, ttsRate);
+      });
+
+      root.querySelector("#tb-submit-writing-btn")?.addEventListener("click", async () => {
+        const textToCheck = (wEditor?.value || writingDraft || "").trim();
+        if (countWords(textToCheck) < 4) {
+          toast("Напиши хотя бы 4–5 слов перед проверкой!");
+          wEditor?.focus();
+          return;
+        }
+        writingDraft = textToCheck;
+        writingSubmitting = true;
+        draw();
+        try {
+          const res = await api.evaluateWriting({
+            language_code: lang,
+            task_id: `tb_write_${topic.id}`,
+            custom_topic: `Unit ${ch.unit_number || ""}: ${wt.title}`,
+            text: textToCheck,
+            tier: wt.tier,
+            min_words: wt.min_words,
+            max_words: wt.max_words,
+            min_sentences: wt.min_sentences,
+            min_paragraphs: wt.min_paragraphs,
+            target_phrases: wt.target_phrases || [],
+            register: wt.register || "neutral",
+            level: wt.level || topic.level,
+            title: wt.title,
+          });
+          writingEval = res.evaluation;
+          loadedTopic.latest_writing = {
+            text_content: textToCheck,
+            overall_score: res.evaluation?.overall_score || 0,
+            feedback: res.evaluation,
+          };
+          const prevBest = Number(tProg.writing_best_score || 0);
+          const newScore = Number(res.evaluation?.overall_score || 0);
+          await saveTopicStepProgress(settings, topic.id, {
+            writing_done: true,
+            writing_best_score: Math.max(prevBest, newScore),
+          });
+          refresh({ silent: true }).catch(() => {});
+          syncWidgetToGist(lang, { force: true }).catch(() => {});
+          toast(`✅ Текст проверен (${newScore}/100) · +3 задания в зачёт дня!`);
+        } catch (err) {
+          toast(`Ошибка проверки: ${err.message}`);
+        } finally {
+          writingSubmitting = false;
+          await draw();
+          root.querySelector("#tb-writing-eval-box")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
       return;
     }
 
@@ -1132,7 +1621,7 @@ export async function renderCourses(root, ctx) {
       <div class="page-header">
         <div>
           <h1 class="page-title">📖 Интерактивный учебник</h1>
-          <p class="page-subtitle">Пошаговый курс по стандартам Oxford & Harvard: Теория → Живые примеры → Проверка → Практика (${completedChaptersCount} из ${topics.length} глав освоено)</p>
+          <p class="page-subtitle">Пошаговый курс по стандартам Oxford & Harvard: Теория → Примеры → Проверка → Практика → Письмо (от словосочетания до эссе C2 · ${completedChaptersCount} из ${topics.length} глав освоено)</p>
         </div>
         <button class="btn primary" id="open-studio-btn">${ICONS.plus} Добавить главу из PDF</button>
       </div>
@@ -1230,6 +1719,7 @@ export async function renderCourses(root, ctx) {
                       <span class="${tp.theory_read ? "done" : ""}">${tp.theory_read ? "✓" : "○"} Теория</span>
                       <span class="${tp.quiz_passed ? "done" : ""}">${tp.quiz_passed ? "✓" : "○"} Тест</span>
                       <span class="${t.completed_count >= t.exercise_count && t.exercise_count > 0 ? "done" : ""}">⌨️ ${t.completed_count}/${t.exercise_count}</span>
+                      <span class="${tp.writing_done ? "done" : ""}">${tp.writing_done ? "✓" : "○"} Письмо</span>
                     </div>
 
                     <div>

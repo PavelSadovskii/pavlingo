@@ -16225,7 +16225,47 @@
           "correct_idx": 1,
           "explanation": "С обычными глаголами наречие стоит ДО глагола (He never sleeps), но с глаголом be — ПОСЛЕ него (He is never tired)."
         }
-      ]
+      ],
+      "writing_task": {
+        "tier": 1,
+        "stage_label": "Ступень 1 · Словосочетание → 1–2 предложения",
+        "level": "A1",
+        "title": "Моё обычное утро и учёба (Present Simple)",
+        "prompt_ru": "Начнём без стресса! Сначала собери 2–3 коротких словосочетания про свою рутину, а затем объедини их в 1–2 полноценных предложения в Present Simple (с порядком слов SVO и наречием частоты).",
+        "min_words": 12,
+        "max_words": 35,
+        "min_sentences": 1,
+        "min_paragraphs": 1,
+        "target_phrases": [
+          "always",
+          "usually",
+          "every morning",
+          "study",
+          "don't",
+          "in the evening"
+        ],
+        "outline_steps": [
+          "1. Сначала напиши 2–3 коротких словосочетания в разминке выше (например: always drink coffee, study Python).",
+          "2. Нажми «Перенести в текст ↓» и преврати их в 1–2 полных предложения: Подлежащее + Наречие + Глагол + Дополнение.",
+          "3. Проверь окончание -s для he/she/it или вспомогательное don't/doesn't в отрицании."
+        ],
+        "phrase_warmups": [
+          {
+            "label": "Словосочетание 1 (утренняя привычка)",
+            "placeholder": "например: always drink coffee at 8 a.m."
+          },
+          {
+            "label": "Словосочетание 2 (учёба или работа)",
+            "placeholder": "например: usually study English every evening"
+          },
+          {
+            "label": "Словосочетание 3 (что ты НЕ делаешь)",
+            "placeholder": "например: don't watch TV on weekdays"
+          }
+        ],
+        "register": "everyday",
+        "model_example": "I always drink coffee at 8 a.m. and usually study English every evening. I don't watch TV on weekdays."
+      }
     },
     "en_a2_past_future": {
       "unit_number": 2,
@@ -16338,7 +16378,43 @@
           "correct_idx": 2,
           "explanation": "После did нужна 1-я форма глагола: Did he write (НЕ wrote)."
         }
-      ]
+      ],
+      "writing_task": {
+        "tier": 1,
+        "stage_label": "Ступень 1 · Словосочетания → 2 предложения",
+        "level": "A2",
+        "title": "Вчерашний день и планы на завтра (Past Simple + Future)",
+        "prompt_ru": "Собери 2 коротких словосочетания (что сделал вчера и что планируешь завтра), а потом напиши 2 связных предложения: первое в Past Simple, второе с going to или will.",
+        "min_words": 18,
+        "max_words": 45,
+        "min_sentences": 2,
+        "min_paragraphs": 1,
+        "target_phrases": [
+          "yesterday",
+          "last week",
+          "going to",
+          "will",
+          "finished",
+          "next week"
+        ],
+        "outline_steps": [
+          "1. Разминка: запиши короткую фразу о вчерашнем деле (V2) и фразу о плане (going to + V1).",
+          "2. Предложение 1: расскажи, что ты сделал вчера или на прошлой неделе (Past Simple).",
+          "3. Предложение 2: расскажи, что собираешься сделать завтра или на следующей неделе (be going to / will)."
+        ],
+        "phrase_warmups": [
+          {
+            "label": "Словосочетание о прошлом (Past Simple)",
+            "placeholder": "например: finished my math homework yesterday"
+          },
+          {
+            "label": "Словосочетание о плане (going to / will)",
+            "placeholder": "например: going to practice English tomorrow"
+          }
+        ],
+        "register": "everyday",
+        "model_example": "Yesterday I finished my university assignment and went for a walk. Tomorrow I am going to review my notes and practice speaking."
+      }
     },
     "en_b1_perfect_vs_past": {
       "unit_number": 3,
@@ -16451,7 +16527,39 @@
           "correct_idx": 0,
           "explanation": "Recent papers + актуальный сегодня вывод → Present Perfect (have demonstrated)."
         }
-      ]
+      ],
+      "writing_task": {
+        "tier": 2,
+        "stage_label": "Ступень 2 · 2–4 связных предложения",
+        "level": "B1",
+        "title": "Мой опыт и конкретный случай (Present Perfect vs Past Simple)",
+        "prompt_ru": "Напиши мини-заметку из 3 предложений про любой навык или поездку: начни с жизненного опыта (Present Perfect — have/has + V3), а затем уточни, когда именно это произошло (Past Simple).",
+        "min_words": 30,
+        "max_words": 65,
+        "min_sentences": 3,
+        "min_paragraphs": 1,
+        "target_phrases": [
+          "have already",
+          "have never",
+          "since",
+          "for",
+          "last year",
+          "when I"
+        ],
+        "outline_steps": [
+          "1. Предложение 1 (Present Perfect): общий опыт или результат к настоящему моменту (I have studied / lived / built...).",
+          "2. Предложение 2 (Past Simple): конкретная деталь с точным временем (Last year I..., When I moved...).",
+          "3. Предложение 3 (итог): как этот опыт помогает тебе сейчас (Since then, I have...)."
+        ],
+        "phrase_warmups": [
+          {
+            "label": "Опорное словосочетание (Present Perfect)",
+            "placeholder": "например: have lived in Linz for two years"
+          }
+        ],
+        "register": "everyday",
+        "model_example": "I have studied programming for three years, and I have already built several small apps. Last year I moved to Linz and started my AI degree at JKU. Since then, my English has improved a lot."
+      }
     },
     "en_b1_articles_preps": {
       "unit_number": 6,
@@ -16564,7 +16672,34 @@
           "correct_idx": 2,
           "explanation": "Result IN = приводить к (синоним lead TO). А result FROM = происходить из-за."
         }
-      ]
+      ],
+      "writing_task": {
+        "tier": 2,
+        "stage_label": "Ступень 2 · 2–4 связных предложения",
+        "level": "B1",
+        "title": "Моё рабочее место и любимый инструмент (Articles & Prepositions)",
+        "prompt_ru": "Опиши в 3–4 предложениях своё рабочее место или любимое приложение для учёбы. Следи за артиклями (a/an → the / Ø для общих понятий) и точными предлогами (in, on, at, depends on, interested in).",
+        "min_words": 35,
+        "max_words": 75,
+        "min_sentences": 3,
+        "min_paragraphs": 1,
+        "target_phrases": [
+          "interested in",
+          "depends on",
+          "on the desk",
+          "in the morning",
+          "at university",
+          "good at"
+        ],
+        "outline_steps": [
+          "1. Введи предмет/место впервые с артиклем a/an (I have a small desk near the window).",
+          "2. Уточни детали с артиклем the и предлогами места/времени (On the desk... / In the morning...).",
+          "3. Заверши фразой с зависимым предлогом (interested in / depends on / focus on)."
+        ],
+        "phrase_warmups": [],
+        "register": "everyday",
+        "model_example": "I have a quiet workspace near the window in my room. On the desk, I keep my laptop and a notebook for lectures at university. In the morning I focus on difficult tasks, because my productivity depends on a clear routine."
+      }
     },
     "en_b2_conditionals": {
       "unit_number": 11,
@@ -16691,7 +16826,34 @@
           "correct_idx": 1,
           "explanation": "В 3rd Conditional в if-части всегда Past Perfect (had + V3), а would have + V3 — только в главной части."
         }
-      ]
+      ],
+      "writing_task": {
+        "tier": 3,
+        "stage_label": "Ступень 3 · Полный абзац (4–6 предложений)",
+        "level": "B2",
+        "title": "Если бы я мог изменить одно решение (Conditionals & Wishes)",
+        "prompt_ru": "Напиши 1 цельный абзац (75–130 слов) с размышлением «что если»: используй Second Conditional (гипотеза о настоящем), Mixed Conditional (решение в прошлом → эффект сейчас) и конструкцию I wish / If only.",
+        "min_words": 75,
+        "max_words": 130,
+        "min_sentences": 4,
+        "min_paragraphs": 1,
+        "target_phrases": [
+          "if I had",
+          "would be",
+          "if I could",
+          "I wish",
+          "unless",
+          "provided that"
+        ],
+        "outline_steps": [
+          "1. Оглянись на одно прошлое учебное/языковое решение (Mixed Conditional: If I had started..., I would be...).",
+          "2. Добавь сожаление через I wish + Past Perfect / Past Simple.",
+          "3. Построй реалистичный план на будущее через First Conditional или provided that / unless."
+        ],
+        "phrase_warmups": [],
+        "register": "neutral",
+        "model_example": "Looking back on my school years, I sometimes wish I had practiced speaking English much earlier. If I had started writing short texts every day back then, I would feel far more confident during university seminars today. Even if I could not travel abroad at that time, reading technical articles online would have built a stronger vocabulary. Fortunately, it is never too late to change habits, and provided that I stay consistent this year, I will reach a solid C1 level before my thesis."
+      }
     },
     "en_c1_inversion": {
       "unit_number": 14,
@@ -16848,7 +17010,33 @@
           "correct_idx": 2,
           "explanation": "Sooner — сравнительная степень, поэтому всегда пара: No sooner … THAN."
         }
-      ]
+      ],
+      "writing_task": {
+        "tier": 4,
+        "stage_label": "Ступень 4 · Мини-текст: 2 абзаца (C1)",
+        "level": "C1",
+        "title": "Технологический прорыв, который изменил индустрию (Inversion)",
+        "prompt_ru": "Выходим на 2 полноценных абзаца (130–200 слов)! Напиши короткую аналитическую заметку о прорыве в IT/AI (или в науке), используя минимум 2 стилистические инверсии (Not only did..., Rarely have..., Only by..., Little did we know...). Разделяй абзацы пустой строкой!",
+        "min_words": 130,
+        "max_words": 210,
+        "min_sentences": 6,
+        "min_paragraphs": 2,
+        "target_phrases": [
+          "Not only",
+          "Rarely have",
+          "Only by",
+          "Little did",
+          "Never before",
+          "consequently"
+        ],
+        "outline_steps": [
+          "Абзац 1 (Прорыв и его масштаб): начни с сильной инверсии (Rarely have technological advances reshaped... / Not only did transformers improve...).",
+          "Абзац 2 (Последствия и условие успеха): объясни, какие вызовы это принесло и заверши инверсией с Only by + V-ing... can we..."
+        ],
+        "phrase_warmups": [],
+        "register": "academic",
+        "model_example": "Rarely has a single architectural idea reshaped an entire scientific field as rapidly as the transformer model. Not only did self-attention replace recurrent bottlenecks in natural language processing, but it also unlocked unprecedented scaling across vision, audio, and code. Little did early researchers anticipate that simple next-token prediction would yield versatile reasoning assistants within less than a decade.\n\nNevertheless, rapid capability gains come with substantial engineering and ethical costs. Only by combining transparent evaluation benchmarks with rigorous safety testing can researchers ensure that deployed systems remain reliable. Ultimately, the next wave of progress will depend less on raw scale and more on disciplined scientific verification."
+      }
     },
     "en_b2_connectors": {
       "unit_number": 12,
@@ -16968,7 +17156,35 @@
           "correct_idx": 2,
           "explanation": "Albeit («хотя и») специально используется перед одиночными прилагательными или короткими фразами без глагола."
         }
-      ]
+      ],
+      "writing_task": {
+        "tier": 3,
+        "stage_label": "Ступень 3 · Полный абзац-аргумент (5–6 предложений)",
+        "level": "B2+",
+        "title": "Плюсы и минусы учёбы с ИИ-ассистентами (Connectors & Contrast)",
+        "prompt_ru": "Напиши 1 сбалансированный абзац-аргумент (80–135 слов) о том, помогают ли ИИ-инструменты студентам или мешают думать самостоятельно. Обязательно свяжи тезис, контраст и вывод связками (although, despite, whereas, however, consequently).",
+        "min_words": 80,
+        "max_words": 135,
+        "min_sentences": 4,
+        "min_paragraphs": 1,
+        "target_phrases": [
+          "although",
+          "despite",
+          "however",
+          "whereas",
+          "consequently",
+          "furthermore"
+        ],
+        "outline_steps": [
+          "1. Тезис с уступкой (Although AI tools accelerate research, they carry clear risks).",
+          "2. Плюс + связка добавления (On the one hand... Furthermore...).",
+          "3. Контраст (However / Despite their convenience, students who copy answers...).",
+          "4. Логический вывод (Consequently / Therefore, AI works best as a tutor rather than a shortcut)."
+        ],
+        "phrase_warmups": [],
+        "register": "academic",
+        "model_example": "Although AI assistants dramatically speed up coding and writing, relying on them uncritically can weaken core skills. On the one hand, they explain complex concepts instantly and provide immediate feedback on grammar; furthermore, they help non-native speakers polish academic phrasing. However, despite these obvious benefits, students who copy generated solutions without questioning them fail to build real problem-solving intuition. Consequently, AI tools should be treated as interactive tutors rather than shortcuts."
+      }
     },
     "en_b2_idioms": {
       "unit_number": 13,
@@ -17076,7 +17292,34 @@
           "correct_idx": 1,
           "explanation": "Narrow down = постепенно исключить лишнее и сузить выбор до нескольких лучших вариантов."
         }
-      ]
+      ],
+      "writing_task": {
+        "tier": 3,
+        "stage_label": "Ступень 3 · Живой абзац (5–6 предложений)",
+        "level": "B2+",
+        "title": "Ситуация, когда пришлось быстро адаптироваться (B2 Идиомы)",
+        "prompt_ru": "Напиши 1 живой, естественный абзац (80–130 слов) о моменте, когда что-то пошло не по плану (в учёбе, команде или жизни), и как ты вышел из ситуации. Встрой минимум 3 идиомы/коллокации уровня B2.",
+        "min_words": 80,
+        "max_words": 130,
+        "min_sentences": 4,
+        "min_paragraphs": 1,
+        "target_phrases": [
+          "hit a snag",
+          "silver lining",
+          "step up",
+          "back to the drawing board",
+          "pay off",
+          "at the end of the day"
+        ],
+        "outline_steps": [
+          "1. Завязка: проект/план шёл хорошо, пока не возникла проблема (hit a snag).",
+          "2. Действие: пришлось пересмотреть подход (back to the drawing board / step up).",
+          "3. Итог и урок: неожиданный плюс (silver lining / pay off)."
+        ],
+        "phrase_warmups": [],
+        "register": "everyday",
+        "model_example": "Two weeks before our group project deadline, our team hit a snag when our main dataset turned out to be corrupted. Instead of panicking, we went back to the drawing board and redesigned the preprocessing pipeline from scratch. Everyone had to step up and take ownership of a specific module so we could stay on track. The silver lining was that our new architecture ran twice as fast, and at the end of the day all that extra effort really paid off."
+      }
     },
     "jku_ai_ml": {
       "unit_number": 18,
@@ -17182,7 +17425,34 @@
           "correct_idx": 0,
           "explanation": "Mitigate (смягчить/снизить) и prevent (предотвратить) — стандартные академические глаголы."
         }
-      ]
+      ],
+      "writing_task": {
+        "tier": 5,
+        "stage_label": "Ступень 5 · Академический текст: 2–3 абзаца",
+        "level": "C1",
+        "title": "Переобучение и обобщение в машинном обучении (JKU AI)",
+        "prompt_ru": "Напиши связный мини-обзор из 2–3 абзацев (170–250 слов) в стиле введения к лабораторной или статье в JKU: объясни проблему overfitting, почему accuracy на train-выборке обманчива, и какие методы регуляризации помогают обобщению.",
+        "min_words": 170,
+        "max_words": 260,
+        "min_sentences": 8,
+        "min_paragraphs": 2,
+        "target_phrases": [
+          "generalize to unseen data",
+          "overfitting",
+          "regularization",
+          "validation set",
+          "trade-off",
+          "outperforms"
+        ],
+        "outline_steps": [
+          "Абзац 1 (Постановка проблемы): что такое overfitting и почему высокая точность на обучении не гарантирует качества на новых данных.",
+          "Абзац 2 (Механизм и методы решения): bias-variance trade-off, cross-validation, dropout / weight decay / data augmentation.",
+          "Абзац 3 (Краткий вывод): как выбирать модель по validation set, не допуская утечки данных."
+        ],
+        "phrase_warmups": [],
+        "register": "academic",
+        "model_example": ""
+      }
     },
     "jku_math": {
       "unit_number": 19,
@@ -17288,7 +17558,34 @@
           "correct_idx": 1,
           "explanation": "WLOG = Without Loss of Generality («без ограничения общности»)."
         }
-      ]
+      ],
+      "writing_task": {
+        "tier": 5,
+        "stage_label": "Ступень 5 · Технический текст: 2–3 абзаца",
+        "level": "C1",
+        "title": "Зачем линейная алгебра и матанализ нужны нейросетям (JKU Math)",
+        "prompt_ru": "Напиши ясное техническое объяснение на 2–3 абзаца (170–250 слов) для студента младшего курса: как матричные преобразования и градиентный спуск (chain rule, partial derivatives) лежат в основе обучения нейронных сетей.",
+        "min_words": 170,
+        "max_words": 260,
+        "min_sentences": 8,
+        "min_paragraphs": 2,
+        "target_phrases": [
+          "with respect to",
+          "gradient descent",
+          "chain rule",
+          "matrix multiplication",
+          "converges to",
+          "local minimum"
+        ],
+        "outline_steps": [
+          "Абзац 1 (Линейная алгебра): как данные и веса представляются векторами и матрицами.",
+          "Абзац 2 (Матанализ и оптимизация): как вычисляется градиент функции потерь с помощью chain rule и обновляются параметры.",
+          "Абзац 3 (Практический нюанс): роль learning rate и сходимости (convergence)."
+        ],
+        "phrase_warmups": [],
+        "register": "academic",
+        "model_example": ""
+      }
     },
     "jku_stats": {
       "unit_number": 20,
@@ -17389,7 +17686,34 @@
           "correct_idx": 2,
           "explanation": "При p ≥ 0.05 мы не отвергаем нулевую гипотезу: «fail to reject the null hypothesis»."
         }
-      ]
+      ],
+      "writing_task": {
+        "tier": 5,
+        "stage_label": "Ступень 5 · Аналитический текст: 2–3 абзаца",
+        "level": "C1",
+        "title": "Корреляция, причинность и выбор правильной метрики (JKU Stats)",
+        "prompt_ru": "Напиши 2–3 абзаца (170–250 слов) о типичных статистических ловушках в анализе данных: почему корреляция не означает причинность, чем опасен дисбаланс классов и когда F1 / Precision-Recall важнее Accuracy.",
+        "min_words": 170,
+        "max_words": 260,
+        "min_sentences": 8,
+        "min_paragraphs": 2,
+        "target_phrases": [
+          "does not imply causation",
+          "confounding variable",
+          "class imbalance",
+          "statistically significant",
+          "confidence interval",
+          "whereas"
+        ],
+        "outline_steps": [
+          "Абзац 1 (Корреляция vs причинность): пример скрытого фактора (confounding variable).",
+          "Абзац 2 (Метрики и дисбаланс): почему 99% accuracy может быть бесполезным при редком классе.",
+          "Абзац 3 (Вывод): необходимость доверительных интервалов и корректного дизайна эксперимента."
+        ],
+        "phrase_warmups": [],
+        "register": "academic",
+        "model_example": ""
+      }
     },
     "jku_algo_ds": {
       "unit_number": 21,
@@ -17490,7 +17814,34 @@
           "correct_idx": 1,
           "explanation": "Memoization (от слова memo) — кэширование вычисленных значений подзадач."
         }
-      ]
+      ],
+      "writing_task": {
+        "tier": 5,
+        "stage_label": "Ступень 5 · Инженерный разбор: 2–3 абзаца",
+        "level": "C1",
+        "title": "Компромисс времени и памяти при выборе структур данных (JKU Algo)",
+        "prompt_ru": "Напиши структурированный инженерный разбор на 2–3 абзаца (170–250 слов): сравни хэш-таблицы, сбалансированные деревья и массивы с точки зрения асимптотической сложности (Big-O), кэш-локальности и практического выбора.",
+        "min_words": 170,
+        "max_words": 260,
+        "min_sentences": 8,
+        "min_paragraphs": 2,
+        "target_phrases": [
+          "time complexity",
+          "worst-case",
+          "space-time trade-off",
+          "on average",
+          "scales linearly",
+          "overhead"
+        ],
+        "outline_steps": [
+          "Абзац 1 (Тезис): почему выбор структуры данных часто важнее микрооптимизаций кода.",
+          "Абзац 2 (Сравнение): O(1) в среднем у hash map vs гарантированный O(log n) и порядок у деревьев.",
+          "Абзац 3 (Практический итог): как учитывать ограничения памяти и размер входных данных."
+        ],
+        "phrase_warmups": [],
+        "register": "academic",
+        "model_example": ""
+      }
     },
     "jku_academic": {
       "unit_number": 22,
@@ -17591,7 +17942,34 @@
           "correct_idx": 1,
           "explanation": "Align with prior work = совпадать по выводам / согласовываться с ранее опубликованными работами."
         }
-      ]
+      ],
+      "writing_task": {
+        "tier": 5,
+        "stage_label": "Ступень 5 · Фрагмент научной статьи: 2–3 абзаца",
+        "level": "C1+",
+        "title": "Мини-секция Introduction / Discussion для научной работы (JKU)",
+        "prompt_ru": "Напиши мини-фрагмент научной статьи из 3 коротких абзацев (180–270 слов) на любую тему из AI/CS: (1) контекст и пробел в исследованиях (research gap), (2) предлагаемый подход, (3) ограничения и будущая работа.",
+        "min_words": 180,
+        "max_words": 270,
+        "min_sentences": 8,
+        "min_paragraphs": 3,
+        "target_phrases": [
+          "despite recent advances",
+          "remains an open challenge",
+          "in this work",
+          "taken together",
+          "limitations",
+          "future research"
+        ],
+        "outline_steps": [
+          "Абзац 1 (Context & Research Gap): что уже достигнуто, но какая проблема остаётся нерешённой.",
+          "Абзац 2 (Proposed Approach): что предлагается исследовать и какой ожидается вклад.",
+          "Абзац 3 (Limitations & Future Work): честное указание ограничений с академическим hedging."
+        ],
+        "phrase_warmups": [],
+        "register": "academic",
+        "model_example": ""
+      }
     },
     "de_a1_start": {
       "unit_number": 1,
@@ -17651,7 +18029,41 @@
           "correct_idx": 1,
           "explanation": "В утверждении спрягаемый глагол (lerne) всегда стоит строго на 2-й позиции."
         }
-      ]
+      ],
+      "writing_task": {
+        "tier": 1,
+        "stage_label": "Ступень 1 · Словосочетание → 1–2 предложения (DE)",
+        "level": "A1",
+        "title": "Представление себя и учёбы в Линце (Deutsch A1)",
+        "prompt_ru": "Сначала напиши 2 коротких словосочетания по-немецки, а затем объедини их в 1–2 простых предложения с глаголом на 2-м месте (V2): кто ты, где живёшь и что изучаешь.",
+        "min_words": 12,
+        "max_words": 35,
+        "min_sentences": 1,
+        "min_paragraphs": 1,
+        "target_phrases": [
+          "Ich heiße",
+          "wohne in",
+          "studiere",
+          "jeden Tag",
+          "gerne"
+        ],
+        "outline_steps": [
+          "1. Словосочетания: запиши 2 короткие фразы про себя (wohne in Linz, studiere Informatik/AI).",
+          "2. Объедини в 1–2 полных предложения, помня про правило V2 (глагол всегда на втором месте!)."
+        ],
+        "phrase_warmups": [
+          {
+            "label": "Словосочетание 1 (где живёшь / учишься)",
+            "placeholder": "например: wohne in Linz"
+          },
+          {
+            "label": "Словосочетание 2 (что любишь делать)",
+            "placeholder": "например: lerne jeden Tag Deutsch"
+          }
+        ],
+        "register": "everyday",
+        "model_example": "Ich heiße Pavel und wohne in Linz. Ich studiere Künstliche Intelligenz an der JKU und lerne jeden Tag Deutsch."
+      }
     },
     "en_b1_continuous_narrative": {
       "unit_number": 4,
@@ -17778,7 +18190,39 @@
           "correct_idx": 2,
           "explanation": "Действие началось в прошлом и продолжается до настоящего момента → Present Perfect Continuous."
         }
-      ]
+      ],
+      "writing_task": {
+        "tier": 2,
+        "stage_label": "Ступень 2 · 2–4 связных предложения",
+        "level": "B1",
+        "title": "Короткая сцена из жизни (Past Continuous + Past Simple)",
+        "prompt_ru": "Опиши короткий случай из жизни или учёбы в 3–4 предложениях: задай фон через Past Continuous (was/were + V-ing) и покажи неожиданное событие через Past Simple.",
+        "min_words": 35,
+        "max_words": 70,
+        "min_sentences": 3,
+        "min_paragraphs": 1,
+        "target_phrases": [
+          "while",
+          "was working",
+          "suddenly",
+          "when",
+          "realized",
+          "at that moment"
+        ],
+        "outline_steps": [
+          "1. Фон (Past Continuous): чем ты занимался в тот момент (Yesterday evening I was...).",
+          "2. Прерывание (when + Past Simple): что внезапно случилось.",
+          "3. Реакция / развязка: чем всё закончилось."
+        ],
+        "phrase_warmups": [
+          {
+            "label": "Фоновое действие (was/were + V-ing)",
+            "placeholder": "например: was debugging my code in the library"
+          }
+        ],
+        "register": "everyday",
+        "model_example": "Yesterday evening I was preparing for an exam in the library while it was raining outside. Suddenly, my laptop battery died right before I saved my file. Luckily, the cloud app recovered everything automatically."
+      }
     },
     "en_b1_modals": {
       "unit_number": 5,
@@ -17898,7 +18342,34 @@
           "correct_idx": 1,
           "explanation": "Отрицательная дедукция о прошлом всегда строится через can't have + V3."
         }
-      ]
+      ],
+      "writing_task": {
+        "tier": 2,
+        "stage_label": "Ступень 2 · 2–4 связных предложения",
+        "level": "B1",
+        "title": "Совет другу перед важным экзаменом (Modals)",
+        "prompt_ru": "Напиши короткое сообщение другу (3–4 предложения) с советами и выводами, используя модальные глаголы (should, have to, must, might, should have).",
+        "min_words": 35,
+        "max_words": 70,
+        "min_sentences": 3,
+        "min_paragraphs": 1,
+        "target_phrases": [
+          "should",
+          "have to",
+          "might",
+          "must be",
+          "don't have to",
+          "should have"
+        ],
+        "outline_steps": [
+          "1. Поддержка / предположение (You must be tired / It might seem hard).",
+          "2. Конкретный совет (You should... / You don't have to...).",
+          "3. Личный вывод о прошлом опыте (I should have started earlier myself!)."
+        ],
+        "phrase_warmups": [],
+        "register": "everyday",
+        "model_example": "You must be stressed before tomorrow's exam, so you shouldn't stay up too late tonight. You don't have to memorize every formula, because you can focus on the main concepts instead. Last semester I should have slept more before my test, and it might have helped my score."
+      }
     },
     "en_b1_idioms_bridge": {
       "unit_number": 7,
@@ -18006,7 +18477,34 @@
           "correct_idx": 1,
           "explanation": "Get the hang of something = понять принцип и уверенно справляться."
         }
-      ]
+      ],
+      "writing_task": {
+        "tier": 2,
+        "stage_label": "Ступень 2 · 3–4 связных предложения",
+        "level": "B1+",
+        "title": "Как я осваивал сложный проект (B1 Идиомы в речи)",
+        "prompt_ru": "Напиши живую мини-историю из 3–4 предложений о сложной задаче или учёбе, органично вплетая 2–3 фразовых глагола или идиомы из этой главы.",
+        "min_words": 40,
+        "max_words": 80,
+        "min_sentences": 3,
+        "min_paragraphs": 1,
+        "target_phrases": [
+          "figure out",
+          "make up my mind",
+          "in the long run",
+          "get the hang of",
+          "on the same page",
+          "keep up with"
+        ],
+        "outline_steps": [
+          "1. Опиши сложное начало (At first, it was hard to keep up with / figure out...).",
+          "2. Покажи переломный момент (After a week, I started to get the hang of it).",
+          "3. Сделай вывод на будущее (In the long run, this effort pays off)."
+        ],
+        "phrase_warmups": [],
+        "register": "everyday",
+        "model_example": "At first, I couldn't figure out how to keep up with all the new math lectures. However, I made up my mind to practice for twenty minutes every day. Soon I began to get the hang of the material, which definitely helps in the long run."
+      }
     },
     "en_b2_passive_causative": {
       "unit_number": 8,
@@ -18126,7 +18624,35 @@
           "correct_idx": 1,
           "explanation": "Действие происходит прямо сейчас над объектом → is being + V3."
         }
-      ]
+      ],
+      "writing_task": {
+        "tier": 3,
+        "stage_label": "Ступень 3 · Полный абзац (4–6 предложений)",
+        "level": "B2",
+        "title": "Как создаётся и тестируется современный продукт (Passive & Causative)",
+        "prompt_ru": "Переходим к целым абзацам! Напиши 1 связный структурированный абзац (4–6 предложений, 70–125 слов), описывающий любой процесс (например, как обучают ML-модель, разрабатывают приложение или проверяют код) с использованием Passive Voice и минимум одной конструкции Causative (have sth done).",
+        "min_words": 70,
+        "max_words": 130,
+        "min_sentences": 4,
+        "min_paragraphs": 1,
+        "target_phrases": [
+          "is collected",
+          "are trained",
+          "is evaluated",
+          "has been tested",
+          "have it reviewed",
+          "can be deployed"
+        ],
+        "outline_steps": [
+          "1. Topic Sentence: задай тему процесса (Before a modern app is launched, several stages must be completed).",
+          "2. Шаги процесса в Passive Voice: что собирается, проверяется, настраивается (Data is cleaned and evaluated...).",
+          "3. Causative (have/get sth done): что команда/автор отдаёт на проверку (Developers often have their code reviewed by peers).",
+          "4. Заключительная фраза: итоговый результат процесса."
+        ],
+        "phrase_warmups": [],
+        "register": "neutral",
+        "model_example": "Before a machine learning feature is released to users, it goes through a strict engineering pipeline. First, raw data is collected, cleaned, and split into training and validation sets. Next, several models are trained and evaluated against clear accuracy benchmarks. Developers also have their code reviewed by teammates to catch subtle bugs early. Once the final version has been tested under realistic traffic, it can be deployed safely to production."
+      }
     },
     "en_b2_gerund_infinitive": {
       "unit_number": 9,
@@ -18253,7 +18779,35 @@
           "correct_idx": 1,
           "explanation": "Get used to + V-ing → getting used to speaking."
         }
-      ]
+      ],
+      "writing_task": {
+        "tier": 3,
+        "stage_label": "Ступень 3 · Полный абзац (4–6 предложений)",
+        "level": "B2",
+        "title": "Мои правила эффективной учёбы (Gerund vs Infinitive)",
+        "prompt_ru": "Напиши 1 цельный абзац (70–130 слов) о том, какие привычки помогают тебе учиться, а от каких ты отказался. Используй минимум 4 глагола с герундием и инфинитивом (avoid + -ing, manage to, stop + -ing vs stop to, worth + -ing, look forward to + -ing).",
+        "min_words": 70,
+        "max_words": 130,
+        "min_sentences": 4,
+        "min_paragraphs": 1,
+        "target_phrases": [
+          "avoid",
+          "manage to",
+          "worth",
+          "look forward to",
+          "remember to",
+          "stop checking"
+        ],
+        "outline_steps": [
+          "1. Главная мысль абзаца: почему привычки важнее мотивации.",
+          "2. Что ты избегаешь или перестал делать (avoid + V-ing / stop + V-ing).",
+          "3. Что удаётся делать регулярно (manage to + V1 / decide to + V1).",
+          "4. Вывод с worth + V-ing или look forward to + V-ing."
+        ],
+        "phrase_warmups": [],
+        "register": "neutral",
+        "model_example": "Building steady study habits has helped me manage to handle a heavy university workload. First, I try to avoid checking my phone while reading technical chapters, because even brief distractions ruin deep focus. Whenever I feel tired, I stop working for ten minutes to take a short walk instead of scrolling social media. I also make sure to review my flashcards daily, as active recall is definitely worth practicing. Thanks to this routine, I actually look forward to tackling harder topics."
+      }
     },
     "en_b2_relative_participle": {
       "unit_number": 10,
@@ -18373,7 +18927,35 @@
           "correct_idx": 2,
           "explanation": "Точность сама не обучала модель! Правильно: Having trained the model, WE achieved 95% accuracy."
         }
-      ]
+      ],
+      "writing_task": {
+        "tier": 3,
+        "stage_label": "Ступень 3 · Полный абзац (4–6 предложений)",
+        "level": "B2",
+        "title": "Проект или технология, которая меня вдохновляет (Relative & Participle Clauses)",
+        "prompt_ru": "Напиши 1 выразительный абзац (75–130 слов) о технологии, курсе или проекте, который тебе интересен. Избегай коротких рубленых фраз — объединяй мысли с помощью which/who/where/whose и причастных оборотов (Built in..., Designed to..., Offering...).",
+        "min_words": 75,
+        "max_words": 130,
+        "min_sentences": 4,
+        "min_paragraphs": 1,
+        "target_phrases": [
+          "which",
+          "whose",
+          "designed to",
+          "allowing",
+          "compared to",
+          "based on"
+        ],
+        "outline_steps": [
+          "1. Представь объект/проект и добавь non-defining relative clause через запятую (, which...).",
+          "2. Опиши его ключевую особенность через причастный оборот (Designed to... / Built on...).",
+          "3. Покажи реальный эффект для пользователей или учёбы (allowing students to...).",
+          "4. Сравни с альтернативами и подведи итог."
+        ],
+        "phrase_warmups": [],
+        "register": "neutral",
+        "model_example": "One tool that has transformed my daily study workflow is spaced repetition software, which schedules reviews right before you forget a word. Designed to optimize long-term memory, the algorithm adjusts each interval based on how easily you recall an answer. Students whose schedules are packed with lectures benefit hugely from these short sessions, allowing them to retain hundreds of collocations without cramming. Compared to passive rereading, active recall makes every study minute far more productive."
+      }
     },
     "en_c1_cleft_emphasis": {
       "unit_number": 15,
@@ -18493,7 +19075,33 @@
           "correct_idx": 1,
           "explanation": "Правильная конструкция: The reason (why) … is THAT …"
         }
-      ]
+      ],
+      "writing_task": {
+        "tier": 4,
+        "stage_label": "Ступень 4 · Мини-текст: 2 абзаца (C1)",
+        "level": "C1",
+        "title": "Что на самом деле определяет успех в сложном деле (Cleft Sentences)",
+        "prompt_ru": "Напиши 2 связанных абзаца (130–205 слов) о том, что действительно важно для освоения языка или профессии (талант vs система). Используй It-cleft и What-cleft для расстановки акцентов (What matters most is..., It is consistency that..., The reason why...).",
+        "min_words": 130,
+        "max_words": 205,
+        "min_sentences": 6,
+        "min_paragraphs": 2,
+        "target_phrases": [
+          "What matters most is",
+          "It is",
+          "that",
+          "The reason why",
+          "All you need",
+          "What separates"
+        ],
+        "outline_steps": [
+          "Абзац 1 (Разрушение мифа): многие думают, что решает талант, но на самом деле... (It is not innate talent that drives mastery, but...).",
+          "Абзац 2 (Практический механизм): что именно работает каждый день (What makes daily practice effective is... / The reason why...)."
+        ],
+        "phrase_warmups": [],
+        "register": "neutral",
+        "model_example": "Many learners assume that reaching fluency in a foreign language requires extraordinary talent or years abroad. In reality, it is consistent daily exposure rather than sporadic marathons that reshapes how the brain retrieves words. What separates confident speakers from perpetual beginners is their willingness to produce language actively even when it feels imperfect.\n\nThe reason why structured routines work so well is that they remove decision fatigue. What matters most is combining clear grammar models with immediate writing and speaking output. All a student truly needs is a measurable system and the discipline to show up every day."
+      }
     },
     "en_c1_reported_hedging": {
       "unit_number": 16,
@@ -18613,7 +19221,33 @@
           "correct_idx": 1,
           "explanation": "Acknowledge («признавать ограничение/факт») — стандартный дипломатичный глагол в научных статьях."
         }
-      ]
+      ],
+      "writing_task": {
+        "tier": 4,
+        "stage_label": "Ступень 4 · Мини-текст: 2 абзаца (C1)",
+        "level": "C1",
+        "title": "Оценка спорного тренда в науке или образовании (Hedging & Reporting)",
+        "prompt_ru": "Напиши 2 академических абзаца (135–210 слов), разбирая спорный вопрос (например, дистанционное образование или автоматизация кода). Избегай категоричности: используй reporting verbs (argue, claim, demonstrate) и hedging (appears to, suggests that, to some extent, may).",
+        "min_words": 135,
+        "max_words": 210,
+        "min_sentences": 6,
+        "min_paragraphs": 2,
+        "target_phrases": [
+          "suggests that",
+          "researchers argue",
+          "appears to",
+          "to some extent",
+          "it is widely believed",
+          "nevertheless"
+        ],
+        "outline_steps": [
+          "Абзац 1 (Позиция сторонников + reporting verbs): что показывают исследования (Recent studies suggest that... / Proponents argue that...).",
+          "Абзац 2 (Ограничения + взвешенный вывод с hedging): где подход работает лишь частично (Nevertheless, this effect appears to depend on... / To some extent...)."
+        ],
+        "phrase_warmups": [],
+        "register": "academic",
+        "model_example": "It is widely argued that automated code generation dramatically boosts developer productivity in routine software tasks. Several empirical studies suggest that junior engineers complete boilerplate implementations significantly faster when assisted by large language models. Proponents also claim that these tools lower the barrier to entering unfamiliar frameworks.\n\nNevertheless, emerging evidence indicates that unchecked reliance on generated code may introduce subtle architectural debt. To some extent, the long-term benefit appears to depend on whether developers critically verify every suggested snippet. Therefore, university curricula should likely emphasize debugging and system design alongside modern AI workflows."
+      }
     },
     "en_c1_idioms_collocations": {
       "unit_number": 17,
@@ -18726,7 +19360,33 @@
           "correct_idx": 2,
           "explanation": "Play devil's advocate — намеренно занять критическую позицию для проверки аргумента."
         }
-      ]
+      ],
+      "writing_task": {
+        "tier": 4,
+        "stage_label": "Ступень 4 · Мини-текст: 2 абзаца (C1)",
+        "level": "C1",
+        "title": "Карьерный выбор: стартап или крупная компания? (C1 Collocations & Idioms)",
+        "prompt_ru": "Напиши 2 выразительных абзаца (135–210 слов), сравнивая работу в стартапе и в крупной корпорации (или учёбу за границей vs дома). Наполни текст точными C1-коллокациями и идиомами главы.",
+        "min_words": 135,
+        "max_words": 210,
+        "min_sentences": 6,
+        "min_paragraphs": 2,
+        "target_phrases": [
+          "double-edged sword",
+          "steep learning curve",
+          "strike a balance",
+          "weigh the pros and cons",
+          "in the grand scheme of things",
+          "pave the way"
+        ],
+        "outline_steps": [
+          "Абзац 1 (Стартап / вызов): крутая кривая обучения и обоюдоострый меч (steep learning curve, double-edged sword).",
+          "Абзац 2 (Баланс и стратегия): как взвесить плюсы/минусы и заложить фундамент карьеры (weigh the pros and cons, pave the way, strike a balance)."
+        ],
+        "phrase_warmups": [],
+        "register": "neutral",
+        "model_example": "Joining an early-stage startup early in one's career can be a double-edged sword. On the positive side, the steep learning curve forces engineers to take ownership of end-to-end systems and rapidly develop practical judgment. However, the lack of formal mentorship and shifting priorities can quickly lead to burnout if boundaries are ignored.\n\nBefore committing to either path, graduates need to weigh the pros and cons against their long-term goals. Large companies often pave the way for deep specialization and stable engineering standards, whereas smaller teams reward broad adaptability. In the grand scheme of things, the smartest approach is to strike a balance across different stages of one's career."
+      }
     },
     "en_lex_everyday_b2c1": {
       "unit_number": 23,
@@ -18846,7 +19506,34 @@
           "correct_idx": 0,
           "explanation": "Unwind = расслабиться и снять напряжение, hectic = суматошный."
         }
-      ]
+      ],
+      "writing_task": {
+        "tier": 5,
+        "stage_label": "Ступень 5 · Рассказ / эссе о жизни: 2–3 абзаца",
+        "level": "B2–C1",
+        "title": "Неделя, которая многому научила (Живая лексика B2–C1)",
+        "prompt_ru": "Напиши живой, образный пост или письмо другу на 2–3 абзаца (170–260 слов) о переезде, адаптации в новом городе (например, в Линце) или насыщенной неделе. Используй продвинутую повседневную лексику вместо базовых слов good/bad/very.",
+        "min_words": 170,
+        "max_words": 260,
+        "min_sentences": 8,
+        "min_paragraphs": 2,
+        "target_phrases": [
+          "overwhelmed",
+          "settle in",
+          "take for granted",
+          "eye-opening",
+          "in hindsight",
+          "wind down"
+        ],
+        "outline_steps": [
+          "Абзац 1 (Первые впечатления): что оказалось непривычным или захватывающим (overwhelmed / eye-opening).",
+          "Абзац 2 (Адаптация и быт): как удалось освоиться и выстроить ритм (settle in / wind down).",
+          "Абзац 3 (Рефлексия): что начинаешь ценить со временем (in hindsight / take for granted)."
+        ],
+        "phrase_warmups": [],
+        "register": "everyday",
+        "model_example": ""
+      }
     },
     "en_lex_career_it": {
       "unit_number": 24,
@@ -18966,7 +19653,34 @@
           "correct_idx": 0,
           "explanation": "Articulate = красноречивый, ясно формулирующий идеи."
         }
-      ]
+      ],
+      "writing_task": {
+        "tier": 5,
+        "stage_label": "Ступень 5 · Рабочее письмо / пост: 2–3 абзаца",
+        "level": "B2–C1",
+        "title": "Инженерный апдейт или сопроводительное письмо в IT (Career & Tech)",
+        "prompt_ru": "Напиши структурированное рабочее письмо в IT-команду или cover letter на стажировку (2–3 абзаца, 170–260 слов): опиши техническую задачу, свой вклад, возникший bottleneck и конкретное предложение следующих шагов.",
+        "min_words": 170,
+        "max_words": 260,
+        "min_sentences": 8,
+        "min_paragraphs": 2,
+        "target_phrases": [
+          "bottleneck",
+          "streamline",
+          "deliverables",
+          "scalable",
+          "take ownership",
+          "moving forward"
+        ],
+        "outline_steps": [
+          "Абзац 1 (Цель письма и контекст): зачем пишешь и какой проект/роль в фокусе.",
+          "Абзац 2 (Конкретный результат и проблема): что удалось оптимизировать (streamline / bottleneck / scalable).",
+          "Абзац 3 (Next steps): чёткое предложение созвона или плана действий (moving forward)."
+        ],
+        "phrase_warmups": [],
+        "register": "neutral",
+        "model_example": ""
+      }
     },
     "en_lex_debate_c1": {
       "unit_number": 25,
@@ -19086,7 +19800,34 @@
           "correct_idx": 1,
           "explanation": "In hindsight = понимая ситуацию уже после того, как всё произошло."
         }
-      ]
+      ],
+      "writing_task": {
+        "tier": 5,
+        "stage_label": "Ступень 5 · Колонка мнения: 2–3 абзаца",
+        "level": "C1",
+        "title": "Аргументированная позиция по острой теме (C1 Debate & Nuance)",
+        "prompt_ru": "Напиши убедительную колонку мнения из 3 абзацев (180–270 слов) на дискуссионную тему (например: «Должен ли университет разрешать ИИ на экзаменах?» или «Удалёнка против офиса»). Прояви точность формулировок и уважительно разбери контраргумент.",
+        "min_words": 180,
+        "max_words": 270,
+        "min_sentences": 8,
+        "min_paragraphs": 3,
+        "target_phrases": [
+          "compelling argument",
+          "nuanced",
+          "counterproductive",
+          "valid point",
+          "outweigh",
+          "fundamentally"
+        ],
+        "outline_steps": [
+          "Абзац 1 (Тезис): чётко сформулируй позицию без клише.",
+          "Абзац 2 (Сильный аргумент + пример): раскрой главную причину и её последствия.",
+          "Абзац 3 (Контраргумент + синтез): признай сильную сторону оппонента (valid point), но покажи, почему твои аргументы перевешивают (outweigh)."
+        ],
+        "phrase_warmups": [],
+        "register": "academic",
+        "model_example": ""
+      }
     },
     "en_lex_study_life": {
       "unit_number": 26,
@@ -19206,7 +19947,34 @@
           "correct_idx": 0,
           "explanation": "Bounce back from a setback — очень живая и сильная связка."
         }
-      ]
+      ],
+      "writing_task": {
+        "tier": 5,
+        "stage_label": "Ступень 5 · Практическая статья: 2–3 абзаца",
+        "level": "B2–C1",
+        "title": "Моя система борьбы с прокрастинацией и выгоранием (Study & Productivity)",
+        "prompt_ru": "Напиши содержательную заметку из 2–3 абзацев (170–260 слов) о том, как сохранять фокус во время сессии, не выгорать и совмещать учёбу с личной жизнью.",
+        "min_words": 170,
+        "max_words": 260,
+        "min_sentences": 8,
+        "min_paragraphs": 2,
+        "target_phrases": [
+          "procrastination",
+          "burnout",
+          "prioritize",
+          "sustainable",
+          "cognitive load",
+          "break down"
+        ],
+        "outline_steps": [
+          "Абзац 1 (Проблема): почему во время сессии легко скатиться в прокрастинацию и перегрузку.",
+          "Абзац 2 (Система): как разбивать большие задачи (break down / prioritize / reduce cognitive load).",
+          "Абзац 3 (Устойчивость): почему отдых — часть продуктивности (sustainable / prevent burnout)."
+        ],
+        "phrase_warmups": [],
+        "register": "neutral",
+        "model_example": ""
+      }
     },
     "en_c2_ellipsis_fronting": {
       "unit_number": 27,
@@ -19326,7 +20094,35 @@
           "correct_idx": 0,
           "explanation": "In doing so — точная C2-субституция для «тем самым / сделав это»."
         }
-      ]
+      ],
+      "writing_task": {
+        "tier": 6,
+        "stage_label": "Ступень 6 · Большое эссе C2 (3–4 абзаца)",
+        "level": "C2",
+        "title": "Информационный шум и цена внимания в цифровую эпоху (Ellipsis & Fronting)",
+        "prompt_ru": "Высший пилотаж C2! Напиши развёрнутое аналитическое эссе из 3–4 абзацев (250–380 слов) о том, как алгоритмы внимания меняют мышление людей. Используй естественный эллипсис, фронтинг (Crucial though this may be..., Little wonder that...) и плотный, лаконичный синтаксис без воды.",
+        "min_words": 250,
+        "max_words": 380,
+        "min_sentences": 10,
+        "min_paragraphs": 3,
+        "target_phrases": [
+          "Crucial though",
+          "so does",
+          "if anything",
+          "little wonder",
+          "far from",
+          "by no means"
+        ],
+        "outline_steps": [
+          "Абзац 1 (Введение + тезис): парадокс изобилия информации и дефицита глубокого внимания.",
+          "Абзац 2 (Анализ механизма): как фрагментация контента влияет на обучение и память (используй fronting и ellipsis).",
+          "Абзац 3 (Контраст / нюанс): почему технология сама по себе нейтральна, но дизайн среды решает всё.",
+          "Абзац 4 (Сильный финал): лаконичный вывод о цифровой гигиене и интеллектуальной автономии."
+        ],
+        "phrase_warmups": [],
+        "register": "academic",
+        "model_example": ""
+      }
     },
     "en_c2_inversion_participles": {
       "unit_number": 28,
@@ -19446,7 +20242,35 @@
           "correct_idx": 2,
           "explanation": "Устойчивая формула: Had it not been FOR + существительное."
         }
-      ]
+      ],
+      "writing_task": {
+        "tier": 6,
+        "stage_label": "Ступень 6 · Большое эссе C2 (3–4 абзаца)",
+        "level": "C2",
+        "title": "Наука между скоростью открытий и строгостью проверки (C2 Syntax & Nominalization)",
+        "prompt_ru": "Напиши академическое эссе из 3–4 абзацев (260–400 слов) о напряжении между скоростью публикаций в AI и воспроизводимостью результатов. Включи продвинутую инверсию (Had it not been for..., Were policymakers to...), абсолютные причастные обороты (All things considered..., With benchmarks saturating...) и номинализацию.",
+        "min_words": 260,
+        "max_words": 400,
+        "min_sentences": 10,
+        "min_paragraphs": 3,
+        "target_phrases": [
+          "Had it not been for",
+          "Were researchers to",
+          "With",
+          "notwithstanding",
+          "proliferation",
+          "scrutiny"
+        ],
+        "outline_steps": [
+          "Абзац 1 (Постановка дилеммы): бурный рост публикаций vs кризис воспроизводимости.",
+          "Абзац 2 (Гипотетический анализ с условной инверсией): Were conferences to prioritize replication...",
+          "Абзац 3 (Системное решение с причастными конструкциями): открытый код, независимые аудиты, долгосрочные стимулы.",
+          "Абзац 4 (Заключение): синтез без повторения тезиса дословно."
+        ],
+        "phrase_warmups": [],
+        "register": "academic",
+        "model_example": ""
+      }
     },
     "en_c2_nuance_modality": {
       "unit_number": 29,
@@ -19566,7 +20390,35 @@
           "correct_idx": 0,
           "explanation": "Be poised to + V1 = быть в полной готовности совершить рывок."
         }
-      ]
+      ],
+      "writing_task": {
+        "tier": 6,
+        "stage_label": "Ступень 6 · Дипломатическое эссе C2 (3–4 абзаца)",
+        "level": "C2",
+        "title": "Ответственность и регулирование автономных систем (Nuanced Modality)",
+        "prompt_ru": "Напиши взвешенный дипломатический разбор из 3–4 абзацев (260–400 слов) о регулировании искусственного интеллекта в Европе. Продемонстрируй тонкую модальность C2 (might well, could conceivably, need not imply, it would be premature to, arguably).",
+        "min_words": 260,
+        "max_words": 400,
+        "min_sentences": 10,
+        "min_paragraphs": 3,
+        "target_phrases": [
+          "might well",
+          "it would be premature to",
+          "need not",
+          "arguably",
+          "caveat",
+          "warrants"
+        ],
+        "outline_steps": [
+          "Абзац 1 (Контекст): почему регулирование ИИ требует баланса между безопасностью и инновациями.",
+          "Абзац 2 (Риски чрезмерного контроля): тонкая критика с дипломатической модальностью (might well stifle...).",
+          "Абзац 3 (Риски бездействия): почему прозрачность и аудит всё же необходимы (warrants careful oversight).",
+          "Абзац 4 (Компромиссный вывод): адаптивное регулирование на основе рисков."
+        ],
+        "phrase_warmups": [],
+        "register": "academic",
+        "model_example": ""
+      }
     },
     "en_c2_idioms_rhetoric": {
       "unit_number": 30,
@@ -19686,7 +20538,35 @@
           "correct_idx": 1,
           "explanation": "Err on the side of caution = если уж ошибиться, то в сторону большей безопасности."
         }
-      ]
+      ],
+      "writing_task": {
+        "tier": 6,
+        "stage_label": "Ступень 6 · Финальное эссе C2 (3–4 абзаца)",
+        "level": "C2",
+        "title": "Что значит мыслить самостоятельно в мире готовых ответов (C2 Rhetoric)",
+        "prompt_ru": "Финальная письменная работа учебника! Напиши авторское эссе из 3–4 абзацев (280–420 слов) о ценности собственного критического мышления в эпоху генеративного ИИ. Используй риторический ритм (tricolon, антитеза), точные C2-идиомы и сильный, запоминающийся финал.",
+        "min_words": 280,
+        "max_words": 420,
+        "min_sentences": 11,
+        "min_paragraphs": 3,
+        "target_phrases": [
+          "watershed moment",
+          "at the expense of",
+          "bear the brunt",
+          "slippery slope",
+          "far-reaching",
+          "stands to reason"
+        ],
+        "outline_steps": [
+          "Абзац 1 (Сильный хук и тезис): почему доступность мгновенных ответов — поворотный момент (watershed moment) для образования.",
+          "Абзац 2 (Углубление и антитеза): разница между потреблением сгенерированного текста и настоящим пониманием.",
+          "Абзац 3 (Личный и профессиональный масштаб): кто выиграет в будущем — те, кто использует ИИ для усиления мысли, а не вместо неё.",
+          "Абзац 4 (Риторический финал): короткая, отточенная концовка с параллелизмом."
+        ],
+        "phrase_warmups": [],
+        "register": "academic",
+        "model_example": ""
+      }
     }
   }
 }

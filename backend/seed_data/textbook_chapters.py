@@ -958,6 +958,7 @@ _UNIT_ORDER_OVERRIDES = {
 
 from backend.seed_data.en_lexical_units import LEXICAL_CHAPTERS
 from backend.seed_data.en_c2_units import C2_CHAPTERS
+from backend.seed_data.textbook_writing import TEXTBOOK_WRITING_TASKS, WRITING_LADDER_TIERS
 TEXTBOOK_CHAPTERS.update(LEXICAL_CHAPTERS)
 TEXTBOOK_CHAPTERS.update(C2_CHAPTERS)
 
@@ -965,3 +966,7 @@ for _tid, (_unum, _ptitle) in _UNIT_ORDER_OVERRIDES.items():
     if _tid in TEXTBOOK_CHAPTERS:
         TEXTBOOK_CHAPTERS[_tid]["unit_number"] = _unum
         TEXTBOOK_CHAPTERS[_tid]["part_title"] = _ptitle
+
+for _tid, _wtask in TEXTBOOK_WRITING_TASKS.items():
+    if _tid in TEXTBOOK_CHAPTERS:
+        TEXTBOOK_CHAPTERS[_tid]["writing_task"] = _wtask

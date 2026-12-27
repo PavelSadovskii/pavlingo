@@ -753,6 +753,14 @@ class AppRequestHandler(BaseHTTPRequestHandler):
                     """,
                     (topic_id,),
                 ).fetchall()
+                latest_w_row = conn.execute(
+                    """
+                    SELECT * FROM writing_submissions
+                    WHERE task_id = ?
+                    ORDER BY id DESC LIMIT 1
+                    """,
+                    (f"tb_write_{topic_id}",),
+                ).fetchone()
                 conn.close()
                 exercises = []
                 for r in ex_rows:
@@ -761,6 +769,13 @@ class AppRequestHandler(BaseHTTPRequestHandler):
                     exercises.append(ed)
                 td["exercises"] = exercises
                 td["chapter"] = TEXTBOOK_CHAPTERS.get(td["id"])
+                if latest_w_row:
+                    lw = dict(latest_w_row)
+                    lw["rubric"] = json.loads(lw.pop("rubric_json", "{}") or "{}")
+                    lw["feedback"] = json.loads(lw.pop("feedback_json", "{}") or "{}")
+                    td["latest_writing"] = lw
+                else:
+                    td["latest_writing"] = None
                 return self._send_json(td)
 
             if path == "/api/practice/queue":
@@ -1770,14 +1785,31 @@ class AppRequestHandler(BaseHTTPRequestHandler):
                 if not text_content:
                     return self._send_json({"error": "Напишите текст перед проверкой"}, 400)
 
-                task = get_writing_task_by_id(task_id) or {
-                    "id": task_id,
-                    "title": custom_topic or "Academic Essay",
-                    "stage": 6,
-                    "level": "B2–C1",
-                    "min_words": 100,
-                    "max_words": 600,
-                }
+                task = get_writing_task_by_id(task_id)
+                is_tb_writing = task_id.startswith("tb_write_")
+                if not task and is_tb_writing:
+                    tb_tid = task_id[len("tb_write_"):]
+                    ch_wt = (TEXTBOOK_CHAPTERS.get(tb_tid) or {}).get("writing_task")
+                    if ch_wt:
+                        task = {
+                            "id": task_id,
+                            "stage": int(ch_wt.get("tier", 1)),
+                            **ch_wt,
+                        }
+                if not task:
+                    task = {
+                        "id": task_id,
+                        "title": custom_topic or body.get("title") or "Writing Practice",
+                        "stage": int(body.get("tier") or body.get("stage") or 3),
+                        "tier": int(body.get("tier") or body.get("stage") or 3),
+                        "level": body.get("level") or "B2",
+                        "min_words": int(body.get("min_words") or 60),
+                        "max_words": int(body.get("max_words") or 220),
+                        "min_sentences": int(body.get("min_sentences") or 3),
+                        "min_paragraphs": int(body.get("min_paragraphs") or 1),
+                        "target_phrases": body.get("target_phrases") or [],
+                        "register": body.get("register") or "neutral",
+                    }
                 settings = db.get_settings(self.db_path)
                 result = writing_evaluator.evaluate_academic_writing(
                     settings=settings,
@@ -1802,7 +1834,7 @@ class AppRequestHandler(BaseHTTPRequestHandler):
                         lang,
                         task["id"],
                         title_saved,
-                        int(task.get("stage", 1)),
+                        int(task.get("stage", task.get("tier", 1))),
                         task.get("level", "B2–C1"),
                         text_content,
                         word_count,
@@ -1817,13 +1849,13 @@ class AppRequestHandler(BaseHTTPRequestHandler):
 
                 # Auto-log real grammar/vocabulary issues into Error Journal
                 for c in result.get("corrections", [])[:5]:
-                    if c.get("wrong") and c.get("correct") and c.get("category") != "Академический стиль":
+                    if c.get("wrong") and c.get("correct") and c.get("category") not in ("Академический стиль", "Пунктуация"):
                         db.log_error(
                             language_code=lang,
                             user_answer=c["wrong"],
                             correct_answer=c["correct"],
                             category=c.get("category", "Грамматика"),
-                            prompt_ru=f"Эссе: {title_saved}",
+                            prompt_ru=f"Письмо: {title_saved}",
                             explanation_ru=c.get("explanation_ru", ""),
                             source="writing",
                             db_path=self.db_path,
@@ -1831,9 +1863,9 @@ class AppRequestHandler(BaseHTTPRequestHandler):
 
                 db.record_activity(
                     lang,
-                    xp=max(15, min(35, round(word_count / 6))),
-                    drills=1,
-                    minutes=max(2.0, round(word_count / 25, 1)),
+                    xp=max(15, min(40, round(word_count / 4) if is_tb_writing else round(word_count / 6))),
+                    drills=3 if is_tb_writing else 1,
+                    minutes=max(2.0, round(word_count / 20, 1)),
                     db_path=self.db_path,
                 )
                 return self._send_json({"submission_id": sub_id, "evaluation": result}, 201)
