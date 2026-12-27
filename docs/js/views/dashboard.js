@@ -1,7 +1,7 @@
 import { api } from "../api.js";
 import { ICONS } from "../icons.js";
 import { openSrsWarmupModal } from "../srs_warmup.js";
-import { buildScriptableSyncUrl, updateAppBadge } from "../widget_sync.js";
+import { buildScriptableSyncUrl, syncWidgetToGist, updateAppBadge } from "../widget_sync.js";
 import { readTextbookBookmark, STEP_LABELS } from "./courses.js";
 
 function escapeHtml(s = "") {
@@ -240,8 +240,60 @@ export function renderDashboard(root, ctx) {
             }
           </div>
         </div>
-        <button class="btn secondary sm" id="toggle-goal-editor-btn">✏️ Настроить цель</button>
+        <button type="button" class="btn secondary sm" id="toggle-goal-editor-btn" aria-expanded="false">✏️ Настроить цель</button>
       </div>
+
+      <!-- Inline Goal Editor (drops open right below header!) -->
+      <form id="goal-editor-form" class="goal-editor-box" hidden>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <strong style="font-size:14.5px;">Настрой цель по учебнику и норму на день</strong>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            ${GOAL_PRESETS.map((p) => `<button type="button" class="chip-btn" data-goal-preset="${p.id}">${p.label}</button>`).join("")}
+          </div>
+        </div>
+        <div class="form-row-3" style="margin-bottom:10px;">
+          <label class="field">
+            <span>Название цели</span>
+            <input type="text" id="g-title" value="${escapeHtml(gp.title)}" placeholder="Пройти весь учебник (A1 → C2)" />
+          </label>
+          <label class="field">
+            <span>Целевой уровень</span>
+            <select id="g-level">
+              ${["B1", "B2", "C1", "C1+", "C2"].map((lvl) => `<option value="${lvl}" ${(gp.target_level || "C2") === lvl ? "selected" : ""}>${lvl}</option>`).join("")}
+            </select>
+          </label>
+          <label class="field">
+            <span>Дедлайн (опционально)</span>
+            <input type="date" id="g-deadline" value="${escapeHtml(gp.deadline || "")}" />
+          </label>
+        </div>
+        <div class="grid-5-compact" style="margin-bottom:12px;">
+          <label class="field">
+            <span>Заданий в день</span>
+            <input type="number" id="g-daily" min="5" max="100" value="${gp.daily_target}" />
+          </label>
+          <label class="field">
+            <span>Цель: часов</span>
+            <input type="number" id="g-hours" min="5" max="2000" value="${gp.hours_target}" />
+          </label>
+          <label class="field">
+            <span>Цель: слов (SRS)</span>
+            <input type="number" id="g-words" min="20" max="10000" value="${gp.words_target}" />
+          </label>
+          <label class="field">
+            <span>Цель: юнитов</span>
+            <input type="number" id="g-topics" min="1" max="200" value="${gp.topics_target}" />
+          </label>
+          <label class="field">
+            <span>Цель: заданий</span>
+            <input type="number" id="g-drills" min="50" max="20000" value="${gp.drills_target}" />
+          </label>
+        </div>
+        <div style="display:flex; gap:8px; justify-content:flex-end;">
+          <button type="button" class="btn ghost sm" id="cancel-goal-editor">Отмена</button>
+          <button type="submit" class="btn primary sm" id="save-goal-editor-btn">Сохранить цель</button>
+        </div>
+      </form>
 
       <div class="progress-track" style="height:9px; margin-bottom:12px;">
         <div class="progress-fill ${gp.overall_pct >= 100 ? "green" : ""}" style="width:${Math.max(2, gp.overall_pct)}%;"></div>
@@ -307,58 +359,6 @@ export function renderDashboard(root, ctx) {
           <div class="progress-track" style="margin-top:6px;"><div class="progress-fill green" style="width:${gp.idioms_pct ?? 0}%;"></div></div>
         </div>
       </div>
-
-      <!-- Inline Goal Editor (collapsible) -->
-      <form id="goal-editor-form" class="goal-editor-box" hidden>
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-          <strong style="font-size:14.5px;">Настрой цель по учебнику и норму на день</strong>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            ${GOAL_PRESETS.map((p) => `<button type="button" class="chip-btn" data-goal-preset="${p.id}">${p.label}</button>`).join("")}
-          </div>
-        </div>
-        <div class="form-row-3" style="margin-bottom:10px;">
-          <label class="field">
-            <span>Название цели</span>
-            <input type="text" id="g-title" value="${escapeHtml(gp.title)}" placeholder="Пройти весь учебник (A1 → C1+)" />
-          </label>
-          <label class="field">
-            <span>Целевой уровень</span>
-            <select id="g-level">
-              ${["B1", "B2", "C1", "C1+", "C2"].map((lvl) => `<option value="${lvl}" ${(gp.target_level || "C2") === lvl ? "selected" : ""}>${lvl}</option>`).join("")}
-            </select>
-          </label>
-          <label class="field">
-            <span>Дедлайн (опционально)</span>
-            <input type="date" id="g-deadline" value="${escapeHtml(gp.deadline || "")}" />
-          </label>
-        </div>
-        <div class="grid-5-compact" style="margin-bottom:12px;">
-          <label class="field">
-            <span>Заданий в день</span>
-            <input type="number" id="g-daily" min="5" max="100" value="${gp.daily_target}" />
-          </label>
-          <label class="field">
-            <span>Цель: часов</span>
-            <input type="number" id="g-hours" min="5" max="2000" value="${gp.hours_target}" />
-          </label>
-          <label class="field">
-            <span>Цель: слов (SRS)</span>
-            <input type="number" id="g-words" min="20" max="10000" value="${gp.words_target}" />
-          </label>
-          <label class="field">
-            <span>Цель: юнитов</span>
-            <input type="number" id="g-topics" min="1" max="200" value="${gp.topics_target}" />
-          </label>
-          <label class="field">
-            <span>Цель: заданий</span>
-            <input type="number" id="g-drills" min="50" max="20000" value="${gp.drills_target}" />
-          </label>
-        </div>
-        <div style="display:flex; gap:8px; justify-content:flex-end;">
-          <button type="button" class="btn ghost sm" id="cancel-goal-editor">Отмена</button>
-          <button type="submit" class="btn primary sm">Сохранить цель</button>
-        </div>
-      </form>
     </div>
 
     <!-- 3. Свободная дополнительная тренировка -->
@@ -561,11 +561,23 @@ export function renderDashboard(root, ctx) {
 
   // Goal Editor toggle & submit
   const editorForm = root.querySelector("#goal-editor-form");
-  root.querySelector("#toggle-goal-editor-btn")?.addEventListener("click", () => {
-    editorForm.hidden = !editorForm.hidden;
+  const toggleGoalBtn = root.querySelector("#toggle-goal-editor-btn");
+  const setGoalEditorOpen = (open) => {
+    if (!editorForm) return;
+    editorForm.hidden = !open;
+    if (toggleGoalBtn) {
+      toggleGoalBtn.textContent = open ? "✕ Закрыть" : "✏️ Настроить цель";
+      toggleGoalBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+    if (open) {
+      editorForm.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  };
+  toggleGoalBtn?.addEventListener("click", () => {
+    setGoalEditorOpen(editorForm?.hidden);
   });
   root.querySelector("#cancel-goal-editor")?.addEventListener("click", () => {
-    editorForm.hidden = true;
+    setGoalEditorOpen(false);
   });
   root.querySelectorAll("[data-goal-preset]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -611,18 +623,33 @@ export function renderDashboard(root, ctx) {
 
   editorForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    await api.saveSettings({
-      goal_title: root.querySelector("#g-title").value.trim() || "Пройти весь учебник (A1 → C1+ & JKU AI)",
-      goal_target_level: root.querySelector("#g-level")?.value || "C1+",
-      goal_deadline: root.querySelector("#g-deadline").value || "",
-      daily_quest_target: String(Math.max(5, Number(root.querySelector("#g-daily").value || 30))),
-      goal_target_hours: String(Math.max(1, Number(root.querySelector("#g-hours").value || 60))),
-      goal_target_words: String(Math.max(10, Number(root.querySelector("#g-words").value || 286))),
-      goal_target_topics: String(Math.max(1, Number(root.querySelector("#g-topics").value || 22))),
-      goal_target_drills: String(Math.max(20, Number(root.querySelector("#g-drills").value || 1000))),
-    });
-    toast("Цель по учебнику обновлена!");
-    await refresh();
+    const saveBtn = root.querySelector("#save-goal-editor-btn");
+    if (saveBtn) {
+      saveBtn.disabled = true;
+      saveBtn.textContent = "Сохраняем...";
+    }
+    try {
+      await api.saveSettings({
+        goal_title: root.querySelector("#g-title").value.trim() || "Пройти весь учебник (A1 → C2 & JKU AI)",
+        goal_target_level: root.querySelector("#g-level")?.value || "C2",
+        goal_deadline: root.querySelector("#g-deadline").value || "",
+        daily_quest_target: String(Math.max(5, Number(root.querySelector("#g-daily").value || 30))),
+        goal_target_hours: String(Math.max(1, Number(root.querySelector("#g-hours").value || 80))),
+        goal_target_words: String(Math.max(10, Number(root.querySelector("#g-words").value || 642))),
+        goal_target_topics: String(Math.max(1, Number(root.querySelector("#g-topics").value || 30))),
+        goal_target_drills: String(Math.max(20, Number(root.querySelector("#g-drills").value || 1200))),
+      });
+      syncWidgetToGist(language, { force: true }).catch(() => {});
+      setGoalEditorOpen(false);
+      toast("✅ Цель по учебнику обновлена!");
+      await refresh();
+    } catch (err) {
+      toast(`Ошибка сохранения цели: ${err.message}`);
+      if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = "Сохранить цель";
+      }
+    }
   });
 
   root.querySelector('[data-action="srs"]')?.addEventListener("click", () => navigate("vocabulary", { startReview: true }));
