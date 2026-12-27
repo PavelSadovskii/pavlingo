@@ -910,3 +910,43 @@ TEXTBOOK_CHAPTERS = {
         ]
     }
 }
+
+
+# ---- Merge the 9 newly added Oxford / Harvard Units & apply clean sequential Unit 1..22 numbering ----
+from backend.seed_data.textbook_chapters_expanded import EXPANDED_TEXTBOOK_CHAPTERS
+
+TEXTBOOK_CHAPTERS.update(EXPANDED_TEXTBOOK_CHAPTERS)
+
+_UNIT_ORDER_OVERRIDES = {
+    # Part I: Foundation, Tenses, Modals & B1 Idiom Bridge (Units 1-7)
+    "en_a1_foundations": (1, "Часть I · База, Времена и Модальные (A1–B1)"),
+    "en_a2_past_future": (2, "Часть I · База, Времена и Модальные (A1–B1)"),
+    "en_b1_perfect_vs_past": (3, "Часть I · База, Времена и Модальные (A1–B1)"),
+    "en_b1_continuous_narrative": (4, "Часть I · База, Времена и Модальные (A1–B1)"),
+    "en_b1_modals": (5, "Часть I · База, Времена и Модальные (A1–B1)"),
+    "en_b1_articles_preps": (6, "Часть I · База, Времена и Модальные (A1–B1)"),
+    "en_b1_idioms_bridge": (7, "Часть I · База, Времена и Модальные (A1–B1)"),
+    # Part II: Upper-Intermediate Grammar B2 & B2 Idiom Bridge (Units 8-13)
+    "en_b2_passive_causative": (8, "Часть II · Продвинутая грамматика B2 (Oxford Upper-Intermediate)"),
+    "en_b2_gerund_infinitive": (9, "Часть II · Продвинутая грамматика B2 (Oxford Upper-Intermediate)"),
+    "en_b2_relative_participle": (10, "Часть II · Продвинутая грамматика B2 (Oxford Upper-Intermediate)"),
+    "en_b2_conditionals": (11, "Часть II · Продвинутая грамматика B2 (Oxford Upper-Intermediate)"),
+    "en_b2_connectors": (12, "Часть II · Продвинутая грамматика B2 (Oxford Upper-Intermediate)"),
+    "en_b2_idioms": (13, "Часть II · Продвинутая грамматика B2 (Oxford Upper-Intermediate)"),
+    # Part III: Advanced C1 Mastery & C1 Idiom Bridge (Units 14-17)
+    "en_c1_inversion": (14, "Часть III · Мастерство C1 (Oxford Advanced & Harvard Style)"),
+    "en_c1_cleft_emphasis": (15, "Часть III · Мастерство C1 (Oxford Advanced & Harvard Style)"),
+    "en_c1_reported_hedging": (16, "Часть III · Мастерство C1 (Oxford Advanced & Harvard Style)"),
+    "en_c1_idioms_collocations": (17, "Часть III · Мастерство C1 (Oxford Advanced & Harvard Style)"),
+    # Part IV: JKU Linz AI & Academic English (Units 18-22)
+    "jku_ai_ml": (18, "Часть IV · Университетский трек JKU AI & Academic English"),
+    "jku_math": (19, "Часть IV · Университетский трек JKU AI & Academic English"),
+    "jku_stats": (20, "Часть IV · Университетский трек JKU AI & Academic English"),
+    "jku_algo_ds": (21, "Часть IV · Университетский трек JKU AI & Academic English"),
+    "jku_academic": (22, "Часть IV · Университетский трек JKU AI & Academic English"),
+}
+
+for _tid, (_unum, _ptitle) in _UNIT_ORDER_OVERRIDES.items():
+    if _tid in TEXTBOOK_CHAPTERS:
+        TEXTBOOK_CHAPTERS[_tid]["unit_number"] = _unum
+        TEXTBOOK_CHAPTERS[_tid]["part_title"] = _ptitle

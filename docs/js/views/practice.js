@@ -97,8 +97,9 @@ export async function renderPractice(root, ctx) {
   let queueMode = params.mode || (params.topicId ? "topic" : "mixed");
   let topicId = params.topicId || "";
 
-  root.innerHTML = `<div class="loading-state"><div class="spinner"></div><p>Подбираем 10 заданий для тренировки...</p></div>`;
-  const qRes = await api.getPracticeQueue({ lang, topicId, mode: queueMode, limit: 10 });
+  const queueLimit = Number(params.limit || (topicId ? 20 : 10));
+  root.innerHTML = `<div class="loading-state"><div class="spinner"></div><p>Подбираем ${queueLimit} заданий для тренировки...</p></div>`;
+  const qRes = await api.getPracticeQueue({ lang, topicId, mode: queueMode, limit: queueLimit });
   let items = qRes.items || [];
 
   if (!items.length) {

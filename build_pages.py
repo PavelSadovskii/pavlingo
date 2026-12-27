@@ -21,6 +21,7 @@ if BASE_DIR not in sys.path:
 
 from backend.seed_data.de_starter import DE_EXERCISES, DE_TOPICS, DE_VOCABULARY
 from backend.seed_data.en_courses import EN_EXERCISES, EN_TOPICS
+from backend.seed_data.en_expanded_units import EXPANDED_EN_EXERCISES, EXPANDED_EN_TOPICS, EXPANDED_EN_VOCABULARY
 from backend.seed_data.en_jku_ai import JKU_EXERCISES, JKU_TOPICS
 from backend.seed_data.en_scenarios import SCENARIOS
 from backend.seed_data.en_vocab import EN_VOCABULARY
@@ -34,9 +35,9 @@ def build() -> None:
     shutil.copytree(STATIC_DIR, DOCS_DIR)
 
     seed = {
-        "topics": EN_TOPICS + JKU_TOPICS + DE_TOPICS,
-        "exercises": EN_EXERCISES + JKU_EXERCISES + DE_EXERCISES,
-        "vocabulary": EN_VOCABULARY + DE_VOCABULARY,
+        "topics": EN_TOPICS + EXPANDED_EN_TOPICS + JKU_TOPICS + DE_TOPICS,
+        "exercises": EN_EXERCISES + EXPANDED_EN_EXERCISES + JKU_EXERCISES + DE_EXERCISES,
+        "vocabulary": EN_VOCABULARY + EXPANDED_EN_VOCABULARY + DE_VOCABULARY,
         "scenarios": SCENARIOS,
         "writing_tasks": WRITING_TASKS,
         "academic_phrasebank": ACADEMIC_PHRASEBANK,

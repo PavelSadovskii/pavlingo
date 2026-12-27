@@ -217,8 +217,9 @@ def init_db(db_path: str = DB_PATH) -> None:
 
 
 def seed_initial_content(db_path: str = DB_PATH) -> None:
-    """Populate rich EN courses, JKU AI tracks, vocabulary, and DE starter pack idempotently."""
+    """Populate rich EN courses, expanded Oxford/Harvard units, JKU AI tracks, vocabulary, and DE starter pack idempotently."""
     from backend.seed_data.en_courses import EN_TOPICS, EN_EXERCISES
+    from backend.seed_data.en_expanded_units import EXPANDED_EN_EXERCISES, EXPANDED_EN_TOPICS, EXPANDED_EN_VOCABULARY
     from backend.seed_data.en_jku_ai import JKU_TOPICS, JKU_EXERCISES
     from backend.seed_data.en_vocab import EN_VOCABULARY
     from backend.seed_data.de_starter import DE_TOPICS, DE_EXERCISES, DE_VOCABULARY
@@ -226,7 +227,7 @@ def seed_initial_content(db_path: str = DB_PATH) -> None:
     conn = get_connection(db_path)
     cur = conn.cursor()
 
-    all_topics = EN_TOPICS + JKU_TOPICS + DE_TOPICS
+    all_topics = EN_TOPICS + EXPANDED_EN_TOPICS + JKU_TOPICS + DE_TOPICS
     for idx, t in enumerate(all_topics):
         cur.execute(
             """
@@ -249,7 +250,7 @@ def seed_initial_content(db_path: str = DB_PATH) -> None:
             ),
         )
 
-    all_exercises = EN_EXERCISES + JKU_EXERCISES + DE_EXERCISES
+    all_exercises = EN_EXERCISES + EXPANDED_EN_EXERCISES + JKU_EXERCISES + DE_EXERCISES
     for ex in all_exercises:
         cur.execute(
             """
@@ -274,7 +275,7 @@ def seed_initial_content(db_path: str = DB_PATH) -> None:
             ),
         )
 
-    all_vocab = EN_VOCABULARY + DE_VOCABULARY
+    all_vocab = EN_VOCABULARY + EXPANDED_EN_VOCABULARY + DE_VOCABULARY
     today_str = date.today().isoformat()
     for v in all_vocab:
         cur.execute(

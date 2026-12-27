@@ -425,7 +425,10 @@ export async function renderCourses(root, ctx) {
                 </div>
               </div>
 
-              <div class="tb-section-label">Все фразы в этой главе (${totalExCount})</div>
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+                <div class="tb-section-label" style="margin:0;">Все фразы в этой главе (${totalExCount})</div>
+                <button class="btn secondary sm" id="tb-gen-more-btn">⚡ +10 новых заданий по этой главе ${settings.has_gemini_key ? "(Gemini AI)" : ""}</button>
+              </div>
               <div style="display:flex; flex-direction:column; gap:8px; max-height:340px; overflow-y:auto;">
                 ${(topic.exercises || [])
                   .map(
@@ -620,12 +623,41 @@ export async function renderCourses(root, ctx) {
         draw();
       });
 
-      // Practice launchers
+      // Practice launchers (launch ALL exercises in chapter for deep mastery!)
       root.querySelectorAll("[data-launch-mode]").forEach((card) => {
         card.addEventListener("click", () => {
           const pMode = card.getAttribute("data-launch-mode");
-          navigate("practice", { mode: "topic", topicId: topic.id, practiceMode: pMode });
+          navigate("practice", { mode: "topic", topicId: topic.id, practiceMode: pMode, limit: Math.max(15, totalExCount) });
         });
+      });
+      root.querySelector("#tb-gen-more-btn")?.addEventListener("click", async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        btn.textContent = "⏳ Генерируем +10 новых заданий...";
+        try {
+          const res = await api.generateMoreExercises({
+            language_code: lang,
+            topic_id: topic.id,
+            topic_title: topic.title,
+            level: topic.level,
+            count: 10,
+            exclude_ids: (topic.exercises || []).map((x) => x.id),
+          });
+          if (res.items?.length) {
+            toast(`✦ Добавлено ${res.items.length} новых заданий в главу!`);
+            loadedTopic = null;
+            await refresh({ silent: true });
+            await draw();
+          } else {
+            toast("Не удалось добавить новые задания — проверьте ключ Gemini в Настройках.");
+            btn.disabled = false;
+            btn.textContent = "⚡ +10 новых заданий по этой главе";
+          }
+        } catch (err) {
+          toast(`Ошибка: ${err.message}`);
+          btn.disabled = false;
+          btn.textContent = "⚡ +10 новых заданий по этой главе";
+        }
       });
       root.querySelector("#tb-prev-unit")?.addEventListener("click", () => prevTopic && openChapter(prevTopic.id, "theory"));
       root.querySelector("#tb-next-unit")?.addEventListener("click", () => nextTopic && openChapter(nextTopic.id, "theory"));
@@ -636,7 +668,17 @@ export async function renderCourses(root, ctx) {
     // VIEW A: TEXTBOOK TABLE OF CONTENTS (SEQUENTIAL UNIT 1 -> UNIT 13 ROADMAP)
     // =========================================================================
     const topics = orderedTopics;
-    const filtered = activeTrack === "all" ? topics : topics.filter((t) => t.track === activeTrack);
+    const isIdiomUnit = (t) => /идиом/i.test(`${t.category || ""} ${t.title || ""}`);
+    const filtered =
+      activeTrack === "all"
+        ? topics
+        : activeTrack === "idioms"
+        ? topics.filter(isIdiomUnit)
+        : activeTrack === "cefr"
+        ? topics.filter((t) => (t.unit_number ? t.unit_number <= 7 : t.track === "cefr"))
+        : activeTrack === "grammar"
+        ? topics.filter((t) => (t.unit_number ? t.unit_number >= 8 && t.unit_number <= 17 : t.track === "grammar"))
+        : topics.filter((t) => t.track === activeTrack);
 
     // Compute overall chapter completion (theory + quiz + exercises)
     const calcChapterPct = (t) => {
@@ -701,10 +743,11 @@ export async function renderCourses(root, ctx) {
       <div style="margin-bottom:20px;">
         <div class="segmented" id="track-filter">
           <button class="seg-btn ${activeTrack === "all" ? "active" : ""}" data-track="all">📚 Весь учебник (${topics.length})</button>
-          <button class="seg-btn ${activeTrack === "cefr" ? "active" : ""}" data-track="cefr">📘 Часть I · База</button>
-          <button class="seg-btn ${activeTrack === "grammar" ? "active" : ""}" data-track="grammar">⚡ Часть II · B2–C1</button>
-          <button class="seg-btn ${activeTrack === "jku_ai" ? "active" : ""}" data-track="jku_ai">🎓 Часть III · JKU AI</button>
-          <button class="seg-btn ${activeTrack === "custom" ? "active" : ""}" data-track="custom">✨ Мои PDF</button>
+          <button class="seg-btn ${activeTrack === "cefr" ? "active" : ""}" data-track="cefr">📘 Часть I · A1–B1</button>
+          <button class="seg-btn ${activeTrack === "grammar" ? "active" : ""}" data-track="grammar">⚡ Часть II–III · B2–C1</button>
+          <button class="seg-btn ${activeTrack === "idioms" ? "active" : ""}" data-track="idioms">✨ Идиомы-мосты</button>
+          <button class="seg-btn ${activeTrack === "jku_ai" ? "active" : ""}" data-track="jku_ai">🎓 Часть IV · JKU AI</button>
+          <button class="seg-btn ${activeTrack === "custom" ? "active" : ""}" data-track="custom">📄 Мои PDF</button>
         </div>
       </div>
 
