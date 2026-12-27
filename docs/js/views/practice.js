@@ -183,6 +183,27 @@ export async function renderPractice(root, ctx) {
       const hasMistakes = sessionMistakes.length > 0;
       const activeTopicTitle = items[0]?.topic_title || "Тренировка";
 
+      const chapterFlow = [
+        { mode: "cloze", label: "Упражнение A · Пропуски" },
+        { mode: "builder", label: "Упражнение B · Сборка фраз" },
+        { mode: "typing", label: "Упражнение C · Перевод RU→EN" },
+        { mode: "dictation", label: "Упражнение D · Диктант" },
+        { mode: "speaking", label: "Упражнение E · Голос" },
+      ];
+      const curFlowIdx = chapterFlow.findIndex((f) => f.mode === mode);
+      const nextFlow =
+        topicId && curFlowIdx >= 0 && curFlowIdx < chapterFlow.length - 1
+          ? chapterFlow[curFlowIdx + 1]
+          : !topicId
+          ? chapterFlow[(curFlowIdx + 1) % chapterFlow.length]
+          : null;
+      const nextStepIsWriting = Boolean(topicId && !nextFlow);
+      const nextExerciseLabel = nextFlow
+        ? `→ Следующее упражнение (${nextFlow.label})`
+        : nextStepIsWriting
+        ? "✍️ Следующий шаг: Письмо главы →"
+        : "";
+
       root.innerHTML = `
         <div class="practice-container">
           <div class="card practice-card" style="text-align:center;">
@@ -199,7 +220,7 @@ export async function renderPractice(root, ctx) {
               ${
                 hasMistakes
                   ? `В этой серии было ошибок: <strong>${sessionMistakes.length}</strong>. Можно сразу повторить именно эти предложения — в режиме «Пропуск» система <strong>поменяет пропущенные слова местами</strong>, чтобы закрепить всю конструкцию!`
-                  : `Отличный результат по теме «${escapeHtml(activeTopicTitle)}»! Готовы закрепить успех и получить ещё <strong>+5 новых заданий</strong>?`
+                  : `Отличный результат по теме «${escapeHtml(activeTopicTitle)}»! Можно сразу перейти к следующему упражнению или добавить ещё +5 заданий.`
               }
             </p>
 
@@ -213,11 +234,16 @@ export async function renderPractice(root, ctx) {
                   ? `<button class="btn primary lg" id="retry-mistakes-btn">🔁 Отработать ошибки (${sessionMistakes.length} • новые пропуски)</button>`
                   : ""
               }
-              <button class="btn ${hasMistakes ? "secondary" : "primary"} lg" id="bonus-5-btn" ${loadingBonus ? "disabled" : ""}>
+              ${
+                nextExerciseLabel
+                  ? `<button class="btn ${hasMistakes ? "secondary" : "primary"} lg" id="next-exercise-btn" style="white-space:normal; line-height:1.3;">${escapeHtml(nextExerciseLabel)}</button>`
+                  : ""
+              }
+              <button class="btn ${!hasMistakes && !nextExerciseLabel ? "primary" : "secondary"} lg" id="bonus-5-btn" ${loadingBonus ? "disabled" : ""}>
                 ${loadingBonus ? "⏳ Генерируем +5 новых заданий..." : `⚡ Ещё +5 новых заданий ${hasGemini ? "(Gemini AI)" : ""}`}
               </button>
-              <a class="btn secondary lg" id="pr-widget-sync" href="#" hidden>📲 Обновить виджет iPhone</a>
-              ${topicId ? `<button class="btn secondary lg" id="go-textbook-btn">📖 Вернуться в учебник</button>` : ""}
+              ${topicId ? `<button class="btn secondary lg" id="go-textbook-btn">📖 Все упражнения главы</button>` : ""}
+              <a class="btn secondary lg" id="pr-widget-sync" href="#" style="text-decoration:none;" hidden>📲 Обновить виджет iPhone</a>
               <button class="btn ghost lg" id="go-errors-btn">Журнал ошибок</button>
               <button class="btn ghost lg" id="go-home-btn">На главную</button>
             </div>
@@ -261,6 +287,14 @@ export async function renderPractice(root, ctx) {
           }
         } catch (_) {}
       })();
+
+      root.querySelector("#next-exercise-btn")?.addEventListener("click", () => {
+        if (nextFlow) {
+          navigate("practice", { mode: queueMode, topicId, practiceMode: nextFlow.mode, limit: queueLimit });
+        } else if (nextStepIsWriting && topicId) {
+          navigate("courses", { topicId, step: "writing" });
+        }
+      });
 
       root.querySelector("#go-textbook-btn")?.addEventListener("click", () => {
         navigate("courses", { topicId, step: "practice" });
