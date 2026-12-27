@@ -450,11 +450,14 @@ export async function renderPractice(root, ctx) {
               : `
                 <div class="diff-box ${checkedResult.status}">
                   <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-                    <strong style="font-size:15.5px;">
-                      ${checkedResult.status === "correct" ? "✅ " : checkedResult.status === "typo" ? "🟠 " : "❌ "}
-                      ${escapeHtml(checkedResult.feedback_short)}
-                    </strong>
-                    <span class="pill ${checkedResult.is_correct ? "green" : "red"}">${Math.round(checkedResult.score)}%</span>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                      <strong style="font-size:15.5px;">
+                        ${checkedResult.status === "correct" ? "✅ " : checkedResult.status === "typo" ? "🟠 " : "❌ "}
+                        ${escapeHtml(checkedResult.feedback_short)}
+                      </strong>
+                      <span class="pill ${checkedResult.is_correct ? "green" : "red"}">${Math.round(checkedResult.score)}%</span>
+                    </div>
+                    <button class="btn primary" id="next-btn" style="flex-shrink:0;">Далее ${ICONS.arrowRight}</button>
                   </div>
 
                   <div class="diff-tokens">${renderDiffTokens(checkedResult.diff)}</div>
@@ -494,10 +497,6 @@ export async function renderPractice(root, ctx) {
                           </div>`
                         : ""
                     }
-                  </div>
-
-                  <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px;">
-                    <button class="btn primary lg" id="next-btn">Следующая фраза ${ICONS.arrowRight}</button>
                   </div>
                 </div>`
           }

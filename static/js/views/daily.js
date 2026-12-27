@@ -523,14 +523,7 @@ export async function renderDailyQuest(root, ctx) {
               <div class="diff-box ${checkedResult.is_correct ? "correct" : checkedResult.status === "typo" ? "typo" : "incorrect"}">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
                   <strong>${checkedResult.is_correct ? "✅ Верно!" : "❌ Есть ошибка — повторим в конце!"}</strong>
-                  <div style="display:flex; gap:6px; align-items:center;">
-                    <button class="chip-btn" id="dq-speak-ans">🔊 Озвучить</button>
-                    ${
-                      tType !== "vocab_choice"
-                        ? `<button class="chip-btn" id="dq-save-phrase" style="color:var(--accent); font-weight:700;">+ В словарь (SRS)</button>`
-                        : ""
-                    }
-                  </div>
+                  <button class="btn primary" id="dq-next-btn" style="flex-shrink:0;">Далее →</button>
                 </div>
 
                 ${
@@ -544,10 +537,17 @@ export async function renderDailyQuest(root, ctx) {
                         ? `<div style="margin-top:6px; font-size:13.5px; color:var(--text-secondary);">Пример: ${renderClickableWords(item.example_target)}${item.example_ru ? ` — ${escapeHtml(item.example_ru)}` : ""}</div>`
                         : ""
                     }
+                    <div style="display:flex; gap:6px; align-items:center; margin-top:8px;">
+                      <button class="chip-btn" id="dq-speak-ans">🔊 Озвучить</button>
+                    </div>
                     `
                     : `
                     <div class="diff-tokens">${renderDiffTokens(checkedResult.diff)}</div>
                     <div class="explain-card">
+                      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:4px;">
+                        <button class="chip-btn" id="dq-speak-ans">🔊 Озвучить</button>
+                        <button class="chip-btn" id="dq-save-phrase" style="color:var(--accent); font-weight:700;">+ В словарь (SRS)</button>
+                      </div>
                       ${
                         nativeSentence && nativeSentence !== checkedResult.matched_target
                           ? `<div style="font-size:13.5px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
@@ -572,10 +572,6 @@ export async function renderDailyQuest(root, ctx) {
                     </div>
                     `
                 }
-
-                <div style="display:flex; justify-content:flex-end; margin-top:14px;">
-                  <button class="btn primary lg" id="dq-next-btn">Дальше →</button>
-                </div>
               </div>
               `
               : ""

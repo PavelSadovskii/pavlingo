@@ -508,25 +508,25 @@ export function mountUnitQuizlet(container, opts) {
         ${
           answered
             ? `<div class="qz-feedback ${answered.isCorrect ? "ok" : "err"}">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
-                  <strong>${answered.isCorrect ? "✅ Верно!" : "❌ Ошибка"}</strong>
-                  <span class="pill ${answered.isCorrect ? "green" : "orange"}">SRS: ${formatIntervalRu(answered.nextDays)}</span>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+                  <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+                    <strong>${answered.isCorrect ? "✅ Верно!" : "❌ Ошибка"}</strong>
+                    <span class="pill ${answered.isCorrect ? "green" : "orange"}">SRS: ${formatIntervalRu(answered.nextDays)}</span>
+                  </div>
+                  <button type="button" class="btn primary" id="qz-next-btn" style="flex-shrink:0;">Далее →</button>
                 </div>
                 <div style="font-size:14.5px; margin-bottom:4px;">
                   <strong>${escapeHtml(w.term)}</strong> — ${escapeHtml(w.translation_ru)}
                 </div>
                 ${w.example_target ? `<div style="font-size:12.5px; color:var(--text-secondary); margin-bottom:6px;">${escapeHtml(w.example_target)}${w.example_ru ? ` — ${escapeHtml(w.example_ru)}` : ""}</div>` : ""}
-                <div style="font-size:12.5px; color:var(--text-secondary); margin-bottom:10px;">${escapeHtml(answered.message)}</div>
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-                  <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                    <button type="button" class="chip-btn" id="qz-say-fb">🔊 Озвучить</button>
-                    ${
-                      !answered.isCorrect && entry.taskType === "write_ru"
-                        ? `<button type="button" class="chip-btn" id="qz-override-ok">✓ Засчитать (мой синоним)</button>`
-                        : ""
-                    }
-                  </div>
-                  <button type="button" class="btn primary" id="qz-next-btn">Дальше →</button>
+                <div style="font-size:12.5px; color:var(--text-secondary); margin-bottom:8px;">${escapeHtml(answered.message)}</div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button type="button" class="chip-btn" id="qz-say-fb">🔊 Озвучить</button>
+                  ${
+                    !answered.isCorrect && entry.taskType === "write_ru"
+                      ? `<button type="button" class="chip-btn" id="qz-override-ok">✓ Засчитать (мой синоним)</button>`
+                      : ""
+                  }
                 </div>
               </div>`
             : ""
