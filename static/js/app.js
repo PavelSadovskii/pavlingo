@@ -170,6 +170,9 @@ async function navigate(route, params = {}) {
   applySettings(state.data.settings);
   updateNavChrome();
   await renderCurrentView();
+  window.scrollTo(0, 0);
+  document.documentElement.scrollTop = 0;
+  document.body.scrollTop = 0;
 }
 
 async function switchLanguage(lang) {

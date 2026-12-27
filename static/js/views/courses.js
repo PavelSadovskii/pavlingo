@@ -124,13 +124,31 @@ export async function renderCourses(root, ctx) {
       return ua - ub;
     });
 
+  function scrollTopNow() {
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    requestAnimationFrame(() => {
+      window.scrollTo(0, 0);
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    });
+  }
+
+  async function goStep(stepName) {
+    stopSpeaking();
+    activeStep = stepName;
+    await draw();
+    scrollTopNow();
+  }
+
   async function openChapter(topicId, step = "theory") {
     selectedTopicId = topicId;
     activeStep = step;
     quizAnswers = {};
     loadedTopic = null;
-    window.scrollTo({ top: 0, behavior: "instant" });
     await draw();
+    scrollTopNow();
   }
 
   async function draw() {
@@ -492,22 +510,16 @@ export async function renderCourses(root, ctx) {
       `;
 
       // Bindings for Chapter View
-      root.querySelector("#back-to-courses")?.addEventListener("click", () => {
+      const backToToc = async () => {
         stopSpeaking();
         selectedTopicId = null;
         loadedTopic = null;
-        draw();
-      });
-      root.querySelector("#tb-back-toc")?.addEventListener("click", () => {
-        selectedTopicId = null;
-        loadedTopic = null;
-        draw();
-      });
-      root.querySelector("#tb-back-toc-end")?.addEventListener("click", () => {
-        selectedTopicId = null;
-        loadedTopic = null;
-        draw();
-      });
+        await draw();
+        scrollTopNow();
+      };
+      root.querySelector("#back-to-courses")?.addEventListener("click", backToToc);
+      root.querySelector("#tb-back-toc")?.addEventListener("click", backToToc);
+      root.querySelector("#tb-back-toc-end")?.addEventListener("click", backToToc);
       root.querySelector("#quick-practice-btn")?.addEventListener("click", () => {
         navigate("practice", { mode: "topic", topicId: topic.id, practiceMode: "cloze" });
       });
@@ -520,25 +532,15 @@ export async function renderCourses(root, ctx) {
       });
 
       root.querySelectorAll("[data-tb-step]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          stopSpeaking();
-          activeStep = btn.getAttribute("data-tb-step");
-          draw();
-        });
+        btn.addEventListener("click", () => goStep(btn.getAttribute("data-tb-step")));
       });
 
       // Theory -> Examples
       root.querySelector("#tb-go-examples")?.addEventListener("click", async () => {
         await saveTopicStepProgress(settings, topic.id, { theory_read: true });
-        activeStep = "examples";
-        window.scrollTo({ top: 0, behavior: "smooth" });
-        draw();
+        await goStep("examples");
       });
-      root.querySelector("#tb-back-theory")?.addEventListener("click", () => {
-        stopSpeaking();
-        activeStep = "theory";
-        draw();
-      });
+      root.querySelector("#tb-back-theory")?.addEventListener("click", () => goStep("theory"));
 
       // Examples audio & SRS
       root.querySelectorAll("[data-say-ex]").forEach((btn) => {
@@ -580,11 +582,8 @@ export async function renderCourses(root, ctx) {
       });
 
       root.querySelector("#tb-go-quiz-or-practice")?.addEventListener("click", async () => {
-        stopSpeaking();
         await saveTopicStepProgress(settings, topic.id, { theory_read: true, examples_seen: true });
-        activeStep = hasQuiz ? "quiz" : "practice";
-        window.scrollTo({ top: 0, behavior: "smooth" });
-        draw();
+        await goStep(hasQuiz ? "quiz" : "practice");
       });
 
       // Concept Check Quiz
@@ -609,19 +608,13 @@ export async function renderCourses(root, ctx) {
           draw();
         });
       });
-      root.querySelector("#tb-back-examples")?.addEventListener("click", () => {
-        activeStep = "examples";
-        draw();
-      });
-      root.querySelector("#tb-retry-quiz")?.addEventListener("click", () => {
+      root.querySelector("#tb-back-examples")?.addEventListener("click", () => goStep("examples"));
+      root.querySelector("#tb-retry-quiz")?.addEventListener("click", async () => {
         quizAnswers = {};
-        draw();
+        await draw();
+        scrollTopNow();
       });
-      root.querySelector("#tb-go-practice")?.addEventListener("click", () => {
-        activeStep = "practice";
-        window.scrollTo({ top: 0, behavior: "smooth" });
-        draw();
-      });
+      root.querySelector("#tb-go-practice")?.addEventListener("click", () => goStep("practice"));
 
       // Practice launchers (launch ALL exercises in chapter for deep mastery!)
       root.querySelectorAll("[data-launch-mode]").forEach((card) => {
