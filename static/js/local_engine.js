@@ -109,8 +109,8 @@ function defaultSettings() {
     goal_target_level: "C1+",
     goal_deadline: "",
     goal_target_hours: "60",
-    goal_target_words: "540",
-    goal_target_topics: "22",
+    goal_target_words: "588",
+    goal_target_topics: "26",
     goal_target_drills: "1000",
     widget_gist_token: "",
     widget_gist_id: "",
@@ -750,7 +750,8 @@ export const localEngine = {
       ["I", "A1–B1", orderedUnits.filter((t) => t.unit_number <= 7)],
       ["II", "B2", orderedUnits.filter((t) => t.unit_number >= 8 && t.unit_number <= 13)],
       ["III", "C1", orderedUnits.filter((t) => t.unit_number >= 14 && t.unit_number <= 17)],
-      ["IV", "JKU AI", orderedUnits.filter((t) => t.unit_number >= 18)],
+      ["IV", "JKU AI", orderedUnits.filter((t) => t.unit_number >= 18 && t.unit_number <= 22)],
+      ["V", "Лексика B2–C1", orderedUnits.filter((t) => t.unit_number >= 23)],
     ];
     const partsProgress = partDefs
       .filter(([, , list]) => list.length > 0)
@@ -793,13 +794,13 @@ export const localEngine = {
 
     const wordsTarget = Math.max(
       10,
-      Math.round(Number((!s.goal_target_words || s.goal_target_words === "1000" || s.goal_target_words === "286") && vocab.length > 0 ? vocab.length : (s.goal_target_words || vocab.length || 540)))
+      Math.round(Number((!s.goal_target_words || ["1000", "286", "540"].includes(s.goal_target_words)) && vocab.length > 0 ? vocab.length : (s.goal_target_words || vocab.length || 588)))
     );
     const wordsDone = vocabStudied;
     const wordsLeft = Math.max(0, wordsTarget - wordsDone);
     const wordsPct = Math.min(100, Math.round((wordsDone / wordsTarget) * 100));
 
-    const topicsTarget = (!s.goal_target_topics || s.goal_target_topics === "14") ? unitsTotal : Math.max(1, Math.round(Number(s.goal_target_topics)));
+    const topicsTarget = (!s.goal_target_topics || ["14", "22"].includes(s.goal_target_topics)) ? unitsTotal : Math.max(1, Math.round(Number(s.goal_target_topics)));
     const topicsDone = unitsDone;
     const topicsLeft = Math.max(0, topicsTarget - topicsDone);
     const topicsPct = Math.min(100, Math.round((topicsDone / topicsTarget) * 100));

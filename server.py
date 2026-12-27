@@ -265,7 +265,8 @@ def build_bootstrap(lang: str, db_path: str = db.DB_PATH) -> Dict[str, Any]:
         ("I", "A1–B1", [t for t in ordered_units if (t.get("unit_number") or 0) <= 7]),
         ("II", "B2", [t for t in ordered_units if 8 <= (t.get("unit_number") or 0) <= 13]),
         ("III", "C1", [t for t in ordered_units if 14 <= (t.get("unit_number") or 0) <= 17]),
-        ("IV", "JKU AI", [t for t in ordered_units if (t.get("unit_number") or 0) >= 18]),
+        ("IV", "JKU AI", [t for t in ordered_units if 18 <= (t.get("unit_number") or 0) <= 22]),
+        ("V", "Лексика B2–C1", [t for t in ordered_units if (t.get("unit_number") or 0) >= 23]),
     ]
     parts_progress = []
     for code, lbl, plist in part_ranges:
@@ -324,13 +325,13 @@ def build_bootstrap(lang: str, db_path: str = db.DB_PATH) -> Dict[str, Any]:
     hours_pct = min(100, round((hours_done / hours_target) * 100))
 
     raw_words_setting = settings.get("goal_target_words", "")
-    words_target = max(10, int(float(str(vocab_total) if raw_words_setting in ("", "1000", "286") and vocab_total > 0 else (raw_words_setting or max(10, vocab_total)))))
+    words_target = max(10, int(float(str(vocab_total) if raw_words_setting in ("", "1000", "286", "540") and vocab_total > 0 else (raw_words_setting or max(10, vocab_total)))))
     words_done = vocab_studied
     words_left = max(0, words_target - words_done)
     words_pct = min(100, round((words_done / words_target) * 100))
 
     raw_topics_setting = settings.get("goal_target_topics", "")
-    topics_target = units_total if raw_topics_setting in ("", "14") else max(1, int(float(raw_topics_setting)))
+    topics_target = units_total if raw_topics_setting in ("", "14", "22") else max(1, int(float(raw_topics_setting)))
     topics_done = units_done
     topics_left = max(0, topics_target - topics_done)
     topics_pct = min(100, round((topics_done / topics_target) * 100))

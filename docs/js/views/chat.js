@@ -1,13 +1,14 @@
 import { api } from "../api.js";
 import { ICONS } from "../icons.js";
 import { createSpeechRecognizer, isSpeechRecognitionSupported, speakText, stopSpeaking } from "../speech.js";
+import { syncWidgetToGist } from "../widget_sync.js";
 
 function escapeHtml(s = "") {
   return String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
 }
 
 export async function renderChat(root, ctx) {
-  const { data, toast, openWordModal, refresh } = ctx;
+  const { data, params = {}, toast, openWordModal, refresh } = ctx;
   const lang = data.language;
   const settings = data.settings;
   const scenarios = data.scenarios || [];
@@ -15,8 +16,12 @@ export async function renderChat(root, ctx) {
   const ttsVoice = lang === "de" ? (settings.tts_voice_de || "") : (settings.tts_voice_en || "");
   const ttsRate = Number(settings.tts_rate || 1.0);
 
-  let activeScenario = scenarios[0] || null;
-  let activeLevel = activeScenario?.default_level || "B1";
+  const preferredSc = params.scenarioId ? scenarios.find((s) => s.id === params.scenarioId) : null;
+  let activeScenario = preferredSc || scenarios[0] || null;
+  let activeLevel = params.level || activeScenario?.default_level || "B1";
+  let targetTopicTitle = params.topicTitle || "";
+  let targetVocab = Array.isArray(params.targetVocab) ? params.targetVocab.filter(Boolean) : [];
+  let usedTargetVocab = new Set();
   let session = null;
   let messages = [];
   let sending = false;
@@ -24,6 +29,17 @@ export async function renderChat(root, ctx) {
   let recognizer = null;
   let revealedTranslations = new Set();
   let lastHint = activeScenario?.starter_hint || "";
+
+  function checkUsedTargets(userText) {
+    const low = String(userText || "").toLowerCase();
+    for (const phrase of targetVocab) {
+      const words = phrase.toLowerCase().replace(/[^a-zäöüß'\s-]/g, " ").split(/\s+/).filter((w) => w.length >= 3);
+      if (!words.length) continue;
+      if (low.includes(phrase.toLowerCase()) || words.every((w) => low.includes(w.slice(0, Math.max(3, w.length - 2))))) {
+        usedTargetVocab.add(phrase);
+      }
+    }
+  }
 
   async function startScenario(sc, lvl = sc.default_level || "B1") {
     activeScenario = sc;
@@ -133,6 +149,27 @@ export async function renderChat(root, ctx) {
             </div>
             <button class="btn secondary sm" id="restart-chat-btn">Новый диалог</button>
           </div>
+
+          ${
+            targetVocab.length
+              ? `<div style="padding:10px 16px; background:var(--accent-soft); border-bottom:1px solid var(--border-hairline);">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px; font-size:12.5px;">
+                    <strong>🎯 Вывод лексики в речь${targetTopicTitle ? `: ${escapeHtml(targetTopicTitle)}` : ""}</strong>
+                    <span class="pill ${usedTargetVocab.size >= targetVocab.length ? "green" : "blue"}">Использовано: ${usedTargetVocab.size}/${targetVocab.length}</span>
+                  </div>
+                  <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                    ${targetVocab
+                      .map((phrase) => {
+                        const hit = usedTargetVocab.has(phrase);
+                        return `<button type="button" class="chip-btn" data-speak-text="${escapeHtml(phrase)}" style="${hit ? "background:var(--green-soft); color:var(--green); border-color:var(--green); font-weight:700;" : ""}" title="Нажмите, чтобы прослушать произношение">
+                          ${hit ? "✓ " : "🔊 "}${escapeHtml(phrase)}
+                        </button>`;
+                      })
+                      .join("")}
+                  </div>
+                </div>`
+              : ""
+          }
 
           <div class="chat-messages" id="chat-messages">
             ${messages
@@ -258,6 +295,7 @@ export async function renderChat(root, ctx) {
       const text = (input?.value || "").trim();
       if (!text || !session || sending) return;
       sending = true;
+      checkUsedTargets(text);
       messages.push({ id: Date.now(), role: "user", content: text, feedback: {} });
       draw();
       try {
@@ -269,6 +307,7 @@ export async function renderChat(root, ctx) {
           speakText(res.assistant_message.content, { lang: ttsLang, rate: ttsRate, voiceName: ttsVoice });
         }
         refresh({ silent: true });
+        syncWidgetToGist(lang).catch(() => {});
       } catch (err) {
         toast(`Ошибка чата: ${err.message}`);
       } finally {

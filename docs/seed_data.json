@@ -393,6 +393,82 @@
       ]
     },
     {
+      "id": "en_lex_everyday_b2c1",
+      "language_code": "en",
+      "track": "vocab",
+      "level": "B2",
+      "category": "Лексика для жизни B2–C1",
+      "title": "Живая повседневная лексика: эмоции, быт, поездки и общение",
+      "subtitle": "Заменяем школьные good/bad/tired/busy на точные слова носителей: overwhelmed, hectic, hassle, commute, unwind, grab a bite",
+      "icon": "sparkles",
+      "key_patterns": [
+        "feel overwhelmed by",
+        "a hectic week",
+        "not worth the hassle",
+        "grab a quick bite",
+        "unwind after a long day",
+        "commute by tram"
+      ],
+      "sort_order": 230
+    },
+    {
+      "id": "en_lex_career_it",
+      "language_code": "en",
+      "track": "vocab",
+      "level": "C1",
+      "category": "Карьера и IT B2–C1",
+      "title": "Карьера, стажировки, интервью и работа в IT-команде",
+      "subtitle": "Сильная лексика для резюме, собеседований и рабочих созвонов: take ownership, walk someone through, push back, proactive, bottleneck",
+      "icon": "briefcase",
+      "key_patterns": [
+        "walk someone through",
+        "take full ownership of",
+        "push back politely",
+        "narrow down the root cause",
+        "a steep learning curve",
+        "align on priorities"
+      ],
+      "sort_order": 240
+    },
+    {
+      "id": "en_lex_debate_c1",
+      "language_code": "en",
+      "track": "vocab",
+      "level": "C1",
+      "category": "Точная лексика C1",
+      "title": "Точная лексика C1: дебаты, семинары и сильная аргументация",
+      "subtitle": "Убираем примитивные глаголы и прилагательные: pinpoint, undermine, nuanced, compelling, counterproductive, viable, arguably",
+      "icon": "brain",
+      "key_patterns": [
+        "pinpoint the exact issue",
+        "undermine the argument",
+        "a nuanced perspective",
+        "a compelling case for",
+        "prove counterproductive",
+        "in hindsight"
+      ],
+      "sort_order": 250
+    },
+    {
+      "id": "en_lex_study_life",
+      "language_code": "en",
+      "track": "vocab",
+      "level": "B2",
+      "category": "Учёба и решения B2–C1",
+      "title": "Учёба в университете, решения, фокус и продуктивность",
+      "subtitle": "Словарь студента в Европе: cram for an exam, stay on top of, bounce back, weigh options, pay off, burn out",
+      "icon": "graduation",
+      "key_patterns": [
+        "stay on top of deadlines",
+        "cram for an exam",
+        "weigh the pros and cons",
+        "bounce back from a setback",
+        "pay off in the long run",
+        "stay focused despite distractions"
+      ],
+      "sort_order": 260
+    },
+    {
       "id": "de_a1_start",
       "language_code": "de",
       "track": "cefr",
@@ -6347,6 +6423,972 @@
       "cloze_sentence": "Ich ___ gerne einen Cappuccino und ein Glas Wasser bestellen.",
       "cloze_answer": "möchte",
       "difficulty": "A1"
+    },
+    {
+      "id": "ex_u23_01",
+      "topic_id": "en_lex_everyday_b2c1",
+      "language_code": "en",
+      "prompt_ru": "После суматошной недели мне просто хочется расслабиться дома.",
+      "target_text": "After a hectic week, I just want to unwind at home.",
+      "alternatives": [],
+      "native_variant": "After a hectic week, I just want to unwind at home.",
+      "hint": "«Суматошная / напряжённая неделя» → hectic week; «расслабиться» → unwind",
+      "explanation_ru": "hectic и unwind — базовые слова живого английского B2–C1.",
+      "error_category": "Лексика",
+      "cloze_sentence": "After a ___ week, I just want to unwind at home.",
+      "cloze_answer": "hectic",
+      "difficulty": "B2"
+    },
+    {
+      "id": "ex_u23_02",
+      "topic_id": "en_lex_everyday_b2c1",
+      "language_code": "en",
+      "prompt_ru": "Пересадка с тремя чемоданами просто не стоит всей этой мороки.",
+      "target_text": "Changing trains with three suitcases is not worth the hassle.",
+      "alternatives": [],
+      "native_variant": "Changing trains with three suitcases is not worth the hassle.",
+      "hint": "«Не стоит мороки» → not worth the hassle",
+      "explanation_ru": "Hassle идеально передаёт «лишние хлопоты / возня».",
+      "error_category": "Лексика",
+      "cloze_sentence": "Changing trains with three suitcases is not worth the ___.",
+      "cloze_answer": "hassle",
+      "difficulty": "B2"
+    },
+    {
+      "id": "ex_u23_03",
+      "topic_id": "en_lex_everyday_b2c1",
+      "language_code": "en",
+      "prompt_ru": "Давай быстро перекусим в кафе перед началом лекции.",
+      "target_text": "Let us grab a quick bite at the cafe before the lecture starts.",
+      "alternatives": [
+        "Let's grab a quick bite at the cafe before the lecture starts."
+      ],
+      "native_variant": "Let's grab a quick bite at the cafe before the lecture starts.",
+      "hint": "«Быстро перекусить» → grab a quick bite",
+      "explanation_ru": "Носители почти всегда говорят grab a bite вместо eat quickly.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Let us ___ a quick bite at the cafe before the lecture starts.",
+      "cloze_answer": "grab",
+      "difficulty": "B2"
+    },
+    {
+      "id": "ex_u23_04",
+      "topic_id": "en_lex_everyday_b2c1",
+      "language_code": "en",
+      "prompt_ru": "Моя ежедневная дорога до университета занимает двадцать минут на трамвае.",
+      "target_text": "My daily commute to university takes twenty minutes by tram.",
+      "alternatives": [],
+      "native_variant": "My daily commute to university takes twenty minutes by tram.",
+      "hint": "«Ежедневная дорога на учёбу/работу» → daily commute",
+      "explanation_ru": "Commute — точный термин для регулярных поездок дом–работа/учёба.",
+      "error_category": "Лексика",
+      "cloze_sentence": "My daily ___ to university takes twenty minutes by tram.",
+      "cloze_answer": "commute",
+      "difficulty": "B2"
+    },
+    {
+      "id": "ex_u23_05",
+      "topic_id": "en_lex_everyday_b2c1",
+      "language_code": "en",
+      "prompt_ru": "В субботу утром мне нужно сбегать по нескольким делам в центре города.",
+      "target_text": "On Saturday morning I need to run a few errands downtown.",
+      "alternatives": [],
+      "native_variant": "On Saturday morning I need to run a few errands downtown.",
+      "hint": "«Сбегать по мелким делам» → run errands",
+      "explanation_ru": "Run errands охватывает почту, банк, покупки и бытовые дела.",
+      "error_category": "Лексика",
+      "cloze_sentence": "On Saturday morning I need to run a few ___ downtown.",
+      "cloze_answer": "errands",
+      "difficulty": "B2"
+    },
+    {
+      "id": "ex_u23_06",
+      "topic_id": "en_lex_everyday_b2c1",
+      "language_code": "en",
+      "prompt_ru": "Иногда я чувствую себя перегруженным из-за количества задач сразу.",
+      "target_text": "Sometimes I feel overwhelmed by the sheer number of tasks at once.",
+      "alternatives": [],
+      "native_variant": "Sometimes I feel overwhelmed by the sheer number of tasks at once.",
+      "hint": "«Перегружен делами/эмоциями» → overwhelmed",
+      "explanation_ru": "Overwhelmed — точное слово B2–C1 для ощущения «слишком всего навалилось».",
+      "error_category": "Лексика",
+      "cloze_sentence": "Sometimes I feel ___ by the sheer number of tasks at once.",
+      "cloze_answer": "overwhelmed",
+      "difficulty": "B2"
+    },
+    {
+      "id": "ex_u23_07",
+      "topic_id": "en_lex_everyday_b2c1",
+      "language_code": "en",
+      "prompt_ru": "После долгого перелёта я был полностью выжат как лимон.",
+      "target_text": "After the long flight, I felt completely drained.",
+      "alternatives": [],
+      "native_variant": "After the long flight, I felt completely drained.",
+      "hint": "«Выжат как лимон / истощён» → completely drained",
+      "explanation_ru": "Drained звучит гораздо живее и выразительнее, чем very tired.",
+      "error_category": "Лексика",
+      "cloze_sentence": "After the long flight, I felt completely ___.",
+      "cloze_answer": "drained",
+      "difficulty": "C1"
+    },
+    {
+      "id": "ex_u23_08",
+      "topic_id": "en_lex_everyday_b2c1",
+      "language_code": "en",
+      "prompt_ru": "Это приложение оказалось невероятно удобным во время поездки по Австрии.",
+      "target_text": "This app turned out to be incredibly handy during my trip across Austria.",
+      "alternatives": [],
+      "native_variant": "This app turned out to be incredibly handy during my trip across Austria.",
+      "hint": "«Удобный под рукой / практичный» → handy",
+      "explanation_ru": "Handy / come in handy — частое разговорное слово уровня B2.",
+      "error_category": "Лексика",
+      "cloze_sentence": "This app turned out to be incredibly ___ during my trip across Austria.",
+      "cloze_answer": "handy",
+      "difficulty": "B2"
+    },
+    {
+      "id": "ex_u23_09",
+      "topic_id": "en_lex_everyday_b2c1",
+      "language_code": "en",
+      "prompt_ru": "У нас получилась спонтанная поездка в горы на выходных.",
+      "target_text": "We went on a spontaneous trip to the mountains over the weekend.",
+      "alternatives": [],
+      "native_variant": "We went on a spontaneous trip to the mountains over the weekend.",
+      "hint": "«Спонтанная поездка» → spontaneous trip",
+      "explanation_ru": "Коллокация go on a spontaneous trip.",
+      "error_category": "Лексика",
+      "cloze_sentence": "We went on a ___ trip to the mountains over the weekend.",
+      "cloze_answer": "spontaneous",
+      "difficulty": "B2"
+    },
+    {
+      "id": "ex_u23_10",
+      "topic_id": "en_lex_everyday_b2c1",
+      "language_code": "en",
+      "prompt_ru": "Маленький городок у озера был удивительно живописным и уютным.",
+      "target_text": "The small town by the lake was remarkably picturesque and cozy.",
+      "alternatives": [],
+      "native_variant": "The small town by the lake was remarkably picturesque and cozy.",
+      "hint": "«Живописный» → picturesque",
+      "explanation_ru": "Picturesque заменяет банальное very beautiful при описании мест.",
+      "error_category": "Лексика",
+      "cloze_sentence": "The small town by the lake was remarkably ___ and cozy.",
+      "cloze_answer": "picturesque",
+      "difficulty": "C1"
+    },
+    {
+      "id": "ex_u23_11",
+      "topic_id": "en_lex_everyday_b2c1",
+      "language_code": "en",
+      "prompt_ru": "Местные жители оказались очень гостеприимными и отзывчивыми.",
+      "target_text": "The local residents were remarkably hospitable and welcoming.",
+      "alternatives": [],
+      "native_variant": "The local residents were remarkably hospitable and welcoming.",
+      "hint": "«Гостеприимный» → hospitable",
+      "explanation_ru": "Hospitable — точное прилагательное уровня B2–C1 про людей и города.",
+      "error_category": "Лексика",
+      "cloze_sentence": "The local residents were remarkably ___ and welcoming.",
+      "cloze_answer": "hospitable",
+      "difficulty": "B2"
+    },
+    {
+      "id": "ex_u23_12",
+      "topic_id": "en_lex_everyday_b2c1",
+      "language_code": "en",
+      "prompt_ru": "Я предпочитаю спокойно решать недоразумения с глазу на глаз.",
+      "target_text": "I prefer to sort out misunderstandings calmly face to face.",
+      "alternatives": [],
+      "native_variant": "I prefer to sort out misunderstandings calmly face to face.",
+      "hint": "«Уладить недоразумение» → sort out a misunderstanding",
+      "explanation_ru": "Sort out — универсальный живой глагол для решения проблем.",
+      "error_category": "Лексика",
+      "cloze_sentence": "I prefer to ___ out misunderstandings calmly face to face.",
+      "cloze_answer": "sort",
+      "difficulty": "B2"
+    },
+    {
+      "id": "ex_u23_13",
+      "topic_id": "en_lex_everyday_b2c1",
+      "language_code": "en",
+      "prompt_ru": "Спасибо, что предупредил заранее, а не в последний момент.",
+      "target_text": "Thank you for giving me a heads-up instead of telling me on short notice.",
+      "alternatives": [],
+      "native_variant": "Thank you for giving me a heads-up instead of telling me on short notice.",
+      "hint": "«Предупредить заранее» → give someone a heads-up",
+      "explanation_ru": "Give a heads-up — одно из самых естественных разговорных и рабочих выражений.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Thank you for giving me a ___ instead of telling me on short notice.",
+      "cloze_answer": "heads-up",
+      "difficulty": "B2"
+    },
+    {
+      "id": "ex_u23_14",
+      "topic_id": "en_lex_everyday_b2c1",
+      "language_code": "en",
+      "prompt_ru": "Прогулка на свежем воздухе помогает мне мгновенно перезагрузиться.",
+      "target_text": "A walk in the fresh air helps me recharge almost instantly.",
+      "alternatives": [],
+      "native_variant": "A walk in the fresh air helps me recharge almost instantly.",
+      "hint": "«Перезагрузиться / восстановить силы» → recharge",
+      "explanation_ru": "Recharge (one's batteries) широко используется в живой речи.",
+      "error_category": "Лексика",
+      "cloze_sentence": "A walk in the fresh air helps me ___ almost instantly.",
+      "cloze_answer": "recharge",
+      "difficulty": "B2"
+    },
+    {
+      "id": "ex_u23_15",
+      "topic_id": "en_lex_everyday_b2c1",
+      "language_code": "en",
+      "prompt_ru": "Эта новая кофейня пользуется огромной популярностью среди студентов.",
+      "target_text": "This new coffee shop is a huge hit among local students.",
+      "alternatives": [],
+      "native_variant": "This new coffee shop is a huge hit among local students.",
+      "hint": "«Пользуется огромной популярностью» → be a huge hit",
+      "explanation_ru": "Be a huge hit звучит естественно и живо в разговорном английском.",
+      "error_category": "Лексика",
+      "cloze_sentence": "This new coffee shop is a huge ___ among local students.",
+      "cloze_answer": "hit",
+      "difficulty": "B2"
+    },
+    {
+      "id": "ex_u23_16",
+      "topic_id": "en_lex_everyday_b2c1",
+      "language_code": "en",
+      "prompt_ru": "Аренда жилья в центре города стала ощутимо дороже за последний год.",
+      "target_text": "Renting an apartment in the city center has become noticeably pricier over the past year.",
+      "alternatives": [],
+      "native_variant": "Renting an apartment in the city center has become noticeably pricier over the past year.",
+      "hint": "«Ощутимо дороже» → noticeably pricier",
+      "explanation_ru": "Pricier — естественный разговорный синоним more expensive.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Renting an apartment in the city center has become noticeably ___ over the past year.",
+      "cloze_answer": "pricier",
+      "difficulty": "B2"
+    },
+    {
+      "id": "ex_u24_01",
+      "topic_id": "en_lex_career_it",
+      "language_code": "en",
+      "prompt_ru": "Позвольте шаг за шагом показать вам, как устроен мой проект.",
+      "target_text": "Let me walk you through how my project is structured.",
+      "alternatives": [],
+      "native_variant": "Let me walk you through how my project is structured.",
+      "hint": "«Показать шаг за шагом» → walk someone through",
+      "explanation_ru": "Walk someone through — стандартная фраза на интервью и демо.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Let me ___ you through how my project is structured.",
+      "cloze_answer": "walk",
+      "difficulty": "B2"
+    },
+    {
+      "id": "ex_u24_02",
+      "topic_id": "en_lex_career_it",
+      "language_code": "en",
+      "prompt_ru": "На стажировке я взял на себя полную ответственность за модуль аналитики.",
+      "target_text": "During my internship, I took full ownership of the analytics module.",
+      "alternatives": [],
+      "native_variant": "During my internship, I took full ownership of the analytics module.",
+      "hint": "«Взять полную ответственность» → take full ownership of",
+      "explanation_ru": "Take ownership показывает зрелость инженера на собеседовании.",
+      "error_category": "Лексика",
+      "cloze_sentence": "During my internship, I took full ___ of the analytics module.",
+      "cloze_answer": "ownership",
+      "difficulty": "C1"
+    },
+    {
+      "id": "ex_u24_03",
+      "topic_id": "en_lex_career_it",
+      "language_code": "en",
+      "prompt_ru": "Я хочу заранее подсветить риск масштабирования в текущей схеме.",
+      "target_text": "I would like to flag a scaling risk in the current design.",
+      "alternatives": [],
+      "native_variant": "I would like to flag a scaling risk in the current design.",
+      "hint": "«Подсветить риск» → flag a risk",
+      "explanation_ru": "Flag a risk / flag an issue звучит конструктивно и профессионально.",
+      "error_category": "Лексика",
+      "cloze_sentence": "I would like to ___ a scaling risk in the current design.",
+      "cloze_answer": "flag",
+      "difficulty": "C1"
+    },
+    {
+      "id": "ex_u24_04",
+      "topic_id": "en_lex_career_it",
+      "language_code": "en",
+      "prompt_ru": "Сначала порог входа был крутым, но через две недели я полностью освоился.",
+      "target_text": "There was a steep learning curve at first, but I got comfortable within two weeks.",
+      "alternatives": [],
+      "native_variant": "There was a steep learning curve at first, but I got comfortable within two weeks.",
+      "hint": "«Крутой порог входа» → a steep learning curve",
+      "explanation_ru": "Steep learning curve отлично описывает быстрый рост на новом проекте.",
+      "error_category": "Лексика",
+      "cloze_sentence": "There was a steep learning ___ at first, but I got comfortable within two weeks.",
+      "cloze_answer": "curve",
+      "difficulty": "B2"
+    },
+    {
+      "id": "ex_u24_05",
+      "topic_id": "en_lex_career_it",
+      "language_code": "en",
+      "prompt_ru": "Давайте синхронизируемся по приоритетам до начала следующего спринта.",
+      "target_text": "Let us align on priorities before the next sprint begins.",
+      "alternatives": [
+        "Let's align on priorities before the next sprint begins."
+      ],
+      "native_variant": "Let's align on priorities before the next sprint begins.",
+      "hint": "«Синхронизироваться по целям/приоритетам» → align on",
+      "explanation_ru": "Align on — ключевой глагол командной коммуникации в IT.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Let us ___ on priorities before the next sprint begins.",
+      "cloze_answer": "align",
+      "difficulty": "C1"
+    },
+    {
+      "id": "ex_u24_06",
+      "topic_id": "en_lex_career_it",
+      "language_code": "en",
+      "prompt_ru": "Мы быстро сузили круг поиска и нашли первопричину сбоя.",
+      "target_text": "We quickly narrowed down the issue and found the root cause of the outage.",
+      "alternatives": [],
+      "native_variant": "We quickly narrowed down the issue and found the root cause of the outage.",
+      "hint": "«Первопричина» → root cause; «сузить поиск» → narrow down",
+      "explanation_ru": "Root cause analysis — базовое инженерное понятие.",
+      "error_category": "Лексика",
+      "cloze_sentence": "We quickly narrowed down the issue and found the ___ cause of the outage.",
+      "cloze_answer": "root",
+      "difficulty": "C1"
+    },
+    {
+      "id": "ex_u24_07",
+      "topic_id": "en_lex_career_it",
+      "language_code": "en",
+      "prompt_ru": "Я вежливо возразил против слишком сжатых сроков и предложил поэтапный релиз.",
+      "target_text": "I pushed back politely on the tight timeline and proposed a phased release.",
+      "alternatives": [],
+      "native_variant": "I pushed back politely on the tight timeline and proposed a phased release.",
+      "hint": "«Аргументированно возразить» → push back on",
+      "explanation_ru": "Push back politely — зрелый навык senior-разработчика.",
+      "error_category": "Лексика",
+      "cloze_sentence": "I ___ back politely on the tight timeline and proposed a phased release.",
+      "cloze_answer": "pushed",
+      "difficulty": "C1"
+    },
+    {
+      "id": "ex_u24_08",
+      "topic_id": "en_lex_career_it",
+      "language_code": "en",
+      "prompt_ru": "Он очень находчивый и проактивный разработчик.",
+      "target_text": "He is a very resourceful and proactive developer.",
+      "alternatives": [],
+      "native_variant": "He is a very resourceful and proactive developer.",
+      "hint": "«Находчивый» → resourceful; «проактивный» → proactive",
+      "explanation_ru": "Сильные прилагательные для резюме и рекомендаций.",
+      "error_category": "Лексика",
+      "cloze_sentence": "He is a very ___ and proactive developer.",
+      "cloze_answer": "resourceful",
+      "difficulty": "C1"
+    },
+    {
+      "id": "ex_u24_09",
+      "topic_id": "en_lex_career_it",
+      "language_code": "en",
+      "prompt_ru": "У меня есть практический опыт создания веб-приложений и моделей машинного обучения.",
+      "target_text": "I have hands-on experience building web apps and machine learning models.",
+      "alternatives": [],
+      "native_variant": "I have hands-on experience building web apps and machine learning models.",
+      "hint": "«Практический опыт» → hands-on experience",
+      "explanation_ru": "Hands-on experience подчёркивает реальную практику, а не только теорию.",
+      "error_category": "Лексика",
+      "cloze_sentence": "I have ___ experience building web apps and machine learning models.",
+      "cloze_answer": "hands-on",
+      "difficulty": "B2"
+    },
+    {
+      "id": "ex_u24_10",
+      "topic_id": "en_lex_career_it",
+      "language_code": "en",
+      "prompt_ru": "Наш сервис легко масштабируется при росте числа пользователей.",
+      "target_text": "Our service is highly scalable as the number of users grows.",
+      "alternatives": [],
+      "native_variant": "Our service is highly scalable as the number of users grows.",
+      "hint": "«Масштабируемый» → scalable",
+      "explanation_ru": "Scalable — базовое прилагательное на систем-дизайн интервью.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Our service is highly ___ as the number of users grows.",
+      "cloze_answer": "scalable",
+      "difficulty": "B2"
+    },
+    {
+      "id": "ex_u24_11",
+      "topic_id": "en_lex_career_it",
+      "language_code": "en",
+      "prompt_ru": "Этот инструмент оказался невероятно универсальным для разных задач.",
+      "target_text": "This tool proved remarkably versatile across different tasks.",
+      "alternatives": [],
+      "native_variant": "This tool proved remarkably versatile across different tasks.",
+      "hint": "«Универсальный / разносторонний» → versatile",
+      "explanation_ru": "Versatile описывает и технологии, и гибких специалистов.",
+      "error_category": "Лексика",
+      "cloze_sentence": "This tool proved remarkably ___ across different tasks.",
+      "cloze_answer": "versatile",
+      "difficulty": "C1"
+    },
+    {
+      "id": "ex_u24_12",
+      "topic_id": "en_lex_career_it",
+      "language_code": "en",
+      "prompt_ru": "Умение ясно формулировать мысли так же важно, как умение писать чистый код.",
+      "target_text": "Being articulate is just as important as writing clean code.",
+      "alternatives": [],
+      "native_variant": "Being articulate is just as important as writing clean code.",
+      "hint": "«Ясно формулирующий мысли» → articulate",
+      "explanation_ru": "Articulate — одно из лучших C1-слов для описания сильного коммуникатора.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Being ___ is just as important as writing clean code.",
+      "cloze_answer": "articulate",
+      "difficulty": "C1"
+    },
+    {
+      "id": "ex_u24_13",
+      "topic_id": "en_lex_career_it",
+      "language_code": "en",
+      "prompt_ru": "Мы устранили главное узкое место и ускорили ответ сервера втрое.",
+      "target_text": "We eliminated the main bottleneck and tripled the server response speed.",
+      "alternatives": [],
+      "native_variant": "We eliminated the main bottleneck and tripled the server response speed.",
+      "hint": "«Узкое место» → bottleneck",
+      "explanation_ru": "Eliminate a bottleneck — точная инженерная коллокация.",
+      "error_category": "Лексика",
+      "cloze_sentence": "We eliminated the main ___ and tripled the server response speed.",
+      "cloze_answer": "bottleneck",
+      "difficulty": "B2"
+    },
+    {
+      "id": "ex_u24_14",
+      "topic_id": "en_lex_career_it",
+      "language_code": "en",
+      "prompt_ru": "Его презентация произвела сильное впечатление на техническое жюри.",
+      "target_text": "His presentation made a lasting impression on the technical jury.",
+      "alternatives": [],
+      "native_variant": "His presentation made a lasting impression on the technical jury.",
+      "hint": "«Сильное / неизгладимое впечатление» → make a lasting impression",
+      "explanation_ru": "Коллокация make a lasting impression звучит солидно на C1.",
+      "error_category": "Лексика",
+      "cloze_sentence": "His presentation made a ___ impression on the technical jury.",
+      "cloze_answer": "lasting",
+      "difficulty": "C1"
+    },
+    {
+      "id": "ex_u24_15",
+      "topic_id": "en_lex_career_it",
+      "language_code": "en",
+      "prompt_ru": "Я ценю конструктивную критику, потому что она помогает быстрее расти.",
+      "target_text": "I value constructive criticism because it helps me grow faster.",
+      "alternatives": [],
+      "native_variant": "I value constructive criticism because it helps me grow faster.",
+      "hint": "«Конструктивная критика» → constructive criticism",
+      "explanation_ru": "Ключевая фраза для поведенческих вопросов на интервью.",
+      "error_category": "Лексика",
+      "cloze_sentence": "I value ___ criticism because it helps me grow faster.",
+      "cloze_answer": "constructive",
+      "difficulty": "B2"
+    },
+    {
+      "id": "ex_u24_16",
+      "topic_id": "en_lex_career_it",
+      "language_code": "en",
+      "prompt_ru": "Давайте подведём итог созвона и зафиксируем конкретные следующие шаги.",
+      "target_text": "Let us wrap up the call and write down concrete action items.",
+      "alternatives": [
+        "Let's wrap up the call and write down concrete action items."
+      ],
+      "native_variant": "Let's wrap up the call and write down concrete action items.",
+      "hint": "«Конкретные следующие шаги / задачи» → action items",
+      "explanation_ru": "Action items — обязательный термин деловых созвонов на английском.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Let us wrap up the call and write down concrete ___ items.",
+      "cloze_answer": "action",
+      "difficulty": "B2"
+    },
+    {
+      "id": "ex_u25_01",
+      "topic_id": "en_lex_debate_c1",
+      "language_code": "en",
+      "prompt_ru": "Нам нужен более взвешенный и тонкий взгляд на регулирование ИИ.",
+      "target_text": "We need a more nuanced view of AI regulation.",
+      "alternatives": [],
+      "native_variant": "We need a more nuanced view of AI regulation.",
+      "hint": "«Тонкий / учитывающий нюансы» → nuanced",
+      "explanation_ru": "Nuanced — маркер зрелого мышления и словаря уровня C1.",
+      "error_category": "Лексика",
+      "cloze_sentence": "We need a more ___ view of AI regulation.",
+      "cloze_answer": "nuanced",
+      "difficulty": "C1"
+    },
+    {
+      "id": "ex_u25_02",
+      "topic_id": "en_lex_debate_c1",
+      "language_code": "en",
+      "prompt_ru": "Слабая проверка данных может подорвать доверие ко всему исследованию.",
+      "target_text": "Weak data validation can undermine trust in the entire study.",
+      "alternatives": [],
+      "native_variant": "Weak data validation can undermine trust in the entire study.",
+      "hint": "«Подорвать (доверие / аргумент)» → undermine",
+      "explanation_ru": "Undermine заменяет примитивное make weaker.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Weak data validation can ___ trust in the entire study.",
+      "cloze_answer": "undermine",
+      "difficulty": "C1"
+    },
+    {
+      "id": "ex_u25_03",
+      "topic_id": "en_lex_debate_c1",
+      "language_code": "en",
+      "prompt_ru": "Оглядываясь назад, нам следовало раньше проверить эту гипотезу.",
+      "target_text": "In hindsight, we should have tested this hypothesis much earlier.",
+      "alternatives": [],
+      "native_variant": "In hindsight, we should have tested this hypothesis much earlier.",
+      "hint": "«Оглядываясь назад» → In hindsight",
+      "explanation_ru": "In hindsight — изящная C1-связка для рефлексии.",
+      "error_category": "Лексика",
+      "cloze_sentence": "In ___, we should have tested this hypothesis much earlier.",
+      "cloze_answer": "hindsight",
+      "difficulty": "C1"
+    },
+    {
+      "id": "ex_u25_04",
+      "topic_id": "en_lex_debate_c1",
+      "language_code": "en",
+      "prompt_ru": "Чрезмерный контроль часто даёт обратный эффект и снижает мотивацию.",
+      "target_text": "Excessive control often proves counterproductive and lowers motivation.",
+      "alternatives": [],
+      "native_variant": "Excessive control often proves counterproductive and lowers motivation.",
+      "hint": "«Дающий обратный эффект» → counterproductive",
+      "explanation_ru": "Prove counterproductive звучит академично и точно.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Excessive control often proves ___ and lowers motivation.",
+      "cloze_answer": "counterproductive",
+      "difficulty": "C1"
+    },
+    {
+      "id": "ex_u25_05",
+      "topic_id": "en_lex_debate_c1",
+      "language_code": "en",
+      "prompt_ru": "Авторы привели убедительные доводы в пользу компактных языковых моделей.",
+      "target_text": "The authors made a compelling case for compact language models.",
+      "alternatives": [],
+      "native_variant": "The authors made a compelling case for compact language models.",
+      "hint": "«Привести убедительные доводы» → make a compelling case for",
+      "explanation_ru": "Compelling case — золотой стандарт эссе и дебатов C1.",
+      "error_category": "Лексика",
+      "cloze_sentence": "The authors made a ___ case for compact language models.",
+      "cloze_answer": "compelling",
+      "difficulty": "C1"
+    },
+    {
+      "id": "ex_u25_06",
+      "topic_id": "en_lex_debate_c1",
+      "language_code": "en",
+      "prompt_ru": "Профилирование позволило точно локализовать источник задержки.",
+      "target_text": "Profiling allowed us to pinpoint the exact source of latency.",
+      "alternatives": [],
+      "native_variant": "Profiling allowed us to pinpoint the exact source of latency.",
+      "hint": "«Точно локализовать» → pinpoint",
+      "explanation_ru": "Pinpoint передаёт хирургическую точность поиска.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Profiling allowed us to ___ the exact source of latency.",
+      "cloze_answer": "pinpoint",
+      "difficulty": "C1"
+    },
+    {
+      "id": "ex_u25_07",
+      "topic_id": "en_lex_debate_c1",
+      "language_code": "en",
+      "prompt_ru": "Пожалуй, это самое жизнеспособное решение при нашем бюджете.",
+      "target_text": "Arguably, this is the most viable solution within our budget.",
+      "alternatives": [],
+      "native_variant": "Arguably, this is the most viable solution within our budget.",
+      "hint": "«Пожалуй» → Arguably; «жизнеспособный» → viable",
+      "explanation_ru": "Пара arguably + viable мгновенно поднимает речь на уровень C1.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Arguably, this is the most ___ solution within our budget.",
+      "cloze_answer": "viable",
+      "difficulty": "C1"
+    },
+    {
+      "id": "ex_u25_08",
+      "topic_id": "en_lex_debate_c1",
+      "language_code": "en",
+      "prompt_ru": "Защита персональных данных имеет первостепенное значение в медицине.",
+      "target_text": "Protecting personal data is of paramount importance in healthcare.",
+      "alternatives": [],
+      "native_variant": "Protecting personal data is of paramount importance in healthcare.",
+      "hint": "«Первостепенного значения» → of paramount importance",
+      "explanation_ru": "Of paramount importance заменяет банальное very important.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Protecting personal data is of ___ importance in healthcare.",
+      "cloze_answer": "paramount",
+      "difficulty": "C1"
+    },
+    {
+      "id": "ex_u25_09",
+      "topic_id": "en_lex_debate_c1",
+      "language_code": "en",
+      "prompt_ru": "Эта гипотеза выглядит правдоподобной, но требует дополнительной проверки.",
+      "target_text": "This hypothesis sounds plausible, yet it requires further verification.",
+      "alternatives": [],
+      "native_variant": "This hypothesis sounds plausible, yet it requires further verification.",
+      "hint": "«Правдоподобный» → plausible",
+      "explanation_ru": "Plausible — точное академическое слово для оценки версий.",
+      "error_category": "Лексика",
+      "cloze_sentence": "This hypothesis sounds ___, yet it requires further verification.",
+      "cloze_answer": "plausible",
+      "difficulty": "C1"
+    },
+    {
+      "id": "ex_u25_10",
+      "topic_id": "en_lex_debate_c1",
+      "language_code": "en",
+      "prompt_ru": "Этот эксперимент стал поворотным моментом в нашем проекте.",
+      "target_text": "That experiment was a pivotal moment in our project.",
+      "alternatives": [],
+      "native_variant": "That experiment was a pivotal moment in our project.",
+      "hint": "«Поворотный / ключевой» → pivotal",
+      "explanation_ru": "Pivotal moment / pivotal role — сильные коллокации C1.",
+      "error_category": "Лексика",
+      "cloze_sentence": "That experiment was a ___ moment in our project.",
+      "cloze_answer": "pivotal",
+      "difficulty": "C1"
+    },
+    {
+      "id": "ex_u25_11",
+      "topic_id": "en_lex_debate_c1",
+      "language_code": "en",
+      "prompt_ru": "Предлагаемый подход страдает от существенного концептуального изъяна.",
+      "target_text": "The proposed approach suffers from a fundamental conceptual flaw.",
+      "alternatives": [],
+      "native_variant": "The proposed approach suffers from a fundamental conceptual flaw.",
+      "hint": "«Существенный изъян» → fundamental flaw",
+      "explanation_ru": "Suffer from a flaw — точная формула для научной рецензии.",
+      "error_category": "Лексика",
+      "cloze_sentence": "The proposed approach suffers from a fundamental conceptual ___.",
+      "cloze_answer": "flaw",
+      "difficulty": "C1"
+    },
+    {
+      "id": "ex_u25_12",
+      "topic_id": "en_lex_debate_c1",
+      "language_code": "en",
+      "prompt_ru": "Его объяснение было настолько лаконичным, что все сразу поняли суть.",
+      "target_text": "His explanation was so concise that everyone grasped the core idea immediately.",
+      "alternatives": [],
+      "native_variant": "His explanation was so concise that everyone grasped the core idea immediately.",
+      "hint": "«Лаконичный / ёмкий» → concise",
+      "explanation_ru": "Concise = краткий без потери смысла (один из столпов Harvard Writing).",
+      "error_category": "Лексика",
+      "cloze_sentence": "His explanation was so ___ that everyone grasped the core idea immediately.",
+      "cloze_answer": "concise",
+      "difficulty": "C1"
+    },
+    {
+      "id": "ex_u25_13",
+      "topic_id": "en_lex_debate_c1",
+      "language_code": "en",
+      "prompt_ru": "Эта проблема гораздо глубже и многограннее, чем кажется на первый взгляд.",
+      "target_text": "This issue is far more multifaceted than it appears at first glance.",
+      "alternatives": [],
+      "native_variant": "This issue is far more multifaceted than it appears at first glance.",
+      "hint": "«Многогранный» → multifaceted",
+      "explanation_ru": "Multifaceted — элегантная замена простому complicated.",
+      "error_category": "Лексика",
+      "cloze_sentence": "This issue is far more ___ than it appears at first glance.",
+      "cloze_answer": "multifaceted",
+      "difficulty": "C1"
+    },
+    {
+      "id": "ex_u25_14",
+      "topic_id": "en_lex_debate_c1",
+      "language_code": "en",
+      "prompt_ru": "Оба аргумента справедливы, хотя они исходят из разных предпосылок.",
+      "target_text": "Both arguments are valid, even though they rest on different premises.",
+      "alternatives": [],
+      "native_variant": "Both arguments are valid, even though they rest on different premises.",
+      "hint": "«Исходить из предпосылок» → rest on premises",
+      "explanation_ru": "Premise — базовое слово для логики, философии и дебатов.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Both arguments are valid, even though they rest on different ___.",
+      "cloze_answer": "premises",
+      "difficulty": "C1"
+    },
+    {
+      "id": "ex_u25_15",
+      "topic_id": "en_lex_debate_c1",
+      "language_code": "en",
+      "prompt_ru": "Разрыв между теорией и практикой остаётся заметным препятствием.",
+      "target_text": "The gap between theory and practice remains a notable obstacle.",
+      "alternatives": [],
+      "native_variant": "The gap between theory and practice remains a notable obstacle.",
+      "hint": "«Заметное препятствие» → notable obstacle",
+      "explanation_ru": "Notable obstacle звучит строже и точнее, чем big problem.",
+      "error_category": "Лексика",
+      "cloze_sentence": "The gap between theory and practice remains a notable ___.",
+      "cloze_answer": "obstacle",
+      "difficulty": "B2"
+    },
+    {
+      "id": "ex_u25_16",
+      "topic_id": "en_lex_debate_c1",
+      "language_code": "en",
+      "prompt_ru": "Эти два фактора неразрывно связаны между собой.",
+      "target_text": "These two factors are inextricably linked to each other.",
+      "alternatives": [],
+      "native_variant": "These two factors are inextricably linked to each other.",
+      "hint": "«Неразрывно связаны» → inextricably linked",
+      "explanation_ru": "Inextricably linked — красивая коллокация уровня C1 для эссе.",
+      "error_category": "Лексика",
+      "cloze_sentence": "These two factors are ___ linked to each other.",
+      "cloze_answer": "inextricably",
+      "difficulty": "C1"
+    },
+    {
+      "id": "ex_u26_01",
+      "topic_id": "en_lex_study_life",
+      "language_code": "en",
+      "prompt_ru": "Зубрёжка в последнюю ночь редко помогает запомнить материал надолго.",
+      "target_text": "Cramming the night before rarely helps you retain material long term.",
+      "alternatives": [],
+      "native_variant": "Cramming the night before rarely helps you retain material long term.",
+      "hint": "«Зубрить перед экзаменом» → cram; «удерживать в памяти» → retain",
+      "explanation_ru": "Cram и retain — ключевые глаголы для обсуждения учёбы.",
+      "error_category": "Лексика",
+      "cloze_sentence": "___ the night before rarely helps you retain material long term.",
+      "cloze_answer": "Cramming",
+      "difficulty": "B2"
+    },
+    {
+      "id": "ex_u26_02",
+      "topic_id": "en_lex_study_life",
+      "language_code": "en",
+      "prompt_ru": "Короткие ежедневные занятия помогают мне не отставать от программы.",
+      "target_text": "Short daily sessions help me stay on top of the curriculum.",
+      "alternatives": [],
+      "native_variant": "Short daily sessions help me stay on top of the curriculum.",
+      "hint": "«Держать под контролем / не отставать» → stay on top of",
+      "explanation_ru": "Stay on top of — живая позитивная альтернатива not fall behind.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Short daily sessions help me stay on ___ of the curriculum.",
+      "cloze_answer": "top",
+      "difficulty": "B2"
+    },
+    {
+      "id": "ex_u26_03",
+      "topic_id": "en_lex_study_life",
+      "language_code": "en",
+      "prompt_ru": "Психологически стойкие студенты быстро оправляются после временной неудачи.",
+      "target_text": "Resilient students bounce back quickly after a temporary setback.",
+      "alternatives": [],
+      "native_variant": "Resilient students bounce back quickly after a temporary setback.",
+      "hint": "«Стойкий» → resilient; «оправиться» → bounce back; «неудача» → setback",
+      "explanation_ru": "Сильная связка из трёх слов B2–C1: resilient, bounce back, setback.",
+      "error_category": "Лексика",
+      "cloze_sentence": "___ students bounce back quickly after a temporary setback.",
+      "cloze_answer": "Resilient",
+      "difficulty": "C1"
+    },
+    {
+      "id": "ex_u26_04",
+      "topic_id": "en_lex_study_life",
+      "language_code": "en",
+      "prompt_ru": "К сожалению, наша первая модель не дотянула до целевой точности.",
+      "target_text": "Unfortunately, our first model fell short of the target accuracy.",
+      "alternatives": [],
+      "native_variant": "Unfortunately, our first model fell short of the target accuracy.",
+      "hint": "«Не дотянуть до цели» → fall short of",
+      "explanation_ru": "Fall short of — естественный способ описать недостигнутый порог.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Unfortunately, our first model fell ___ of the target accuracy.",
+      "cloze_answer": "short",
+      "difficulty": "B2"
+    },
+    {
+      "id": "ex_u26_05",
+      "topic_id": "en_lex_study_life",
+      "language_code": "en",
+      "prompt_ru": "Ежедневная практика английского обязательно окупится к моменту стажировки.",
+      "target_text": "Daily English practice will definitely pay off by the time of the internship.",
+      "alternatives": [],
+      "native_variant": "Daily English practice will definitely pay off by the time of the internship.",
+      "hint": "«Окупиться / принести плоды» → pay off",
+      "explanation_ru": "Pay off — одно из самых частых и мотивирующих выражений.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Daily English practice will definitely ___ off by the time of the internship.",
+      "cloze_answer": "pay",
+      "difficulty": "B2"
+    },
+    {
+      "id": "ex_u26_06",
+      "topic_id": "en_lex_study_life",
+      "language_code": "en",
+      "prompt_ru": "После долгого обсуждения я сузил список курсов по выбору до двух.",
+      "target_text": "After careful thought, I narrowed down the list of electives to two.",
+      "alternatives": [],
+      "native_variant": "After careful thought, I narrowed down the list of electives to two.",
+      "hint": "«Сузить выбор» → narrow down; «курсы по выбору» → electives",
+      "explanation_ru": "Narrow down to N — точная формула выбора.",
+      "error_category": "Лексика",
+      "cloze_sentence": "After careful thought, I ___ down the list of electives to two.",
+      "cloze_answer": "narrowed",
+      "difficulty": "B2"
+    },
+    {
+      "id": "ex_u26_07",
+      "topic_id": "en_lex_study_life",
+      "language_code": "en",
+      "prompt_ru": "Мне трудно сохранять концентрацию, когда телефон постоянно вибрирует.",
+      "target_text": "I struggle to stay focused when my phone keeps buzzing.",
+      "alternatives": [],
+      "native_variant": "I struggle to stay focused when my phone keeps buzzing.",
+      "hint": "«Сохранять концентрацию» → stay focused; «с трудом удаётся» → struggle to",
+      "explanation_ru": "Struggle to + V1 звучит гораздо естественнее, чем it is hard for me.",
+      "error_category": "Лексика",
+      "cloze_sentence": "I struggle to stay ___ when my phone keeps buzzing.",
+      "cloze_answer": "focused",
+      "difficulty": "B2"
+    },
+    {
+      "id": "ex_u26_08",
+      "topic_id": "en_lex_study_life",
+      "language_code": "en",
+      "prompt_ru": "Разбиение сложного проекта на этапы делает его вполне выполнимым.",
+      "target_text": "Breaking a complex project into stages makes it completely manageable.",
+      "alternatives": [],
+      "native_variant": "Breaking a complex project into stages makes it completely manageable.",
+      "hint": "«Вполне выполнимый / посильный» → manageable",
+      "explanation_ru": "Manageable = такой, с которым реально справиться без паники.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Breaking a complex project into stages makes it completely ___.",
+      "cloze_answer": "manageable",
+      "difficulty": "B2"
+    },
+    {
+      "id": "ex_u26_09",
+      "topic_id": "en_lex_study_life",
+      "language_code": "en",
+      "prompt_ru": "Он решил не перегружать расписание, чтобы удержаться на плаву в этом семестре.",
+      "target_text": "He decided not to overload his schedule so he could stay afloat this semester.",
+      "alternatives": [],
+      "native_variant": "He decided not to overload his schedule so he could stay afloat this semester.",
+      "hint": "«Удержаться на плаву» → stay afloat",
+      "explanation_ru": "Stay afloat часто используется в учёбе и финансах.",
+      "error_category": "Лексика",
+      "cloze_sentence": "He decided not to overload his schedule so he could stay ___ this semester.",
+      "cloze_answer": "afloat",
+      "difficulty": "C1"
+    },
+    {
+      "id": "ex_u26_10",
+      "topic_id": "en_lex_study_life",
+      "language_code": "en",
+      "prompt_ru": "Повторение с интервалами значительно улучшает долговременное запоминание.",
+      "target_text": "Spaced repetition dramatically improves long-term retention.",
+      "alternatives": [],
+      "native_variant": "Spaced repetition dramatically improves long-term retention.",
+      "hint": "«Запоминание / удержание в памяти» → retention",
+      "explanation_ru": "Long-term retention — точный когнитивный термин.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Spaced repetition dramatically improves long-term ___.",
+      "cloze_answer": "retention",
+      "difficulty": "C1"
+    },
+    {
+      "id": "ex_u26_11",
+      "topic_id": "en_lex_study_life",
+      "language_code": "en",
+      "prompt_ru": "Мне нравится углубляться в сложные темы, пока я не пойму их интуитивно.",
+      "target_text": "I enjoy delving into complex topics until I understand them intuitively.",
+      "alternatives": [],
+      "native_variant": "I enjoy delving into complex topics until I understand them intuitively.",
+      "hint": "«Углубляться в тему» → delve into",
+      "explanation_ru": "Delve into — красивый C1-глагол для глубокого изучения.",
+      "error_category": "Лексика",
+      "cloze_sentence": "I enjoy ___ into complex topics until I understand them intuitively.",
+      "cloze_answer": "delving",
+      "difficulty": "C1"
+    },
+    {
+      "id": "ex_u26_12",
+      "topic_id": "en_lex_study_life",
+      "language_code": "en",
+      "prompt_ru": "Эта книга дала мне прочную базу перед началом продвинутого курса.",
+      "target_text": "This book gave me a solid grasp of the basics before the advanced course.",
+      "alternatives": [],
+      "native_variant": "This book gave me a solid grasp of the basics before the advanced course.",
+      "hint": "«Прочное понимание» → a solid grasp of",
+      "explanation_ru": "Have a solid grasp of X — сильная академическая коллокация.",
+      "error_category": "Лексика",
+      "cloze_sentence": "This book gave me a solid ___ of the basics before the advanced course.",
+      "cloze_answer": "grasp",
+      "difficulty": "C1"
+    },
+    {
+      "id": "ex_u26_13",
+      "topic_id": "en_lex_study_life",
+      "language_code": "en",
+      "prompt_ru": "Важно отсеивать отвлекающие факторы во время глубокой работы.",
+      "target_text": "It is essential to filter out distractions during deep work.",
+      "alternatives": [],
+      "native_variant": "It is essential to filter out distractions during deep work.",
+      "hint": "«Отвлекающие факторы» → distractions; «отсеивать» → filter out",
+      "explanation_ru": "Filter out distractions — современная лексика продуктивности.",
+      "error_category": "Лексика",
+      "cloze_sentence": "It is essential to filter out ___ during deep work.",
+      "cloze_answer": "distractions",
+      "difficulty": "B2"
+    },
+    {
+      "id": "ex_u26_14",
+      "topic_id": "en_lex_study_life",
+      "language_code": "en",
+      "prompt_ru": "Вместо того чтобы откладывать диплом, я пишу по одному абзацу каждый день.",
+      "target_text": "Instead of putting off my thesis, I draft one paragraph every single day.",
+      "alternatives": [],
+      "native_variant": "Instead of putting off my thesis, I draft one paragraph every single day.",
+      "hint": "«Набрасывать черновик / писать» → draft",
+      "explanation_ru": "Глагол draft (писать черновик) снимает перфекционизм и звучит на C1.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Instead of putting off my thesis, I ___ one paragraph every single day.",
+      "cloze_answer": "draft",
+      "difficulty": "B2"
+    },
+    {
+      "id": "ex_u26_15",
+      "topic_id": "en_lex_study_life",
+      "language_code": "en",
+      "prompt_ru": "Этот семинар оказался настоящим открытием для моего исследования.",
+      "target_text": "That seminar turned out to be a real eye-opener for my research.",
+      "alternatives": [],
+      "native_variant": "That seminar turned out to be a real eye-opener for my research.",
+      "hint": "«Настоящее открытие / откровение» → a real eye-opener",
+      "explanation_ru": "Eye-opener — живое идиоматичное существительное уровня B2–C1.",
+      "error_category": "Лексика",
+      "cloze_sentence": "That seminar turned out to be a real ___ for my research.",
+      "cloze_answer": "eye-opener",
+      "difficulty": "B2"
+    },
+    {
+      "id": "ex_u26_16",
+      "topic_id": "en_lex_study_life",
+      "language_code": "en",
+      "prompt_ru": "Самодисциплина значит больше, чем редкие вспышки вдохновения.",
+      "target_text": "Self-discipline matters far more than rare bursts of inspiration.",
+      "alternatives": [],
+      "native_variant": "Self-discipline matters far more than rare bursts of inspiration.",
+      "hint": "«Вспышки вдохновения» → bursts of inspiration",
+      "explanation_ru": "Коллокация bursts of inspiration / bursts of energy.",
+      "error_category": "Лексика",
+      "cloze_sentence": "Self-discipline matters far more than rare ___ of inspiration.",
+      "cloze_answer": "bursts",
+      "difficulty": "C1"
     }
   ],
   "vocabulary": [
@@ -12291,6 +13333,468 @@
       "level": "B2"
     },
     {
+      "language_code": "en",
+      "term": "hectic",
+      "translation_ru": "суматошный, напряжённый (о графике/неделе)",
+      "ipa": "",
+      "part_of_speech": "adjective",
+      "example_target": "It has been a hectic week with three deadlines in a row.",
+      "example_ru": "Выдалась суматошная неделя с тремя дедлайнами подряд.",
+      "topic_tag": "Лексика для жизни B2–C1",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "overwhelmed",
+      "translation_ru": "перегруженный делами или эмоциями",
+      "ipa": "",
+      "part_of_speech": "adjective",
+      "example_target": "Break big goals into small steps whenever you feel overwhelmed.",
+      "example_ru": "Разбивай большие цели на маленькие шаги, когда чувствуешь перегруз.",
+      "topic_tag": "Лексика для жизни B2–C1",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "drained",
+      "translation_ru": "выжатый как лимон, истощённый",
+      "ipa": "",
+      "part_of_speech": "adjective",
+      "example_target": "I felt completely drained after a six-hour exam marathon.",
+      "example_ru": "Я чувствовал себя полностью выжатым после шестичасового экзамена.",
+      "topic_tag": "Лексика для жизни B2–C1",
+      "level": "C1"
+    },
+    {
+      "language_code": "en",
+      "term": "unwind",
+      "translation_ru": "расслабиться, снять напряжение после дня",
+      "ipa": "",
+      "part_of_speech": "verb",
+      "example_target": "Listening to music on a walk helps me unwind in the evening.",
+      "example_ru": "Музыка на прогулке помогает мне расслабиться вечером.",
+      "topic_tag": "Лексика для жизни B2–C1",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "hassle",
+      "translation_ru": "лишняя морока, возня, хлопоты",
+      "ipa": "",
+      "part_of_speech": "noun",
+      "example_target": "Direct trains cost a little more, yet save a ton of hassle.",
+      "example_ru": "Прямые поезда стоят чуть дороже, зато экономят кучу мороки.",
+      "topic_tag": "Лексика для жизни B2–C1",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "run errands",
+      "translation_ru": "сбегать по мелким бытовым делам",
+      "ipa": "",
+      "part_of_speech": "collocation",
+      "example_target": "I need to run a few errands before meeting my classmates.",
+      "example_ru": "Мне нужно сбегать по паре дел перед встречей с одногруппниками.",
+      "topic_tag": "Лексика для жизни B2–C1",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "grab a bite",
+      "translation_ru": "быстро перекусить",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "Let us grab a bite near the campus after the lab.",
+      "example_ru": "Давай быстро перекусим рядом с кампусом после лабы.",
+      "topic_tag": "Лексика для жизни B2–C1",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "give a heads-up",
+      "translation_ru": "заранее предупредить / дать знать",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "Thanks for the heads-up about the room change!",
+      "example_ru": "Спасибо, что заранее предупредил о переносе аудитории!",
+      "topic_tag": "Лексика для жизни B2–C1",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "handy",
+      "translation_ru": "удобный, практичный (под рукой)",
+      "ipa": "",
+      "part_of_speech": "adjective",
+      "example_target": "Having offline flashcards on my phone is super handy on the tram.",
+      "example_ru": "Офлайн-карточки в телефоне невероятно удобны в трамвае.",
+      "topic_tag": "Лексика для жизни B2–C1",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "picturesque",
+      "translation_ru": "живописный (о городе/пейзаже)",
+      "ipa": "",
+      "part_of_speech": "adjective",
+      "example_target": "Hallstatt is one of the most picturesque towns in Austria.",
+      "example_ru": "Гальштат — один из самых живописных городков Австрии.",
+      "topic_tag": "Лексика для жизни B2–C1",
+      "level": "C1"
+    },
+    {
+      "language_code": "en",
+      "term": "hospitable",
+      "translation_ru": "гостеприимный, радушный",
+      "ipa": "",
+      "part_of_speech": "adjective",
+      "example_target": "Our hosts in Graz were extraordinarily hospitable.",
+      "example_ru": "Наши хозяева в Граце оказались удивительно гостеприимными.",
+      "topic_tag": "Лексика для жизни B2–C1",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "recharge",
+      "translation_ru": "перезагрузиться, восстановить силы",
+      "ipa": "",
+      "part_of_speech": "verb",
+      "example_target": "A quiet Sunday offline is the best way to recharge.",
+      "example_ru": "Спокойное воскресенье офлайн — лучший способ перезагрузиться.",
+      "topic_tag": "Лексика для жизни B2–C1",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "pricier",
+      "translation_ru": "дороже (разговорный синоним more expensive)",
+      "ipa": "",
+      "part_of_speech": "adjective",
+      "example_target": "Apartments near the Danube tend to be noticeably pricier.",
+      "example_ru": "Квартиры рядом с Дунаем обычно заметно дороже.",
+      "topic_tag": "Лексика для жизни B2–C1",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "walk someone through",
+      "translation_ru": "подробно провести шаг за шагом (по коду/проекту)",
+      "ipa": "",
+      "part_of_speech": "phrasal verb",
+      "example_target": "Let me walk you through the main design decisions.",
+      "example_ru": "Позвольте шаг за шагом рассказать о главных решениях в дизайне.",
+      "topic_tag": "Карьера и IT",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "push back",
+      "translation_ru": "аргументированно возразить / отстоять позицию",
+      "ipa": "",
+      "part_of_speech": "phrasal verb",
+      "example_target": "Good engineers push back respectfully when requirements are unrealistic.",
+      "example_ru": "Хорошие инженеры вежливо возражают, когда требования нереалистичны.",
+      "topic_tag": "Карьера и IT",
+      "level": "C1"
+    },
+    {
+      "language_code": "en",
+      "term": "root cause",
+      "translation_ru": "первопричина (бага / проблемы)",
+      "ipa": "",
+      "part_of_speech": "collocation",
+      "example_target": "Do not just patch the symptom — find the root cause.",
+      "example_ru": "Не просто латай симптом — найди первопричину.",
+      "topic_tag": "Карьера и IT",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "resourceful",
+      "translation_ru": "находчивый, умеющий находить решения",
+      "ipa": "",
+      "part_of_speech": "adjective",
+      "example_target": "Resourceful engineers figure things out even with incomplete docs.",
+      "example_ru": "Находчивые инженеры разбираются даже с неполной документацией.",
+      "topic_tag": "Карьера и IT",
+      "level": "C1"
+    },
+    {
+      "language_code": "en",
+      "term": "proactive",
+      "translation_ru": "проактивный, действующий на опережение",
+      "ipa": "",
+      "part_of_speech": "adjective",
+      "example_target": "Being proactive about communication builds immediate trust.",
+      "example_ru": "Проактивность в общении мгновенно создаёт доверие.",
+      "topic_tag": "Карьера и IT",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "articulate",
+      "translation_ru": "ясно и связно излагающий мысли",
+      "ipa": "",
+      "part_of_speech": "adjective",
+      "example_target": "She gave an articulate summary of a complex research paper.",
+      "example_ru": "Она дала чёткое и связное резюме сложной научной статьи.",
+      "topic_tag": "Карьера и IT",
+      "level": "C1"
+    },
+    {
+      "language_code": "en",
+      "term": "scalable",
+      "translation_ru": "масштабируемый",
+      "ipa": "",
+      "part_of_speech": "adjective",
+      "example_target": "We need a scalable architecture that handles ten times the traffic.",
+      "example_ru": "Нам нужна масштабируемая архитектура под десятикратный рост трафика.",
+      "topic_tag": "Карьера и IT",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "action items",
+      "translation_ru": "конкретные задачи / следующие шаги после встречи",
+      "ipa": "",
+      "part_of_speech": "collocation",
+      "example_target": "Let us finish by listing clear action items and owners.",
+      "example_ru": "Давай закончим списком чётких задач и ответственных.",
+      "topic_tag": "Карьера и IT",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "make a lasting impression",
+      "translation_ru": "произвести сильное, неизгладимое впечатление",
+      "ipa": "",
+      "part_of_speech": "collocation",
+      "example_target": "Asking thoughtful questions makes a lasting impression in interviews.",
+      "example_ru": "Продуманные вопросы производят сильное впечатление на собеседованиях.",
+      "topic_tag": "Карьера и IT",
+      "level": "C1"
+    },
+    {
+      "language_code": "en",
+      "term": "nuanced",
+      "translation_ru": "тонкий, взвешенный, учитывающий нюансы",
+      "ipa": "",
+      "part_of_speech": "adjective",
+      "example_target": "Real-world policy questions require a nuanced analysis.",
+      "example_ru": "Реальные вопросы политики требуют взвешенного анализа с учётом нюансов.",
+      "topic_tag": "Точная лексика C1",
+      "level": "C1"
+    },
+    {
+      "language_code": "en",
+      "term": "pinpoint",
+      "translation_ru": "точно локализовать / определить",
+      "ipa": "",
+      "part_of_speech": "verb",
+      "example_target": "Unit tests help you pinpoint regressions in seconds.",
+      "example_ru": "Юнит-тесты помогают локализовать регрессии за секунды.",
+      "topic_tag": "Точная лексика C1",
+      "level": "C1"
+    },
+    {
+      "language_code": "en",
+      "term": "undermine",
+      "translation_ru": "подрывать (доверие, валидность, аргумент)",
+      "ipa": "",
+      "part_of_speech": "verb",
+      "example_target": "Data leakage completely undermines benchmark credibility.",
+      "example_ru": "Утечка данных полностью подрывает доверие к бенчмарку.",
+      "topic_tag": "Точная лексика C1",
+      "level": "C1"
+    },
+    {
+      "language_code": "en",
+      "term": "counterproductive",
+      "translation_ru": "контрпродуктивный, дающий обратный эффект",
+      "ipa": "",
+      "part_of_speech": "adjective",
+      "example_target": "Working without sleep is counterproductive before an oral exam.",
+      "example_ru": "Учиться без сна перед устным экзаменом контрпродуктивно.",
+      "topic_tag": "Точная лексика C1",
+      "level": "C1"
+    },
+    {
+      "language_code": "en",
+      "term": "viable",
+      "translation_ru": "жизнеспособный, реально осуществимый",
+      "ipa": "",
+      "part_of_speech": "adjective",
+      "example_target": "Quantization makes local inference a viable option on laptops.",
+      "example_ru": "Квантизация делает локальный инференс жизнеспособным на ноутбуках.",
+      "topic_tag": "Точная лексика C1",
+      "level": "C1"
+    },
+    {
+      "language_code": "en",
+      "term": "paramount",
+      "translation_ru": "первостепенной важности",
+      "ipa": "",
+      "part_of_speech": "adjective",
+      "example_target": "Reproducibility is paramount in scientific machine learning.",
+      "example_ru": "Воспроизводимость имеет первостепенное значение в научном ML.",
+      "topic_tag": "Точная лексика C1",
+      "level": "C1"
+    },
+    {
+      "language_code": "en",
+      "term": "pivotal",
+      "translation_ru": "поворотный, ключевой",
+      "ipa": "",
+      "part_of_speech": "adjective",
+      "example_target": "Attention mechanisms played a pivotal role in modern NLP.",
+      "example_ru": "Механизмы внимания сыграли поворотную роль в современном NLP.",
+      "topic_tag": "Точная лексика C1",
+      "level": "C1"
+    },
+    {
+      "language_code": "en",
+      "term": "in hindsight",
+      "translation_ru": "оглядываясь назад / задним числом",
+      "ipa": "",
+      "part_of_speech": "phrase",
+      "example_target": "In hindsight, building a simple baseline first saved us weeks.",
+      "example_ru": "Оглядываясь назад, простой бейзлайн вначале сэкономил нам недели.",
+      "topic_tag": "Точная лексика C1",
+      "level": "C1"
+    },
+    {
+      "language_code": "en",
+      "term": "arguably",
+      "translation_ru": "пожалуй, есть веские основания утверждать",
+      "ipa": "",
+      "part_of_speech": "adverb",
+      "example_target": "Linear algebra is arguably the most useful subject in AI.",
+      "example_ru": "Линейная алгебра — пожалуй, самый полезный предмет в ИИ.",
+      "topic_tag": "Точная лексика C1",
+      "level": "C1"
+    },
+    {
+      "language_code": "en",
+      "term": "multifaceted",
+      "translation_ru": "многогранный, разносторонний",
+      "ipa": "",
+      "part_of_speech": "adjective",
+      "example_target": "AI safety is a multifaceted challenge spanning math and ethics.",
+      "example_ru": "Безопасность ИИ — многогранная задача на стыке математики и этики.",
+      "topic_tag": "Точная лексика C1",
+      "level": "C1"
+    },
+    {
+      "language_code": "en",
+      "term": "inextricably linked",
+      "translation_ru": "неразрывно связаны",
+      "ipa": "",
+      "part_of_speech": "collocation",
+      "example_target": "Model quality and data quality are inextricably linked.",
+      "example_ru": "Качество модели и качество данных неразрывно связаны.",
+      "topic_tag": "Точная лексика C1",
+      "level": "C1"
+    },
+    {
+      "language_code": "en",
+      "term": "cram",
+      "translation_ru": "судорожно зубрить перед самым экзаменом",
+      "ipa": "",
+      "part_of_speech": "verb",
+      "example_target": "Spaced repetition saves you from cramming the night before.",
+      "example_ru": "Интервальное повторение спасает от ночной зубрёжки.",
+      "topic_tag": "Учёба и решения B2–C1",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "stay on top of",
+      "translation_ru": "держать под контролем, не отставать от",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "A 20-minute daily habit keeps you on top of your studies.",
+      "example_ru": "Ежедневная привычка по 20 минут помогает не отставать в учёбе.",
+      "topic_tag": "Учёба и решения B2–C1",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "bounce back",
+      "translation_ru": "быстро оправиться после неудачи",
+      "ipa": "",
+      "part_of_speech": "phrasal verb",
+      "example_target": "He bounced back from a low midterm score and aced the final.",
+      "example_ru": "Он быстро оправился после слабого коллоквиума и блестяще сдал финал.",
+      "topic_tag": "Учёба и решения B2–C1",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "setback",
+      "translation_ru": "временная неудача / откат назад",
+      "ipa": "",
+      "part_of_speech": "noun",
+      "example_target": "Every research project hits at least one unexpected setback.",
+      "example_ru": "Каждый научный проект сталкивается хотя бы с одной неожиданной неудачей.",
+      "topic_tag": "Учёба и решения B2–C1",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "fall short of",
+      "translation_ru": "не дотянуть до (ожиданий / цели)",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "The initial model fell short of our latency goal.",
+      "example_ru": "Первая модель не дотянула до нашей цели по задержке.",
+      "topic_tag": "Учёба и решения B2–C1",
+      "level": "B2"
+    },
+    {
+      "language_code": "en",
+      "term": "stay afloat",
+      "translation_ru": "удерживаться на плаву",
+      "ipa": "",
+      "part_of_speech": "idiom",
+      "example_target": "Good time blocking helps you stay afloat during finals week.",
+      "example_ru": "Грамотное планирование помогает держаться на плаву в неделю экзаменов.",
+      "topic_tag": "Учёба и решения B2–C1",
+      "level": "C1"
+    },
+    {
+      "language_code": "en",
+      "term": "delve into",
+      "translation_ru": "глубоко погрузиться / углубиться в тему",
+      "ipa": "",
+      "part_of_speech": "phrasal verb",
+      "example_target": "Let us delve into how attention heads specialize during training.",
+      "example_ru": "Давайте углубимся в то, как головы внимания специализируются при обучении.",
+      "topic_tag": "Учёба и решения B2–C1",
+      "level": "C1"
+    },
+    {
+      "language_code": "en",
+      "term": "solid grasp of",
+      "translation_ru": "прочное понимание / владение темой",
+      "ipa": "",
+      "part_of_speech": "collocation",
+      "example_target": "A solid grasp of probability makes machine learning intuitive.",
+      "example_ru": "Прочное понимание теории вероятностей делает ML интуитивным.",
+      "topic_tag": "Учёба и решения B2–C1",
+      "level": "C1"
+    },
+    {
+      "language_code": "en",
+      "term": "eye-opener",
+      "translation_ru": "настоящее открытие, откровение",
+      "ipa": "",
+      "part_of_speech": "noun",
+      "example_target": "Analyzing my own error journal was a huge eye-opener.",
+      "example_ru": "Анализ собственного журнала ошибок стал для меня настоящим открытием.",
+      "topic_tag": "Учёба и решения B2–C1",
+      "level": "B2"
+    },
+    {
       "language_code": "de",
       "term": "die Vorlesung",
       "translation_ru": "лекция (в университете)",
@@ -15532,6 +17036,486 @@
           ],
           "correct_idx": 2,
           "explanation": "Play devil's advocate — намеренно занять критическую позицию для проверки аргумента."
+        }
+      ]
+    },
+    "en_lex_everyday_b2c1": {
+      "unit_number": 23,
+      "part_title": "Часть V · Продвинутая лексика для жизни, учёбы и карьеры (B2–C1)",
+      "source_inspiration": "Oxford Word Skills (Upper-Intermediate & Advanced)",
+      "reading_minutes": 5,
+      "why_when": "Главное отличие речи уровня **B1** от **B2–C1** — не редкая грамматика, а **точность повседневных слов**. Вместо «very busy, very tired, big problem, eat quickly, relax» носители каждый день говорят: **hectic, exhausted / overwhelmed, a hassle, grab a bite, unwind**. Эта глава переводит ваш бытовой и разговорный английский в Европе (квартира, поездки, встречи, эмоции) на естественный уровень носителей.",
+      "formulas": [
+        {
+          "title": "Апгрейд эмоций и нагрузки (B1 → C1)",
+          "pattern": "very busy / stressed → hectic / overwhelmed / drained",
+          "normal": "I had a very busy week and now I feel very tired and stressed.",
+          "transformed": "I had a hectic week and now I feel completely overwhelmed.",
+          "note": "hectic = суматошный/напряжённый; overwhelmed = перегружен делами/эмоциями; drained = выжат как лимон."
+        },
+        {
+          "title": "Апгрейд быта и отдыха (B1 → C1)",
+          "pattern": "do small tasks / relax / eat quickly → run errands / unwind / grab a bite",
+          "normal": "After I do my tasks in the city, I want to eat quickly and relax.",
+          "transformed": "After I run a few errands downtown, I want to grab a bite and unwind.",
+          "note": "run errands = сбегать по мелким делам (почта, аптека, магазин); unwind = расслабиться и отключиться от работы."
+        },
+        {
+          "title": "Оценка удобства и затрат (B1 → C1)",
+          "pattern": "too much trouble / very convenient → not worth the hassle / handy",
+          "normal": "Changing trains three times is too much trouble.",
+          "transformed": "Changing trains three times is simply not worth the hassle.",
+          "note": "a hassle = лишняя морока/возня; handy = удобный под рукой; commute = регулярная дорога на учёбу/работу."
+        }
+      ],
+      "examples": [
+        {
+          "en": "After a hectic week of exams, I just want to unwind by the Danube.",
+          "highlight": "hectic ... unwind",
+          "ru": "После суматошной недели экзаменов я просто хочу отдохнуть у Дуная.",
+          "note": "Идеальная живая связка для разговора с друзьями.",
+          "register": "Everyday B2–C1"
+        },
+        {
+          "en": "Let us grab a quick bite near campus before the afternoon seminar.",
+          "highlight": "grab a quick bite",
+          "ru": "Давай быстро перекусим рядом с кампусом перед дневным семинаром.",
+          "note": "Натуральная замена школьному «eat something quickly».",
+          "register": "Everyday"
+        },
+        {
+          "en": "Taking a direct train is slightly pricier, but it saves a lot of hassle.",
+          "highlight": "saves a lot of hassle",
+          "ru": "Прямой поезд чуть дороже, зато экономит кучу мороки.",
+          "note": "save a lot of hassle = избавить от лишней возни.",
+          "register": "Everyday / Travel"
+        },
+        {
+          "en": "I still have a few errands to run before the shops close at six.",
+          "highlight": "errands to run",
+          "ru": "Мне ещё нужно сбегать по паре дел, пока магазины не закрылись в шесть.",
+          "note": "run errands — одно из самых частых бытовых выражений.",
+          "register": "Everyday"
+        },
+        {
+          "en": "Living close to the tram stop makes my morning commute effortless.",
+          "highlight": "morning commute",
+          "ru": "Жизнь рядом с остановкой трамвая делает утреннюю дорогу лёгкой.",
+          "note": "commute используется и как существительное, и как глагол (commute to work).",
+          "register": "Everyday / City"
+        }
+      ],
+      "common_mistakes": [
+        {
+          "wrong": "My road to university takes 25 minutes.",
+          "right": "My commute to university takes 25 minutes.",
+          "why": "Ежедневная дорога на учёбу/работу называется commute (не road и не way)."
+        },
+        {
+          "wrong": "I am very nervous of so many tasks.",
+          "right": "I feel overwhelmed by the workload.",
+          "why": "Когда дел слишком много, носители говорят overwhelmed, а не nervous."
+        },
+        {
+          "wrong": "Let's go to eat fast food quickly.",
+          "right": "Let's grab a quick bite.",
+          "why": "Grab a bite звучит в разы естественнее в живом общении."
+        }
+      ],
+      "academic_tip": "Чтобы новая лексика **вышла в активную речь**, сразу проговорите её вслух в **Упражнении E (Голос)** и используйте 3–4 выражения в **Упражнении F (AI-диалог)** — мозг запоминает слово в 4 раза крепче после первого самостоятельного произнесения!",
+      "concept_checks": [
+        {
+          "question": "Как носитель скажет: «Мне нужно сбегать по мелким делам (в банк, аптеку и магазин)»?",
+          "options": [
+            "I need to do small works.",
+            "I need to run a few errands.",
+            "I need to walk for tasks.",
+            "I need to make city businesses."
+          ],
+          "correct_idx": 1,
+          "explanation": "Устойчивая коллокация для бытовых дел — run errands."
+        },
+        {
+          "question": "Какое слово лучше всего заменит «too much unnecessary trouble / морока»?",
+          "options": [
+            "hassle",
+            "hurry",
+            "habit",
+            "hazard"
+          ],
+          "correct_idx": 0,
+          "explanation": "Hassle = морока, лишние хлопоты (not worth the hassle / save a lot of hassle)."
+        },
+        {
+          "question": "Выберите самую естественную фразу уровня B2–C1 для «отдохнуть после тяжёлого дня»:",
+          "options": [
+            "unwind after a hectic day",
+            "unfreeze after a big day",
+            "stop tension after a heavy day",
+            "relax myself after a strong day"
+          ],
+          "correct_idx": 0,
+          "explanation": "Unwind = расслабиться и снять напряжение, hectic = суматошный."
+        }
+      ]
+    },
+    "en_lex_career_it": {
+      "unit_number": 24,
+      "part_title": "Часть V · Продвинутая лексика для жизни, учёбы и карьеры (B2–C1)",
+      "source_inspiration": "Cambridge Business & Tech English (C1) + Silicon Valley Engineering Communication",
+      "reading_minutes": 5,
+      "why_when": "На технических собеседованиях в Европе и на созвонах в международных IT-командах вас оценивают не только по коду, но и по **инженерной культуре речи**. Фразы вроде **walk you through**, **take ownership**, **push back politely**, **narrow down the root cause**, **steep learning curve** мгновенно переводят вас из категории «студент со словарём» в категорию **уверенного инженера уровня B2–C1**.",
+      "formulas": [
+        {
+          "title": "Объяснение своего проекта на интервью",
+          "pattern": "Let me walk you through ... / I took ownership of ...",
+          "normal": "I will show you my project. I did the backend part myself.",
+          "transformed": "Let me walk you through the architecture. I took full ownership of the backend pipeline.",
+          "note": "walk someone through = провести шаг за шагом; take ownership = отвечать за результат целиком."
+        },
+        {
+          "title": "Вежливое несогласие и обсуждение рисков",
+          "pattern": "I'd like to flag a risk / push back slightly on ...",
+          "normal": "I think your idea has a problem and will be too slow.",
+          "transformed": "I would like to flag a latency risk here and explore a lighter alternative.",
+          "note": "flag a risk = заранее подсветить риск без конфликта; push back = аргументированно возразить."
+        },
+        {
+          "title": "Описание роста и отладки",
+          "pattern": "steep learning curve / narrow down the root cause / scalable",
+          "normal": "It was hard to learn at first, and then we found why it broke.",
+          "transformed": "There was a steep learning curve at first, yet we quickly narrowed down the root cause.",
+          "note": "narrow down = сузить круг поиска до первопричины (root cause)."
+        }
+      ],
+      "examples": [
+        {
+          "en": "Let me walk you through how I designed the data pipeline from scratch.",
+          "highlight": "walk you through",
+          "ru": "Позвольте шаг за шагом показать, как я спроектировал пайплайн данных с нуля.",
+          "note": "Идеальное начало рассказа о проекте на интервью.",
+          "register": "Interview C1"
+        },
+        {
+          "en": "I am proactive about flagging risks before they block the release.",
+          "highlight": "proactive ... flagging risks",
+          "ru": "Я проактивно подсвечиваю риски до того, как они заблокируют релиз.",
+          "note": "Proactive — одно из самых любимых качеств у рекрутеров.",
+          "register": "Work / Interview"
+        },
+        {
+          "en": "The new framework had a steep learning curve, but it paid off quickly.",
+          "highlight": "steep learning curve",
+          "ru": "У нового фреймворка был крутой порог входа, но это быстро окупилось.",
+          "note": "Steep learning curve = нужно много выучить вначале.",
+          "register": "Tech B2–C1"
+        },
+        {
+          "en": "Could we align on priorities before we split the sprint tasks?",
+          "highlight": "align on priorities",
+          "ru": "Можем синхронизироваться по приоритетам, прежде чем делить задачи спринта?",
+          "note": "Align on = прийти к единому пониманию.",
+          "register": "Team / Agile"
+        },
+        {
+          "en": "She is articulate and resourceful even during stressful live demos.",
+          "highlight": "articulate and resourceful",
+          "ru": "Она ясно излагает мысли и находчива даже во время напряжённых живых демо.",
+          "note": "Articulate = чётко формулирующий мысли; resourceful = находчивый.",
+          "register": "Career C1"
+        }
+      ],
+      "common_mistakes": [
+        {
+          "wrong": "Let me show you step by step my code.",
+          "right": "Let me walk you through my code.",
+          "why": "Вместо тяжёлого «show step by step» в IT всегда говорят walk someone through."
+        },
+        {
+          "wrong": "I have big experience with Python.",
+          "right": "I have hands-on experience with Python.",
+          "why": "С experience не говорят big — используйте hands-on / extensive / solid experience."
+        },
+        {
+          "wrong": "We need to find the main reason of the crash.",
+          "right": "We need to narrow down the root cause of the crash.",
+          "why": "Root cause — точный инженерный термин для первопричины бага."
+        }
+      ],
+      "academic_tip": "Подготовьте 2-минутную самопрезентацию («Tell me about a challenging project») с опорой на 4 фразы: **walk you through → steep learning curve → took ownership → measurable impact**, и прогоните её голосом в **Упражнении F (AI-диалог)**!",
+      "concept_checks": [
+        {
+          "question": "Как лучше всего сказать на собеседовании «У меня есть практический опыт работы с PyTorch»?",
+          "options": [
+            "I have big experience in PyTorch.",
+            "I have hands-on experience with PyTorch.",
+            "I have strong practice of PyTorch.",
+            "I have real try with PyTorch."
+          ],
+          "correct_idx": 1,
+          "explanation": "Hands-on experience with X — золотой стандарт резюме и интервью."
+        },
+        {
+          "question": "Что означает «flag a risk» на рабочем созвоне?",
+          "options": [
+            "Скрыть ошибку",
+            "Заранее подсветить потенциальную проблему",
+            "Отменить проект",
+            "Переписать документацию"
+          ],
+          "correct_idx": 1,
+          "explanation": "Flag a risk = вовремя обратить внимание команды на риск."
+        },
+        {
+          "question": "Выберите правильное слово для «умеющий чётко и связно излагать мысли»:",
+          "options": [
+            "articulate",
+            "artificial",
+            "accurate",
+            "attentive"
+          ],
+          "correct_idx": 0,
+          "explanation": "Articulate = красноречивый, ясно формулирующий идеи."
+        }
+      ]
+    },
+    "en_lex_debate_c1": {
+      "unit_number": 25,
+      "part_title": "Часть V · Продвинутая лексика для жизни, учёбы и карьеры (B2–C1)",
+      "source_inspiration": "Harvard Academic Style & Cambridge Vocabulary in Use (Advanced C1)",
+      "reading_minutes": 5,
+      "why_when": "На семинарах, защитах проектов и в зрелых дискуссиях на английском слабые слова («good, bad, important, show, make weaker») удешевляют даже гениальную мысль. Лексика уровня **C1** позволяет **точно выражать оттенки**: не просто «important», а **paramount / pivotal**; не «makes it worse», а **undermines / proves counterproductive**; не «complex», а **nuanced**; не «find», а **pinpoint**.",
+      "formulas": [
+        {
+          "title": "Точные глаголы C1 вместо общих",
+          "pattern": "find / weaken / prove → pinpoint / undermine / substantiate",
+          "normal": "We found the exact bug that made the result weaker.",
+          "transformed": "We pinpointed the exact flaw that undermined the validity of the result.",
+          "note": "pinpoint = точно локализовать; undermine = подорвать (доверие, аргумент, валидность)."
+        },
+        {
+          "title": "Точные прилагательные оценки (C1)",
+          "pattern": "good idea / realistic / harmful → compelling / viable / counterproductive",
+          "normal": "That is a good idea, but adding more rules could make things worse.",
+          "transformed": "That is a compelling proposal, yet adding rigid rules could prove counterproductive.",
+          "note": "compelling = убедительный; viable = жизнеспособный; counterproductive = дающий обратный эффект."
+        },
+        {
+          "title": "Зрелая аргументация и рефлексия",
+          "pattern": "Arguably, ... / In hindsight, ... / A nuanced view",
+          "normal": "Maybe this is the best method. Looking back, we should have tested earlier.",
+          "transformed": "Arguably, this is the most viable method. In hindsight, we should have tested earlier.",
+          "note": "arguably = пожалуй / есть основания утверждать; in hindsight = оглядываясь назад."
+        }
+      ],
+      "examples": [
+        {
+          "en": "We need a more nuanced view of how AI reshapes entry-level engineering.",
+          "highlight": "nuanced view",
+          "ru": "Нам нужен более тонкий, взвешенный взгляд на то, как ИИ меняет джуниор-инженерию.",
+          "note": "Nuanced = учитывающий тонкости, без чёрно-белого упрощения.",
+          "register": "Debate / Seminar C1"
+        },
+        {
+          "en": "Ignoring data quality can undermine even the most sophisticated architecture.",
+          "highlight": "undermine",
+          "ru": "Игнорирование качества данных может подорвать даже самую изощрённую архитектуру.",
+          "note": "Undermine — мощный академический глагол уровня C1.",
+          "register": "Academic C1"
+        },
+        {
+          "en": "In hindsight, spending two extra days cleaning the dataset was paramount.",
+          "highlight": "In hindsight ... paramount",
+          "ru": "Оглядываясь назад, потратить два лишних дня на очистку данных было критически важно.",
+          "note": "Paramount = первостепенной важности.",
+          "register": "Academic / Work C1"
+        },
+        {
+          "en": "Micro-managing creative researchers often proves counterproductive.",
+          "highlight": "proves counterproductive",
+          "ru": "Микроменеджмент исследователей часто даёт обратный эффект.",
+          "note": "Prove + adjective = оказываться (более академично, чем turn out).",
+          "register": "C1 Fluency"
+        },
+        {
+          "en": "The profiling trace helped us pinpoint the exact line causing memory bloat.",
+          "highlight": "pinpoint",
+          "ru": "Профилирование помогло точно локализовать строку, вызывающую раздувание памяти.",
+          "note": "Pinpoint = определить с хирургической точностью.",
+          "register": "Engineering C1"
+        }
+      ],
+      "common_mistakes": [
+        {
+          "wrong": "This is a very important thing for our work.",
+          "right": "This factor is paramount / pivotal for our work.",
+          "why": "В C1 заменяем расплывчатое «very important thing» на точные paramount, pivotal, crucial."
+        },
+        {
+          "wrong": "His argument is very strong and convincing.",
+          "right": "He makes a compelling case.",
+          "why": "Compelling case / compelling argument звучит ёмко и естественно на C1."
+        },
+        {
+          "wrong": "Looking back in past, we made an error.",
+          "right": "In hindsight, we overlooked an important constraint.",
+          "why": "Устойчивая формула рефлексии — In hindsight (без артикля и без in past)."
+        }
+      ],
+      "academic_tip": "Заведите привычку заменять хотя бы **2 слабых слова** («very good», «make weaker», «find») на точные C1-эквиваленты (**compelling, undermine, pinpoint**) в каждом своём эссе и в каждом ответе в **AI-чате**.",
+      "concept_checks": [
+        {
+          "question": "Какое слово означает «дающий обратный, противоположный желаемому эффект»?",
+          "options": [
+            "counterproductive",
+            "controversial",
+            "consecutive",
+            "comprehensive"
+          ],
+          "correct_idx": 0,
+          "explanation": "Counterproductive = контрпродуктивный (ухудшающий то, что пытались улучшить)."
+        },
+        {
+          "question": "Чем лучше заменить «find the exact source of the bug» на уровне C1?",
+          "options": [
+            "pinpoint the root cause",
+            "notice the place",
+            "see the bug point",
+            "catch the exact place"
+          ],
+          "correct_idx": 0,
+          "explanation": "Pinpoint = точно определить/локализовать причину."
+        },
+        {
+          "question": "Что означает «in hindsight»?",
+          "options": [
+            "Заранее",
+            "Оглядываясь назад / задним числом",
+            "По секрету",
+            "На всякий случай"
+          ],
+          "correct_idx": 1,
+          "explanation": "In hindsight = понимая ситуацию уже после того, как всё произошло."
+        }
+      ]
+    },
+    "en_lex_study_life": {
+      "unit_number": 26,
+      "part_title": "Часть V · Продвинутая лексика для жизни, учёбы и карьеры (B2–C1)",
+      "source_inspiration": "Oxford University Study Skills & Cambridge Vocabulary in Use",
+      "reading_minutes": 4,
+      "why_when": "Когда вы учитесь в европейском университете (JKU Linz), половина живых разговоров с одногруппниками и преподавателями крутится вокруг **учёбы, экзаменов, выбора курсов, выгорания и принятия решений**. Эта глава даёт полный активный словарь: **cram for an exam, stay on top of deadlines, bounce back, weigh options, fall short, pay off, resilient**.",
+      "formulas": [
+        {
+          "title": "Учёба, сессия и дедлайны",
+          "pattern": "stay on top of ... vs fall behind / cram for an exam",
+          "normal": "I try not to study everything on the last night before the exam.",
+          "transformed": "I try to stay on top of lectures instead of cramming the night before the exam.",
+          "note": "cram = зубрить в последнюю ночь; stay on top of = держать всё под контролем и не отставать."
+        },
+        {
+          "title": "Принятие решений и выбор",
+          "pattern": "weigh the options / narrow down / rule out / opt for",
+          "normal": "I thought about five thesis topics and chose the best one.",
+          "transformed": "I weighed five thesis topics, ruled out two, and opted for the most practical one.",
+          "note": "Живая цепочка решений: weigh → narrow down → rule out → opt for."
+        },
+        {
+          "title": "Устойчивость и долгий результат",
+          "pattern": "bounce back from a setback / resilient / pay off",
+          "normal": "Even if a test goes badly, I recover fast and my hard work helps later.",
+          "transformed": "Even after a setback, resilient learners bounce back quickly and their consistency pays off.",
+          "note": "setback = временная неудача; bounce back = быстро восстановиться; pay off = окупиться."
+        }
+      ],
+      "examples": [
+        {
+          "en": "Consistent daily practice always beats cramming the night before an exam.",
+          "highlight": "beats cramming",
+          "ru": "Регулярная ежедневная практика всегда побеждает зубрёжку в ночь перед экзаменом.",
+          "note": "Cram for an exam — главное студенческое слово во всех англоязычных вузах.",
+          "register": "University"
+        },
+        {
+          "en": "A clear study plan helps me stay on top of multiple deadlines.",
+          "highlight": "stay on top of",
+          "ru": "Чёткий план учёбы помогает мне успевать по всем дедлайнам.",
+          "note": "Stay on top of = не отставать, контролировать ситуацию.",
+          "register": "University / Work"
+        },
+        {
+          "en": "Our first prototype fell short of expectations, so we redesigned the features.",
+          "highlight": "fell short of",
+          "ru": "Наш первый прототип не дотянул до ожиданий, поэтому мы переделали признаки.",
+          "note": "Fall short of = не дотянуть до планки.",
+          "register": "Academic / Tech"
+        },
+        {
+          "en": "Resilient students bounce back from tough feedback and use it to improve.",
+          "highlight": "Resilient ... bounce back",
+          "ru": "Устойчивые студенты быстро оправляются от жёсткой критики и используют её для роста.",
+          "note": "Resilient = психологически стойкий, умеющий восстанавливаться.",
+          "register": "Everyday / Career"
+        },
+        {
+          "en": "After narrowing down the electives, I opted for Deep Reinforcement Learning.",
+          "highlight": "narrowing down ... opted for",
+          "ru": "Сузив список курсов по выбору, я остановился на Deep Reinforcement Learning.",
+          "note": "Elective = университетский курс по выбору.",
+          "register": "University"
+        }
+      ],
+      "common_mistakes": [
+        {
+          "wrong": "I studied very hard all night before exam.",
+          "right": "I crammed all night for the exam.",
+          "why": "Cram for an exam — точный и ёмкий глагол для авральной зубрёжки."
+        },
+        {
+          "wrong": "My result was lower than my expectations.",
+          "right": "My result fell short of my expectations.",
+          "why": "Fall short of expectations — устойчивая коллокация уровня B2–C1."
+        },
+        {
+          "wrong": "All my effort gave good result in the end.",
+          "right": "All my effort paid off in the end.",
+          "why": "Pay off = окупиться / принести плоды."
+        }
+      ],
+      "academic_tip": "Используйте эту главу вместе с **Упражнением E (Голос)** и **Упражнением F (AI-диалог)**: расскажите AI-собеседнику о своём текущем семестре в JKU, используя минимум 4 выражения из списка ниже!",
+      "concept_checks": [
+        {
+          "question": "Что означает глагол «cram» в университетском контексте?",
+          "options": [
+            "Пропустить пару",
+            "Судорожно зубрить материал перед самым экзаменом",
+            "Списать на тесте",
+            "Перевестись на другой факультет"
+          ],
+          "correct_idx": 1,
+          "explanation": "Cram for an exam = впихивать весь материал в голову в последний момент."
+        },
+        {
+          "question": "Выберите правильную коллокацию для «не дотянуть до целевого результата»:",
+          "options": [
+            "fall short of the target",
+            "drop low from the target",
+            "go down the target",
+            "miss under the target"
+          ],
+          "correct_idx": 0,
+          "explanation": "Fall short of X — стандартное выражение B2–C1."
+        },
+        {
+          "question": "Как сказать «быстро оправиться после неудачи»?",
+          "options": [
+            "bounce back from a setback",
+            "jump out of a mistake",
+            "turn back from a fail",
+            "run over a setback"
+          ],
+          "correct_idx": 0,
+          "explanation": "Bounce back from a setback — очень живая и сильная связка."
         }
       ]
     }

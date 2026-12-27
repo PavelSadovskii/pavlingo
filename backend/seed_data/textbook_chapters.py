@@ -944,7 +944,15 @@ _UNIT_ORDER_OVERRIDES = {
     "jku_stats": (20, "Часть IV · Университетский трек JKU AI & Academic English"),
     "jku_algo_ds": (21, "Часть IV · Университетский трек JKU AI & Academic English"),
     "jku_academic": (22, "Часть IV · Университетский трек JKU AI & Academic English"),
+    # Part V: Advanced Everyday, Study & Career Vocabulary (Units 23-26)
+    "en_lex_everyday_b2c1": (23, "Часть V · Продвинутая лексика для жизни, учёбы и карьеры (B2–C1)"),
+    "en_lex_career_it": (24, "Часть V · Продвинутая лексика для жизни, учёбы и карьеры (B2–C1)"),
+    "en_lex_debate_c1": (25, "Часть V · Продвинутая лексика для жизни, учёбы и карьеры (B2–C1)"),
+    "en_lex_study_life": (26, "Часть V · Продвинутая лексика для жизни, учёбы и карьеры (B2–C1)"),
 }
+
+from backend.seed_data.en_lexical_units import LEXICAL_CHAPTERS
+TEXTBOOK_CHAPTERS.update(LEXICAL_CHAPTERS)
 
 for _tid, (_unum, _ptitle) in _UNIT_ORDER_OVERRIDES.items():
     if _tid in TEXTBOOK_CHAPTERS:

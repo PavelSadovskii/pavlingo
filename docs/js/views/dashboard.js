@@ -10,13 +10,13 @@ function escapeHtml(s = "") {
 const GOAL_PRESETS = [
   {
     id: "full_textbook",
-    label: "📖 Весь учебник (22 юнита → C1+)",
+    label: "📖 Весь учебник (26 юнитов → C1+)",
     title: "Пройти весь учебник (A1 → C1+ & JKU AI)",
     goal_target_level: "C1+",
     daily_quest_target: "30",
     goal_target_hours: "60",
-    goal_target_words: "540",
-    goal_target_topics: "22",
+    goal_target_words: "588",
+    goal_target_topics: "26",
     goal_target_drills: "1000",
   },
   {
@@ -561,7 +561,8 @@ export function renderDashboard(root, ctx) {
         if (code === "I") return u >= 1 && u <= 7;
         if (code === "II") return u >= 8 && u <= 13;
         if (code === "III") return u >= 14 && u <= 17;
-        return u >= 18;
+        if (code === "IV") return u >= 18 && u <= 22;
+        return u >= 23;
       };
       const partUnits = topics
         .filter((t) => t.unit_number && inRange(t.unit_number))

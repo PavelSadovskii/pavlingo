@@ -533,7 +533,7 @@ export async function renderCourses(root, ctx) {
                 В каждом упражнении (A, B, C, D) — <strong>свой уникальный набор предложений без повторов</strong>. Рекомендуемый порядок: <strong>Пропуски → Сборка → Перевод → Диктант</strong>.
               </p>
 
-              <div class="grid-2" style="gap:12px; margin-bottom:20px;">
+              <div class="grid-2" style="gap:12px; margin-bottom:14px;">
                 ${modeMeta
                   .map((m) => {
                     const list = buckets[m.key];
@@ -550,6 +550,27 @@ export async function renderCourses(root, ctx) {
                     </div>`;
                   })
                   .join("")}
+              </div>
+
+              <div class="tb-section-label" style="margin-bottom:8px;">Вывод лексики и конструкций в активную речь</div>
+              <div class="grid-2" style="gap:12px; margin-bottom:20px;">
+                <div class="card interactive tb-ex-launcher" data-launch-mode="speaking">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                    <span class="pill green">Упражнение E • Голос</span>
+                    <span style="font-size:20px;">🎤</span>
+                  </div>
+                  <strong style="font-size:16px; margin-top:6px;">Вывод в речь (Голос и Shadowing)</strong>
+                  <span style="font-size:13px; color:var(--text-secondary);">Проговорите фразы главы вслух в микрофон и повторите за диктором, чтобы слова перешли в актив</span>
+                </div>
+
+                <div class="card interactive tb-ex-launcher" id="tb-launch-chat">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                    <span class="pill purple">Упражнение F • Диалог</span>
+                    <span style="font-size:20px;">💬</span>
+                  </div>
+                  <strong style="font-size:16px; margin-top:6px;">Живой диалог с AI по лексике главы</strong>
+                  <span style="font-size:13px; color:var(--text-secondary);">Используйте ключевые выражения этой главы в свободном разговоре — слова будут отмечаться ✓</span>
+                </div>
               </div>
 
               <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
@@ -773,6 +794,23 @@ export async function renderCourses(root, ctx) {
           navigate("practice", { mode: "topic", topicId: topic.id, practiceMode: pMode, limit: Math.max(15, totalExCount) });
         });
       });
+      root.querySelector("#tb-launch-chat")?.addEventListener("click", () => {
+        const phraseTargets = (topic.key_patterns || []).filter((p) => !isAbstractFormula(p));
+        const fallbackTargets = (ch.examples || []).map((e) => e.highlight).filter(Boolean);
+        const targetVocab = [...new Set([...phraseTargets, ...fallbackTargets])].slice(0, 8);
+        const scenarioId =
+          topic.id === "en_lex_career_it"
+            ? "en_tech_interview"
+            : topic.track === "jku_ai" || topic.id === "en_lex_study_life" || topic.id === "en_lex_debate_c1"
+            ? "en_jku_office_hours"
+            : "";
+        navigate("chat", {
+          topicTitle: topic.title,
+          targetVocab,
+          scenarioId,
+          level: topic.level || "B2",
+        });
+      });
       root.querySelector("#tb-gen-more-btn")?.addEventListener("click", async (e) => {
         const btn = e.currentTarget;
         btn.disabled = true;
@@ -922,8 +960,9 @@ export async function renderCourses(root, ctx) {
           <button class="seg-btn ${activeTrack === "all" ? "active" : ""}" data-track="all">📚 Весь учебник (${topics.length})</button>
           <button class="seg-btn ${activeTrack === "cefr" ? "active" : ""}" data-track="cefr">📘 Часть I · A1–B1</button>
           <button class="seg-btn ${activeTrack === "grammar" ? "active" : ""}" data-track="grammar">⚡ Часть II–III · B2–C1</button>
-          <button class="seg-btn ${activeTrack === "idioms" ? "active" : ""}" data-track="idioms">✨ Идиомы-мосты</button>
-          <button class="seg-btn ${activeTrack === "jku_ai" ? "active" : ""}" data-track="jku_ai">🎓 Часть IV · JKU AI</button>
+          <button class="seg-btn ${activeTrack === "idioms" ? "active" : ""}" data-track="idioms">✨ Идиомы</button>
+          <button class="seg-btn ${activeTrack === "jku_ai" ? "active" : ""}" data-track="jku_ai">🎓 JKU AI</button>
+          <button class="seg-btn ${activeTrack === "vocab" ? "active" : ""}" data-track="vocab">💬 Лексика B2–C1</button>
           <button class="seg-btn ${activeTrack === "custom" ? "active" : ""}" data-track="custom">📄 Мои PDF</button>
         </div>
       </div>

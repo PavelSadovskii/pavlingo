@@ -25,6 +25,7 @@ from backend.seed_data.en_courses import EN_EXERCISES, EN_TOPICS
 from backend.seed_data.en_expanded_units import EXPANDED_EN_EXERCISES, EXPANDED_EN_TOPICS, EXPANDED_EN_VOCABULARY
 from backend.seed_data.en_extra_drills import EXTRA_DRILLS
 from backend.seed_data.en_jku_ai import JKU_EXERCISES, JKU_TOPICS
+from backend.seed_data.en_lexical_units import LEXICAL_EXERCISES, LEXICAL_TOPICS, LEXICAL_VOCABULARY
 from backend.seed_data.en_scenarios import SCENARIOS
 from backend.seed_data.en_vocab import EN_VOCABULARY
 from backend.seed_data.textbook_chapters import TEXTBOOK_CHAPTERS
@@ -36,7 +37,7 @@ def build() -> None:
         shutil.rmtree(DOCS_DIR)
     shutil.copytree(STATIC_DIR, DOCS_DIR)
 
-    raw_vocab = EN_VOCABULARY + EXPANDED_EN_VOCABULARY + EXPANDED_COLLOCATIONS_IDIOMS + DE_VOCABULARY
+    raw_vocab = EN_VOCABULARY + EXPANDED_EN_VOCABULARY + EXPANDED_COLLOCATIONS_IDIOMS + LEXICAL_VOCABULARY + DE_VOCABULARY
     seen_vocab = set()
     deduped_vocab = []
     for v in raw_vocab:
@@ -47,8 +48,8 @@ def build() -> None:
         deduped_vocab.append(v)
 
     seed = {
-        "topics": EN_TOPICS + EXPANDED_EN_TOPICS + JKU_TOPICS + DE_TOPICS,
-        "exercises": EN_EXERCISES + EXPANDED_EN_EXERCISES + JKU_EXERCISES + DE_EXERCISES + EXTRA_DRILLS,
+        "topics": EN_TOPICS + EXPANDED_EN_TOPICS + JKU_TOPICS + LEXICAL_TOPICS + DE_TOPICS,
+        "exercises": EN_EXERCISES + EXPANDED_EN_EXERCISES + JKU_EXERCISES + DE_EXERCISES + EXTRA_DRILLS + LEXICAL_EXERCISES,
         "vocabulary": deduped_vocab,
         "scenarios": SCENARIOS,
         "writing_tasks": WRITING_TASKS,
