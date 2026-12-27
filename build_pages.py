@@ -30,6 +30,7 @@ from backend.seed_data.en_c2_units import C2_EXERCISES, C2_TOPICS, C2_VOCABULARY
 from backend.seed_data.en_scenarios import SCENARIOS
 from backend.seed_data.en_vocab import EN_VOCABULARY
 from backend.seed_data.en_unit_vocab import UNIT_STARTER_VOCABULARY
+from backend.seed_data.en_oxford_decks import OXFORD_DECK_VOCABULARY
 from backend.seed_data.textbook_chapters import TEXTBOOK_CHAPTERS
 from backend.seed_data.writing_tasks import ACADEMIC_PHRASEBANK, WRITING_TASKS
 
@@ -39,7 +40,7 @@ def build() -> None:
         shutil.rmtree(DOCS_DIR)
     shutil.copytree(STATIC_DIR, DOCS_DIR)
 
-    raw_vocab = UNIT_STARTER_VOCABULARY + EN_VOCABULARY + EXPANDED_EN_VOCABULARY + EXPANDED_COLLOCATIONS_IDIOMS + LEXICAL_VOCABULARY + C2_VOCABULARY + DE_VOCABULARY
+    raw_vocab = UNIT_STARTER_VOCABULARY + EN_VOCABULARY + EXPANDED_EN_VOCABULARY + EXPANDED_COLLOCATIONS_IDIOMS + LEXICAL_VOCABULARY + C2_VOCABULARY + OXFORD_DECK_VOCABULARY + DE_VOCABULARY
     seen_vocab = set()
     deduped_vocab = []
     for v in raw_vocab:

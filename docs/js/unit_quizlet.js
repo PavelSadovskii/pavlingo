@@ -145,6 +145,7 @@ export function mountUnitQuizlet(container, opts) {
     lang = "en",
     settings = {},
     initialMode = "mix",
+    sessionSize = 0,
     onWordUpdated = null,
     onExit = null,
     onStatsChanged = null,
@@ -183,7 +184,8 @@ export function mountUnitQuizlet(container, opts) {
       if (aDue !== bDue) return aDue - bDue;
       return (a.interval_days || 0) - (b.interval_days || 0) || (Math.random() - 0.5);
     });
-    return sorted.map((w, i) => ({
+    const picked = sessionSize > 0 && sorted.length > sessionSize ? sorted.slice(0, sessionSize) : sorted;
+    return picked.map((w, i) => ({
       word: w,
       taskType: modeKey === "mix" ? MIX_CYCLE[i % MIX_CYCLE.length] : modeKey,
       isRetry: false,
@@ -486,11 +488,14 @@ export function mountUnitQuizlet(container, opts) {
       <div class="card qz-card">
         <div class="qz-topbar">
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            ${onExit ? `<button type="button" class="btn ghost sm" id="qz-exit-top" style="padding-left:0;">← Слова главы</button>` : ""}
+            ${onExit ? `<button type="button" class="btn ghost sm" id="qz-exit-top" style="padding-left:0;">← К списку слов</button>` : ""}
             <span class="pill ${badge.cls}">${badge.text}</span>
             ${entry.isRetry ? `<span class="pill orange">🔁 Закрепление ошибки</span>` : ""}
           </div>
-          <span style="font-size:13px; font-weight:800; color:var(--text-secondary); font-variant-numeric:tabular-nums;">${idx + 1} / ${queue.length}</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            ${!answered ? `<button type="button" class="chip-btn" id="qz-skip-known-btn" title="Отметить как уже знакомое слово (не показывать 60 дней)" style="color:var(--green); font-weight:700;">✓ Уже знаю</button>` : ""}
+            <span style="font-size:13px; font-weight:800; color:var(--text-secondary); font-variant-numeric:tabular-nums;">${idx + 1} / ${queue.length}</span>
+          </div>
         </div>
 
         <div class="progress-track" style="margin-bottom:12px;">
@@ -538,6 +543,26 @@ export function mountUnitQuizlet(container, opts) {
       window.removeEventListener("keydown", keyHandler);
       stopSpeaking();
       onExit();
+    });
+    container.querySelector("#qz-skip-known-btn")?.addEventListener("click", async () => {
+      if (answered) return;
+      try {
+        const res = await api.reviewVocab(w.id, 5);
+        if (res?.item) {
+          Object.assign(w, res.item);
+          if (onWordUpdated) onWordUpdated(res.item);
+          resultsByWord.set(w.id, {
+            word: w,
+            clean: true,
+            interval_days: res.item.interval_days || 60,
+            next_review_date: res.item.next_review_date || "",
+          });
+        }
+        if (onStatsChanged) onStatsChanged();
+        syncWidgetToGist(lang).catch(() => {});
+        toast(`✓ «${w.term}» пропущено (повторим через 60 дн.)`);
+      } catch (_) {}
+      advance();
     });
     container.querySelectorAll("[data-qz-mode]").forEach((btn) => {
       btn.addEventListener("click", () => {

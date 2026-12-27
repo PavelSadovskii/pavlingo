@@ -241,6 +241,7 @@ def seed_initial_content(db_path: str = DB_PATH) -> None:
     from backend.seed_data.en_jku_ai import JKU_TOPICS, JKU_EXERCISES
     from backend.seed_data.en_vocab import EN_VOCABULARY
     from backend.seed_data.en_unit_vocab import UNIT_STARTER_VOCABULARY
+    from backend.seed_data.en_oxford_decks import OXFORD_DECK_VOCABULARY
     from backend.seed_data.de_starter import DE_TOPICS, DE_EXERCISES, DE_VOCABULARY
 
     conn = get_connection(db_path)
@@ -301,7 +302,7 @@ def seed_initial_content(db_path: str = DB_PATH) -> None:
             ),
         )
 
-    all_vocab = UNIT_STARTER_VOCABULARY + EN_VOCABULARY + EXPANDED_EN_VOCABULARY + EXPANDED_COLLOCATIONS_IDIOMS + LEXICAL_VOCABULARY + C2_VOCABULARY + DE_VOCABULARY
+    all_vocab = UNIT_STARTER_VOCABULARY + EN_VOCABULARY + EXPANDED_EN_VOCABULARY + EXPANDED_COLLOCATIONS_IDIOMS + LEXICAL_VOCABULARY + C2_VOCABULARY + OXFORD_DECK_VOCABULARY + DE_VOCABULARY
     today_str = date.today().isoformat()
     for v in all_vocab:
         cur.execute(
@@ -474,6 +475,10 @@ def review_vocab_card(vocab_id: int, quality: int, db_path: str = DB_PATH) -> Op
             interval = 3
         else:
             interval = 2
+    elif quality >= 5:
+        # "Уже знаю — пропустить": immediately schedule 60 days ahead (or 120d if already >= 60d)
+        interval = 120 if prev_interval >= 60 else 60
+        reps = max(4, reps + 1)
     else:
         # Error-free pass: 7 -> 14 -> 30 -> 60 -> 120 -> 180 days
         if prev_interval < 7:

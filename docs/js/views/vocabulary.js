@@ -1,6 +1,7 @@
 import { api } from "../api.js";
 import { ICONS } from "../icons.js";
 import { speakText } from "../speech.js";
+import { getWordStatusBadge, mountUnitQuizlet } from "../unit_quizlet.js";
 import { syncWidgetToGist } from "../widget_sync.js";
 
 function escapeHtml(s = "") {
@@ -15,18 +16,32 @@ export async function renderVocabulary(root, ctx) {
   const ttsVoice = lang === "de" ? (settings.tts_voice_de || "") : (settings.tts_voice_en || "");
   const ttsRate = Number(settings.tts_rate || 1.0);
 
-  let viewMode = params.startReview ? "review" : "list"; // 'list' | 'review'
+  let viewMode = params.startReview ? "review" : params.view === "list" ? "list" : "decks"; // 'decks' | 'list' | 'review'
   let filter = "all"; // all | due | mastered
   let activeTag = "";
   let searchQ = "";
+  let deckLevelFilter = "all"; // all | B1 | B2 | C1 | other
+  let selectedDeckTag = "";
+  let activeQuizletMode = null;
+  let quizletCleanup = null;
   let vocabData = { items: [], tags: [], due_count: 0 };
+  let allLangVocab = [];
 
   let reviewQueue = [];
   let reviewIdx = 0;
   let flipped = false;
 
   async function loadVocab() {
-    vocabData = await api.getVocab({ lang, filter, tag: activeTag, q: searchQ });
+    if (quizletCleanup) {
+      quizletCleanup();
+      quizletCleanup = null;
+    }
+    const [filteredRes, fullRes] = await Promise.all([
+      api.getVocab({ lang, filter, tag: activeTag, q: searchQ }),
+      api.getVocab({ lang, filter: "all" }),
+    ]);
+    vocabData = filteredRes;
+    allLangVocab = fullRes.items || [];
     if (viewMode === "review") {
       const dueRes = await api.getVocab({ lang, filter: "due", tag: activeTag });
       reviewQueue = dueRes.items.length ? dueRes.items : vocabData.items.slice(0, 15);
@@ -108,10 +123,10 @@ export async function renderVocabulary(root, ctx) {
             flipped
               ? `
             <div class="srs-rating-grid">
-              <button class="srs-btn again" data-q="1">Снова<small>Сегодня (1)</small></button>
-              <button class="srs-btn hard" data-q="2">Трудно<small>1–2 дн (2)</small></button>
-              <button class="srs-btn good" data-q="3">Хорошо<small>4+ дн (3)</small></button>
-              <button class="srs-btn easy" data-q="4">Легко<small>7+ дн (4)</small></button>
+              <button class="srs-btn again" data-q="1">Снова<small>1–2 дн (1)</small></button>
+              <button class="srs-btn hard" data-q="2">Трудно<small>2–4 дн (2)</small></button>
+              <button class="srs-btn good" data-q="3">Хорошо<small>7→14→30 дн (3)</small></button>
+              <button class="srs-btn easy" data-q="5">Уже знаю<small>60 дн (4)</small></button>
             </div>`
               : `<button class="btn primary lg" id="reveal-card-btn" style="width:100%; margin-top:16px;">Показать перевод</button>`
           }
@@ -153,18 +168,326 @@ export async function renderVocabulary(root, ctx) {
       return;
     }
 
+    // =========================================================================
+    // OXFORD B1-C1 & THEMATIC QUIZLET DECKS VIEW
+    // =========================================================================
+    if (viewMode === "decks") {
+      const todayIso = new Date().toISOString().slice(0, 10);
+
+      // Single Deck Detail / Live Quizlet Session
+      if (selectedDeckTag) {
+        const deckWords = allLangVocab.filter((v) => v.topic_tag === selectedDeckTag);
+        const learnedCnt = deckWords.filter((v) => Number(v.interval_days || 0) >= 7).length;
+        const dueCnt = deckWords.filter((v) => !v.last_reviewed_at || (v.next_review_date || "") <= todayIso).length;
+
+        if (activeQuizletMode) {
+          root.innerHTML = `
+            <div class="page-header" style="margin-bottom:14px;">
+              <div>
+                <h1 class="page-title" style="font-size:22px;">🃏 ${escapeHtml(selectedDeckTag)}</h1>
+                <p class="page-subtitle">Quizlet-тренажёр · Интервалы 7 → 14 → 30 → 60 дн. · «✓ Уже знаю» пропускает слово на 60 дн.</p>
+              </div>
+            </div>
+            <div id="vocab-deck-qz-stage"></div>`;
+
+          const stage = root.querySelector("#vocab-deck-qz-stage");
+          if (stage) {
+            if (quizletCleanup) quizletCleanup();
+            quizletCleanup = mountUnitQuizlet(stage, {
+              words: deckWords,
+              lang,
+              settings,
+              initialMode: activeQuizletMode,
+              sessionSize: 12,
+              onWordUpdated: (updatedCard) => {
+                const hit = allLangVocab.find((x) => x.id === updatedCard.id);
+                if (hit) Object.assign(hit, updatedCard);
+              },
+              onStatsChanged: () => refresh({ silent: true }).catch(() => {}),
+              onExit: () => {
+                activeQuizletMode = null;
+                quizletCleanup = null;
+                draw();
+                window.scrollTo(0, 0);
+              },
+              toast,
+            });
+          }
+          return;
+        }
+
+        root.innerHTML = `
+          <div class="page-header" style="margin-bottom:14px;">
+            <div>
+              <button class="btn ghost sm" id="deck-back-btn" style="padding-left:0; margin-bottom:4px;">← Все колоды Oxford и темы</button>
+              <div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center; margin-bottom:6px;">
+                <span class="pill indigo">🃏 Quizlet-колода</span>
+                <span class="pill ${learnedCnt >= deckWords.length && deckWords.length > 0 ? "green" : "blue"}">Освоено: ${learnedCnt} / ${deckWords.length}</span>
+                ${dueCnt > 0 ? `<span class="pill orange">⏰ Осталось выучить: ${dueCnt}</span>` : `<span class="pill green">✓ Вся колода освоена!</span>`}
+              </div>
+              <h1 class="page-title">${escapeHtml(selectedDeckTag)}</h1>
+              <p class="page-subtitle">Отметь знакомые слова кнопкой <strong>«✓ Уже знаю»</strong> (уйдут на 60 дн.), а остальные прогоняй в Quizlet-миксе порциями по 12 слов.</p>
+            </div>
+          </div>
+
+          <section class="card tb-section" style="margin-bottom:18px;">
+            <div class="qz-launch-bar">
+              <button type="button" class="btn primary lg" id="deck-start-qz-mix">🚀 Учить порцию из ${Math.min(12, deckWords.length)} слов (Quizlet-микс)</button>
+              <div class="qz-mode-strip" style="margin:0;">
+                <button type="button" class="chip-btn" data-deck-qz="mc_en_ru">🇬🇧→🇷🇺 Выбор (EN→RU)</button>
+                <button type="button" class="chip-btn" data-deck-qz="mc_ru_en">🇷🇺→🇬🇧 Выбор (RU→EN)</button>
+                <button type="button" class="chip-btn" data-deck-qz="write_en">⌨️ Написать (RU→EN)</button>
+                <button type="button" class="chip-btn" data-deck-qz="write_ru">✍️ Перевести (EN→RU)</button>
+                <button type="button" class="chip-btn" data-deck-qz="flashcard">🃏 Карточки (Flip)</button>
+              </div>
+            </div>
+
+            <div class="qz-word-list">
+              ${deckWords
+                .map((vw, idx) => {
+                  const st = getWordStatusBadge(vw);
+                  const isKnown = Number(vw.interval_days || 0) >= 30;
+                  return `
+                <div class="qz-word-row">
+                  <div style="flex:1; min-width:0;">
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                      <strong style="font-size:15.5px;">${escapeHtml(vw.term)}</strong>
+                      ${vw.part_of_speech ? `<span style="font-size:11.5px; color:var(--text-tertiary);">${escapeHtml(vw.part_of_speech)}</span>` : ""}
+                      <span class="pill" style="font-size:10.5px;">${escapeHtml(vw.level || "B2")}</span>
+                    </div>
+                    <div style="font-size:13.5px; color:var(--accent); font-weight:600; margin-top:2px;">${escapeHtml(vw.translation_ru)}</div>
+                    ${vw.example_target ? `<div style="font-size:12.5px; color:var(--text-secondary); margin-top:3px;">${escapeHtml(vw.example_target)}${vw.example_ru ? ` — <span style="opacity:0.85;">${escapeHtml(vw.example_ru)}</span>` : ""}</div>` : ""}
+                  </div>
+                  <div style="display:flex; align-items:center; gap:6px; flex-shrink:0; flex-wrap:wrap;">
+                    <button type="button" class="chip-btn" data-deck-say="${idx}" style="padding:4px 9px;">🔊</button>
+                    ${
+                      !isKnown
+                        ? `<button type="button" class="chip-btn" data-deck-know="${vw.id}" style="padding:4px 9px; color:var(--green); font-weight:700;">✓ Уже знаю</button>`
+                        : ""
+                    }
+                    <span class="${st.cls}" style="font-size:11.5px;">${st.text}</span>
+                  </div>
+                </div>`;
+                })
+                .join("")}
+            </div>
+          </section>`;
+
+        root.querySelector("#deck-back-btn")?.addEventListener("click", () => {
+          selectedDeckTag = "";
+          draw();
+        });
+        root.querySelector("#deck-start-qz-mix")?.addEventListener("click", () => {
+          activeQuizletMode = "mix";
+          draw();
+          window.scrollTo(0, 0);
+        });
+        root.querySelectorAll("[data-deck-qz]").forEach((b) => {
+          b.addEventListener("click", () => {
+            activeQuizletMode = b.getAttribute("data-deck-qz");
+            draw();
+            window.scrollTo(0, 0);
+          });
+        });
+        root.querySelectorAll("[data-deck-say]").forEach((b) => {
+          b.addEventListener("click", () => {
+            const vw = deckWords[Number(b.getAttribute("data-deck-say"))];
+            if (vw) speakText(vw.term, { lang: ttsLang, rate: ttsRate, voiceName: ttsVoice });
+          });
+        });
+        root.querySelectorAll("[data-deck-know]").forEach((b) => {
+          b.addEventListener("click", async () => {
+            const id = Number(b.getAttribute("data-deck-know"));
+            const res = await api.reviewVocab(id, 5);
+            if (res?.item) {
+              const hit = allLangVocab.find((x) => x.id === id);
+              if (hit) Object.assign(hit, res.item);
+            }
+            refresh({ silent: true }).catch(() => {});
+            syncWidgetToGist(lang).catch(() => {});
+            toast("✓ Отмечено как «Уже знаю» (пропущено на 60 дн.)");
+            draw();
+          });
+        });
+        return;
+      }
+
+      // Deck Catalog Overview
+      const deckMap = new Map();
+      for (const v of allLangVocab) {
+        const tag = v.topic_tag || "Общее";
+        if (!deckMap.has(tag)) deckMap.set(tag, []);
+        deckMap.get(tag).push(v);
+      }
+      const allDecks = Array.from(deckMap.entries()).map(([tag, list]) => {
+        const isOxford = tag.startsWith("Oxford ");
+        const lvl = tag.includes("C1") ? "C1" : tag.includes("B1") && !tag.includes("B2") ? "B1" : tag.includes("B2") ? "B2" : (list[0]?.level || "B2");
+        const learned = list.filter((x) => Number(x.interval_days || 0) >= 7).length;
+        const pct = list.length ? Math.round((learned / list.length) * 100) : 0;
+        return { tag, list, isOxford, lvl, learned, total: list.length, pct };
+      });
+      const oxfordDecks = allDecks.filter((d) => d.isOxford);
+      const otherDecks = allDecks.filter((d) => !d.isOxford && d.total >= 4).sort((a, b) => b.total - a.total);
+      const filteredOxford =
+        deckLevelFilter === "all"
+          ? oxfordDecks
+          : oxfordDecks.filter((d) => d.tag.includes(deckLevelFilter) || d.lvl === deckLevelFilter);
+      const oxTotal = oxfordDecks.reduce((s, d) => s + d.total, 0);
+      const oxLearned = oxfordDecks.reduce((s, d) => s + d.learned, 0);
+
+      root.innerHTML = `
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Словарь и колоды Oxford (Quizlet)</h1>
+            <p class="page-subtitle">Всего в базе: <strong>${allLangVocab.length} слов</strong> • Интервалы SRS: <strong>7 → 14 → 30 → 60 дн.</strong> • Пропуск знакомых в 1 клик</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn secondary" id="add-word-btn">${ICONS.plus} Добавить слово</button>
+            <button class="btn primary" id="start-srs-btn">Повторять (${vocabData.due_count})</button>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:18px;">
+          <div class="segmented" id="vocab-view-tabs">
+            <button class="seg-btn active" data-vmode="decks">📚 Колоды Oxford (${allDecks.length})</button>
+            <button class="seg-btn" data-vmode="list">📋 Все слова (${allLangVocab.length})</button>
+            <button class="seg-btn" data-vmode="review">🃏 Карточки SRS (${vocabData.due_count})</button>
+          </div>
+          ${
+            oxfordDecks.length
+              ? `<div class="segmented" id="oxford-lvl-filter">
+                  <button class="seg-btn ${deckLevelFilter === "all" ? "active" : ""}" data-dlvl="all">Все (${oxfordDecks.length})</button>
+                  <button class="seg-btn ${deckLevelFilter === "B1" ? "active" : ""}" data-dlvl="B1">B1</button>
+                  <button class="seg-btn ${deckLevelFilter === "B2" ? "active" : ""}" data-dlvl="B2">B2</button>
+                  <button class="seg-btn ${deckLevelFilter === "C1" ? "active" : ""}" data-dlvl="C1">C1</button>
+                </div>`
+              : ""
+          }
+        </div>
+
+        ${
+          filteredOxford.length
+            ? `
+          <div class="section-title">
+            <span>🎓 Тематические колоды Oxford 3000 / 5000 (B1–C1)</span>
+            <span class="pill indigo">Освоено ${oxLearned} / ${oxTotal} слов</span>
+          </div>
+          <div class="grid-3" style="margin-bottom:26px;">
+            ${filteredOxford
+              .map(
+                (d) => `
+              <div class="card interactive" style="padding:17px; display:flex; flex-direction:column; gap:10px;" data-open-deck="${escapeHtml(d.tag)}">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                  <span class="pill ${d.lvl === "C1" ? "purple" : d.lvl === "B2" ? "indigo" : "blue"}">${escapeHtml(d.lvl)}</span>
+                  <span style="font-size:12.5px; font-weight:700; color:var(--text-secondary);">${d.learned} / ${d.total} слов</span>
+                </div>
+                <strong style="font-size:16px; line-height:1.3;">${escapeHtml(d.tag.replace(/^Oxford [A-Z0-9–-]+\s*·\s*/i, ""))}</strong>
+                <div style="font-size:12.5px; color:var(--text-secondary); line-height:1.4; flex:1;">
+                  ${escapeHtml(d.list.slice(0, 5).map((x) => x.term).join(", "))}…
+                </div>
+                <div class="progress-track"><div class="progress-fill ${d.pct >= 100 ? "green" : ""}" style="width:${d.pct}%;"></div></div>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:2px;">
+                  <button type="button" class="btn primary sm" data-quick-deck-qz="${escapeHtml(d.tag)}">🚀 Учить Quizlet</button>
+                  <span style="font-size:12px; color:var(--text-tertiary);">Открыть слова →</span>
+                </div>
+              </div>`
+              )
+              .join("")}
+          </div>`
+            : ""
+        }
+
+        ${
+          otherDecks.length
+            ? `
+          <div class="section-title">
+            <span>⚡ JKU AI, Коллокации, Идиомы и Фразовые глаголы</span>
+            <span class="pill blue">${otherDecks.length} колод</span>
+          </div>
+          <div class="grid-3">
+            ${otherDecks
+              .map(
+                (d) => `
+              <div class="card interactive" style="padding:16px; display:flex; flex-direction:column; gap:9px;" data-open-deck="${escapeHtml(d.tag)}">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                  <span class="pill">${escapeHtml(d.lvl)}</span>
+                  <span style="font-size:12px; font-weight:700; color:var(--text-secondary);">${d.learned} / ${d.total}</span>
+                </div>
+                <strong style="font-size:15px; line-height:1.3;">${escapeHtml(d.tag)}</strong>
+                <div class="progress-track"><div class="progress-fill ${d.pct >= 100 ? "green" : ""}" style="width:${d.pct}%;"></div></div>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                  <button type="button" class="btn secondary sm" data-quick-deck-qz="${escapeHtml(d.tag)}">🚀 Quizlet</button>
+                  <span style="font-size:12px; color:var(--text-tertiary);">Список →</span>
+                </div>
+              </div>`
+              )
+              .join("")}
+          </div>`
+            : ""
+        }`;
+
+      root.querySelector("#add-word-btn")?.addEventListener("click", () => {
+        openWordModal({ topic_tag: "Мои слова" }, () => loadVocab());
+      });
+      root.querySelector("#start-srs-btn")?.addEventListener("click", () => {
+        viewMode = "review";
+        loadVocab();
+      });
+      root.querySelectorAll("#vocab-view-tabs .seg-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          const m = b.getAttribute("data-vmode");
+          if (m && m !== viewMode) {
+            viewMode = m;
+            loadVocab();
+          }
+        });
+      });
+      root.querySelectorAll("#oxford-lvl-filter .seg-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          deckLevelFilter = b.getAttribute("data-dlvl") || "all";
+          draw();
+        });
+      });
+      root.querySelectorAll("[data-quick-deck-qz]").forEach((b) => {
+        b.addEventListener("click", (e) => {
+          e.stopPropagation();
+          selectedDeckTag = b.getAttribute("data-quick-deck-qz") || "";
+          activeQuizletMode = "mix";
+          draw();
+          window.scrollTo(0, 0);
+        });
+      });
+      root.querySelectorAll("[data-open-deck]").forEach((card) => {
+        card.addEventListener("click", () => {
+          selectedDeckTag = card.getAttribute("data-open-deck") || "";
+          activeQuizletMode = null;
+          draw();
+          window.scrollTo(0, 0);
+        });
+      });
+      return;
+    }
+
     // List mode
     const hasGemini = Boolean(settings.has_gemini_key && settings.ai_provider === "gemini");
     root.innerHTML = `
       <div class="page-header">
         <div>
           <h1 class="page-title">Словарь и повторение (SRS)</h1>
-          <p class="page-subtitle">Алгоритм SM-2 • Лимит новых слов: <strong>${vocabData.daily_new_limit || 50}/день</strong> • JKU AI, RL, математика, статистика, алгоритмы, связки и идиомы</p>
+          <p class="page-subtitle">Всего слов: <strong>${allLangVocab.length}</strong> • Интервалы: <strong>7 → 14 → 30 → 60 дн.</strong> • Oxford B1–C1, JKU AI, коллокации и идиомы</p>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn secondary" id="gen-vocab-btn">${ICONS.sparkles} Сгенерировать (AI)</button>
           <button class="btn secondary" id="add-word-btn">${ICONS.plus} Добавить слово</button>
           <button class="btn primary" id="start-srs-btn">Повторять (${vocabData.due_count})</button>
+        </div>
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <div class="segmented" id="vocab-view-tabs">
+          <button class="seg-btn" data-vmode="decks">📚 Колоды Oxford (Quizlet)</button>
+          <button class="seg-btn active" data-vmode="list">📋 Все слова (${allLangVocab.length})</button>
+          <button class="seg-btn" data-vmode="review">🃏 Карточки SRS (${vocabData.due_count})</button>
         </div>
       </div>
 
@@ -275,6 +598,15 @@ export async function renderVocabulary(root, ctx) {
     root.querySelector("#add-word-btn").addEventListener("click", () => {
       openWordModal({ topic_tag: activeTag || "Мои слова" }, () => loadVocab());
     });
+    root.querySelectorAll("#vocab-view-tabs .seg-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        const m = b.getAttribute("data-vmode");
+        if (m && m !== viewMode) {
+          viewMode = m;
+          loadVocab();
+        }
+      });
+    });
 
     const aiModal = root.querySelector("#ai-vocab-modal");
     const closeAiModal = () => { if (aiModal) aiModal.hidden = true; };
@@ -358,7 +690,10 @@ export async function renderVocabulary(root, ctx) {
     }
   };
   window.addEventListener("keydown", onKey);
-  ctx.onCleanup(() => window.removeEventListener("keydown", onKey));
+  ctx.onCleanup(() => {
+    window.removeEventListener("keydown", onKey);
+    if (quizletCleanup) quizletCleanup();
+  });
 
   await loadVocab();
 }

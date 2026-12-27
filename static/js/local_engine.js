@@ -1506,6 +1506,10 @@ Return STRICT JSON: {"vocabulary":[{"term":"","translation_ru":"","ipa":"","part
     } else if (quality === 2) {
       item.repetitions = Math.max(1, Number(item.repetitions || 0));
       item.interval_days = prevInt >= 30 ? 7 : prevInt >= 14 ? 4 : prevInt >= 7 ? 3 : 2;
+    } else if (quality >= 5) {
+      // "Уже знаю — пропустить": immediately schedule 60 days ahead (or 120d if already >= 60d)
+      item.interval_days = prevInt >= 60 ? 120 : 60;
+      item.repetitions = Math.max(4, Number(item.repetitions || 0) + 1);
     } else {
       // Error-free ladder: 7 -> 14 -> 30 -> 60 -> 120 -> 180 days
       if (prevInt < 7) item.interval_days = 7;
