@@ -628,11 +628,11 @@
         "I enjoy practicing English every evening."
       ],
       "native_variant": "I enjoy practicing my English every evening.",
-      "hint": "like + V-ing / to V1",
-      "explanation_ru": "После like допустимы и герундий (practicing), и инфинитив (to practice). Наречие времени ставим в конец.",
+      "hint": "Present Simple с I (без -s) + порядок слов",
+      "explanation_ru": "В Present Simple с подлежащим I глагол стоит в начальной форме без -s (like), а наречие времени (every evening) ставится в конце предложения.",
       "error_category": "Порядок слов",
-      "cloze_sentence": "I like ___ English every evening.",
-      "cloze_answer": "practicing",
+      "cloze_sentence": "I ___ practicing English every evening.",
+      "cloze_answer": "like",
       "difficulty": "A1"
     },
     {
@@ -682,11 +682,11 @@
         "Don't worry, I will send the link to you in a minute."
       ],
       "native_variant": "No worries, I'll drop you the link in a sec.",
-      "hint": "will (обещание) + in a minute",
-      "explanation_ru": "«Через минуту» в будущем времени — предлог IN (in a minute), а обещание выражаем через will.",
-      "error_category": "Предлоги",
-      "cloze_sentence": "Don't worry, I will send you the link ___ a minute.",
-      "cloze_answer": "in",
+      "hint": "Спонтанное обещание в момент речи → will + V1",
+      "explanation_ru": "Спонтанные обещания и решения в момент речи всегда выражаются через will (+ V1). Кстати, «через минуту» — in a minute.",
+      "error_category": "Времена",
+      "cloze_sentence": "Don't worry, I ___ send you the link in a minute.",
+      "cloze_answer": "will",
       "difficulty": "A2"
     },
     {

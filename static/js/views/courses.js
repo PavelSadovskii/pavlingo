@@ -43,6 +43,56 @@ function isAbstractFormula(pat = "") {
   return /\b(Subject|Verb|Object|Aux|Noun|Clause|V1|V2|V3|V-ing|sth|sb|vs|Stative)\b|[+=<>]|\(\+s\)/i.test(pat);
 }
 
+function renderChapterPrepVocab(topic) {
+  const exs = topic.exercises || [];
+  if (!exs.length) return "";
+  const seen = new Set();
+  const prepItems = [];
+  for (const ex of exs) {
+    const ans = (ex.cloze_answer || "").trim();
+    if (!ans) continue;
+    const key = ans.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    prepItems.push({
+      ans,
+      hint: ex.hint || ex.explanation_ru || "",
+      en: ex.target_text || "",
+      ru: ex.prompt_ru || "",
+    });
+  }
+  if (!prepItems.length) return "";
+  return `
+    <section class="card tb-section">
+      <div class="section-title" style="margin-bottom:6px;">
+        <span>📚 Слова, предлоги и формы этой главы (перед проверкой)</span>
+        <span class="pill green">${prepItems.length} шт.</span>
+      </div>
+      <p style="margin:0 0 12px; font-size:13px; color:var(--text-secondary);">
+        Именно эти слова, предлоги и конструкции встретятся в «Проверке» и упражнениях главы — пробегитесь по ним заранее, чтобы не было сюрпризов.
+      </p>
+      <div class="grid-2" style="gap:9px;">
+        ${prepItems
+          .map(
+            (p, idx) => `
+          <div style="padding:10px 12px; border-radius:13px; background:var(--bg-canvas); border:1px solid var(--border-hairline); display:flex; flex-direction:column; gap:4px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <strong style="font-size:14.5px; color:var(--accent);">${escapeHtml(p.ans)}</strong>
+              <div style="display:flex; gap:4px;">
+                <button type="button" class="chip-btn" data-say-prep="${idx}" style="padding:2px 7px; font-size:11.5px;">🔊</button>
+                <button type="button" class="chip-btn" data-save-prep="${idx}" style="padding:2px 7px; font-size:11.5px; color:var(--accent);">+ SRS</button>
+              </div>
+            </div>
+            <div style="font-size:12.5px; color:var(--text-primary); line-height:1.35;">${highlightPhrase(p.en, p.ans)}</div>
+            <div style="font-size:12px; color:var(--text-secondary);">${escapeHtml(p.ru)}</div>
+            ${p.hint ? `<div style="font-size:11.5px; color:var(--text-tertiary);">💡 ${escapeHtml(p.hint)}</div>` : ""}
+          </div>`
+          )
+          .join("")}
+      </div>
+    </section>`;
+}
+
 function renderKeyPatternsSection(topic, ch) {
   const pats = topic.key_patterns || [];
   if (!pats.length) return "";
@@ -570,6 +620,7 @@ export async function renderCourses(root, ctx) {
             </section>
 
             ${renderKeyPatternsSection(topic, ch)}
+            ${renderChapterPrepVocab(topic)}
 
             <div class="tb-step-footer">
               <button class="btn ghost" id="tb-back-theory">← Назад к теории</button>
@@ -875,6 +926,34 @@ export async function renderCourses(root, ctx) {
             translation_ru: matchedEx?.ru || matchedEx?.prompt_ru || "",
             topic_tag: topic.category || "Конструкции",
             example_target: matchedEx?.en || matchedEx?.target_text || "",
+          });
+        });
+      });
+
+      // Prep vocabulary cards audio & SRS
+      const prepList = [];
+      const prepSeen = new Set();
+      for (const ex of topic.exercises || []) {
+        const ans = (ex.cloze_answer || "").trim();
+        if (!ans || prepSeen.has(ans.toLowerCase())) continue;
+        prepSeen.add(ans.toLowerCase());
+        prepList.push(ex);
+      }
+      root.querySelectorAll("[data-say-prep]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const ex = prepList[Number(btn.getAttribute("data-say-prep"))];
+          if (ex) say(ex.target_text, ttsRate);
+        });
+      });
+      root.querySelectorAll("[data-save-prep]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const ex = prepList[Number(btn.getAttribute("data-save-prep"))];
+          if (!ex) return;
+          openWordModal({
+            term: ex.cloze_answer || ex.target_text,
+            translation_ru: ex.prompt_ru || "",
+            topic_tag: topic.category || topic.title,
+            example_target: ex.target_text || "",
           });
         });
       });

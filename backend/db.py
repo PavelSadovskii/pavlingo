@@ -272,9 +272,16 @@ def seed_initial_content(db_path: str = DB_PATH) -> None:
     for ex in all_exercises:
         cur.execute(
             """
-            INSERT OR IGNORE INTO exercises
+            INSERT INTO exercises
             (id, topic_id, language_code, prompt_ru, target_text, alternatives_json, native_variant, hint, explanation_ru, error_category, cloze_sentence, cloze_answer, difficulty, is_custom)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+            ON CONFLICT(id) DO UPDATE SET
+                hint = excluded.hint,
+                explanation_ru = excluded.explanation_ru,
+                error_category = excluded.error_category,
+                cloze_sentence = excluded.cloze_sentence,
+                cloze_answer = excluded.cloze_answer
+            WHERE exercises.is_custom = 0
             """,
             (
                 ex["id"],
