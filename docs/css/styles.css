@@ -1271,6 +1271,12 @@ input.answer-input {
   padding: 22px;
   box-shadow: var(--shadow-lg);
 }
+.modal-sheet .btn {
+  white-space: normal;
+  text-align: center;
+  line-height: 1.3;
+  max-width: 100%;
+}
 .warmup-sheet {
   max-width: 540px;
   max-height: 92vh;

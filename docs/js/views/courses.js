@@ -1002,10 +1002,11 @@ export async function renderCourses(root, ctx) {
                     const list = buckets[m.key];
                     const mDone = list.filter((e) => (e.correct_count || 0) > 0).length;
                     const mTotal = list.length || totalExCount;
+                    const isDone = mTotal > 0 && mDone >= mTotal;
                     return `
-                    <div class="card interactive tb-ex-launcher" data-launch-mode="${m.key}">
+                    <div class="card interactive tb-ex-launcher" data-launch-mode="${m.key}" data-completed="${isDone ? "1" : "0"}" data-mode-code="${m.code}" data-mode-title="${escapeHtml(m.title)}" data-mode-done="${mDone}" data-mode-total="${mTotal}">
                       <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-                        <span class="pill ${m.pill}">Упражнение ${m.code} • ${mDone}/${mTotal}</span>
+                        <span class="pill ${isDone ? "green" : m.pill}">${isDone ? "✓ " : ""}Упражнение ${m.code} • ${mDone}/${mTotal}</span>
                         <span style="font-size:20px;">${m.icon}</span>
                       </div>
                       <strong style="font-size:16px; margin-top:6px;">${m.title}</strong>
@@ -1475,11 +1476,86 @@ export async function renderCourses(root, ctx) {
       });
       root.querySelector("#tb-go-practice")?.addEventListener("click", () => goStep("practice"));
 
-      // Practice launchers (launch ALL exercises in chapter for deep mastery!)
+      // Practice launchers (ask before re-running a completed exercise, or suggest the next unfinished one!)
+      const launchModeNow = (pMode) => {
+        navigate("practice", { mode: "topic", topicId: topic.id, practiceMode: pMode, limit: Math.max(15, totalExCount) });
+      };
+
+      const openRedoExerciseModal = (card) => {
+        const pMode = card.getAttribute("data-launch-mode");
+        const code = card.getAttribute("data-mode-code") || "";
+        const mTitle = card.getAttribute("data-mode-title") || "";
+        const mTotal = card.getAttribute("data-mode-total") || "";
+
+        // Find another unfinished exercise card (A-D) to suggest
+        const allCards = Array.from(root.querySelectorAll("[data-launch-mode][data-mode-code]"));
+        const nextUnfinished = allCards.find((c) => c.getAttribute("data-completed") !== "1");
+
+        document.getElementById("tb-redo-backdrop")?.remove();
+        const backdrop = document.createElement("div");
+        backdrop.id = "tb-redo-backdrop";
+        backdrop.className = "modal-backdrop";
+
+        let altActionHtml = "";
+        let altActionType = "";
+        let altModeKey = "";
+        if (nextUnfinished) {
+          altActionType = "mode";
+          altModeKey = nextUnfinished.getAttribute("data-launch-mode") || "";
+          const nCode = nextUnfinished.getAttribute("data-mode-code") || "";
+          const nTitle = nextUnfinished.getAttribute("data-mode-title") || "";
+          const nDone = nextUnfinished.getAttribute("data-mode-done") || "0";
+          const nTotal = nextUnfinished.getAttribute("data-mode-total") || "";
+          altActionHtml = `<button type="button" class="btn primary" id="tb-redo-next-btn" style="width:100%; justify-content:center;">→ Перейти к: Упражнение ${escapeHtml(nCode)} (${escapeHtml(nTitle)} · ${nDone}/${nTotal})</button>`;
+        } else if (!tProg.writing_done && !topic.latest_writing) {
+          altActionType = "writing";
+          altActionHtml = `<button type="button" class="btn primary" id="tb-redo-next-btn" style="width:100%; justify-content:center;">✍️ Перейти к письму главы</button>`;
+        } else if (nextTopic) {
+          altActionType = "next_unit";
+          altActionHtml = `<button type="button" class="btn primary" id="tb-redo-next-btn" style="width:100%; justify-content:center;">📖 Следующая глава: Unit ${nextTopic.unit_number || ""}</button>`;
+        }
+
+        backdrop.innerHTML = `
+          <div class="modal-sheet" style="max-width:440px;">
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+              <span class="pill green">✓ Пройдено (${escapeHtml(mTotal)}/${escapeHtml(mTotal)})</span>
+              <span class="pill">Упражнение ${escapeHtml(code)}</span>
+            </div>
+            <h3 style="margin:0 0 6px; font-size:19px; letter-spacing:-0.02em;">Вы хотите пройти эти вопросы заново?</h3>
+            <p style="margin:0 0 16px; font-size:13.5px; color:var(--text-secondary); line-height:1.5;">
+              Раздел «<strong>${escapeHtml(mTitle)}</strong>» уже полностью выполнен. Можно закрепить его ещё раз или перейти к следующему заданию.
+            </p>
+            <div style="display:flex; flex-direction:column; gap:9px;">
+              ${altActionHtml}
+              <button type="button" class="btn ${altActionHtml ? "secondary" : "primary"}" id="tb-redo-confirm-btn" style="width:100%; justify-content:center;">🔁 Пройти заново (${escapeHtml(mTotal)} вопросов)</button>
+              <button type="button" class="btn ghost" id="tb-redo-stay-btn" style="width:100%; justify-content:center;">Остаться здесь</button>
+            </div>
+          </div>`;
+
+        document.body.appendChild(backdrop);
+        const closeModal = () => backdrop.remove();
+        backdrop.addEventListener("click", (ev) => { if (ev.target === backdrop) closeModal(); });
+        backdrop.querySelector("#tb-redo-stay-btn")?.addEventListener("click", closeModal);
+        backdrop.querySelector("#tb-redo-confirm-btn")?.addEventListener("click", () => {
+          closeModal();
+          launchModeNow(pMode);
+        });
+        backdrop.querySelector("#tb-redo-next-btn")?.addEventListener("click", () => {
+          closeModal();
+          if (altActionType === "mode" && altModeKey) launchModeNow(altModeKey);
+          else if (altActionType === "writing") goStep("writing");
+          else if (altActionType === "next_unit" && nextTopic) openChapter(nextTopic.id, "theory");
+        });
+      };
+
       root.querySelectorAll("[data-launch-mode]").forEach((card) => {
         card.addEventListener("click", () => {
           const pMode = card.getAttribute("data-launch-mode");
-          navigate("practice", { mode: "topic", topicId: topic.id, practiceMode: pMode, limit: Math.max(15, totalExCount) });
+          if (card.getAttribute("data-completed") === "1") {
+            openRedoExerciseModal(card);
+            return;
+          }
+          launchModeNow(pMode);
         });
       });
       root.querySelector("#tb-launch-chat")?.addEventListener("click", () => {
