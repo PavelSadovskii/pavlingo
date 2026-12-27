@@ -1,6 +1,7 @@
 import { api } from "../api.js";
 import { ICONS } from "../icons.js";
 import { updateAppBadge } from "../widget_sync.js";
+import { readTextbookBookmark, STEP_LABELS } from "./courses.js";
 
 function escapeHtml(s = "") {
   return String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
@@ -80,6 +81,18 @@ export function renderDashboard(root, ctx) {
   };
   const levelPct = computeLevelProgressPct(gp.current_level, gp.target_level, gp.units_pct);
   const partsLeft = (gp.parts_progress || []).filter((p) => p.done < p.total).length;
+  const savedTbBm = readTextbookBookmark(language, settings);
+  const savedTbTopic = savedTbBm ? topics.find((t) => t.id === savedTbBm.topicId) : null;
+  const resumeUnit = savedTbTopic
+    ? {
+        id: savedTbTopic.id,
+        unit_number: savedTbTopic.unit_number,
+        title: savedTbTopic.title,
+        step: savedTbBm.step || "theory",
+      }
+    : gp.next_unit
+    ? { ...gp.next_unit, step: "theory" }
+    : null;
 
   updateAppBadge(gp);
 
@@ -255,13 +268,13 @@ export function renderDashboard(root, ctx) {
 
       <div class="goal-card-footer">
         ${
-          gp.next_unit
-            ? `<button class="btn primary sm" id="continue-textbook-btn" data-next-unit="${escapeHtml(gp.next_unit.id)}">
-                📖 Продолжить учебник → Unit ${gp.next_unit.unit_number || ""}: ${escapeHtml(gp.next_unit.title)}
+          resumeUnit
+            ? `<button class="btn primary sm" id="continue-textbook-btn" data-next-unit="${escapeHtml(resumeUnit.id)}" data-next-step="${escapeHtml(resumeUnit.step)}">
+                📖 Продолжить учебник → Unit ${resumeUnit.unit_number || ""}: ${escapeHtml(resumeUnit.title)}${savedTbTopic ? ` · ${escapeHtml(STEP_LABELS[resumeUnit.step] || "Теория")}` : ""}
               </button>`
             : ""
         }
-        <button class="btn secondary sm" data-action="courses">📚 Оглавление учебника (${gp.units_total})</button>
+        <button class="btn secondary sm" data-action="courses-toc">📚 Оглавление учебника (${gp.units_total})</button>
       </div>
 
       <!-- Inline Goal Editor (collapsible) -->
@@ -519,9 +532,11 @@ export function renderDashboard(root, ctx) {
 
   root.querySelector("#continue-textbook-btn")?.addEventListener("click", (e) => {
     const unitId = e.currentTarget.getAttribute("data-next-unit");
-    if (unitId) navigate("courses", { topicId: unitId, step: "theory" });
+    const step = e.currentTarget.getAttribute("data-next-step") || "theory";
+    if (unitId) navigate("courses", { topicId: unitId, step });
     else navigate("courses");
   });
+  root.querySelector('[data-action="courses-toc"]')?.addEventListener("click", () => navigate("courses", { showToc: true }));
 
   root.querySelectorAll("[data-open-part]").forEach((btn) => {
     btn.addEventListener("click", () => {

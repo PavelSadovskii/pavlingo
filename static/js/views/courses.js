@@ -88,11 +88,74 @@ function highlightPhrase(sentence = "", highlight = "") {
   return out;
 }
 
+export const STEP_LABELS = {
+  theory: "Теория",
+  examples: "Примеры",
+  quiz: "Проверка",
+  practice: "Практика",
+};
+
+const VALID_STEPS = new Set(["theory", "examples", "quiz", "practice"]);
+
 function loadTextbookProgress(settings) {
   try {
     return JSON.parse(settings?.textbook_progress_json || "{}") || {};
   } catch (_) {
     return {};
+  }
+}
+
+export function readTextbookBookmark(lang = "en", settings = null) {
+  let localBm = null;
+  try {
+    const raw = localStorage.getItem(`pavlingo_tb_loc_${lang}`);
+    if (raw) localBm = JSON.parse(raw);
+  } catch (_) {}
+
+  let settingsBm = null;
+  if (settings) {
+    const prog = loadTextbookProgress(settings);
+    const candidate = prog[`__loc_${lang}`];
+    if (candidate && typeof candidate === "object") settingsBm = candidate;
+  }
+
+  let chosen = localBm || settingsBm || null;
+  if (localBm && settingsBm) {
+    const tLocal = Date.parse(localBm.updatedAt || "") || 0;
+    const tSet = Date.parse(settingsBm.updatedAt || "") || 0;
+    chosen = tSet > tLocal ? settingsBm : localBm;
+  }
+  if (!chosen || !chosen.topicId) return null;
+  return {
+    topicId: String(chosen.topicId),
+    step: VALID_STEPS.has(chosen.step) ? chosen.step : "theory",
+    active: Boolean(chosen.active),
+    updatedAt: chosen.updatedAt || "",
+  };
+}
+
+function saveTextbookBookmark(lang, settings, bookmark) {
+  const clean = bookmark && bookmark.topicId
+    ? {
+        topicId: String(bookmark.topicId),
+        step: VALID_STEPS.has(bookmark.step) ? bookmark.step : "theory",
+        active: Boolean(bookmark.active),
+        updatedAt: new Date().toISOString(),
+      }
+    : null;
+
+  try {
+    if (clean) localStorage.setItem(`pavlingo_tb_loc_${lang}`, JSON.stringify(clean));
+    else localStorage.removeItem(`pavlingo_tb_loc_${lang}`);
+  } catch (_) {}
+
+  if (settings) {
+    const cur = loadTextbookProgress(settings);
+    if (clean) cur[`__loc_${lang}`] = clean;
+    else delete cur[`__loc_${lang}`];
+    const json = JSON.stringify(cur);
+    settings.textbook_progress_json = json;
+    api.saveSettings({ textbook_progress_json: json }).catch(() => {});
   }
 }
 
@@ -147,9 +210,26 @@ export async function renderCourses(root, ctx) {
 
   ctx.onCleanup(() => stopSpeaking());
 
+  const savedBm = readTextbookBookmark(lang, settings);
+  const topicExists = (id) => Boolean(id && (data.topics || []).some((t) => t.id === id));
+
   let activeTrack = params.track || "all";
-  let selectedTopicId = params.topicId || null;
-  let activeStep = params.step || "theory"; // theory | examples | quiz | practice
+  let selectedTopicId = null;
+  let activeStep = "theory"; // theory | examples | quiz | practice
+
+  if (params.topicId && topicExists(params.topicId)) {
+    selectedTopicId = params.topicId;
+    activeStep = VALID_STEPS.has(params.step)
+      ? params.step
+      : savedBm && savedBm.topicId === params.topicId
+      ? savedBm.step
+      : "theory";
+    saveTextbookBookmark(lang, settings, { topicId: selectedTopicId, step: activeStep, active: true });
+  } else if (!params.showToc && savedBm && savedBm.active && topicExists(savedBm.topicId)) {
+    selectedTopicId = savedBm.topicId;
+    activeStep = savedBm.step || "theory";
+  }
+
   let quizAnswers = {}; // qIdx -> chosen option index
   let loadedTopic = null;
 
@@ -174,16 +254,20 @@ export async function renderCourses(root, ctx) {
 
   async function goStep(stepName) {
     stopSpeaking();
-    activeStep = stepName;
+    activeStep = VALID_STEPS.has(stepName) ? stepName : "theory";
+    if (selectedTopicId) {
+      saveTextbookBookmark(lang, settings, { topicId: selectedTopicId, step: activeStep, active: true });
+    }
     await draw();
     scrollTopNow();
   }
 
   async function openChapter(topicId, step = "theory") {
     selectedTopicId = topicId;
-    activeStep = step;
+    activeStep = VALID_STEPS.has(step) ? step : "theory";
     quizAnswers = {};
     loadedTopic = null;
+    saveTextbookBookmark(lang, settings, { topicId: selectedTopicId, step: activeStep, active: true });
     await draw();
     scrollTopNow();
   }
@@ -538,6 +622,9 @@ export async function renderCourses(root, ctx) {
       // Bindings for Chapter View
       const backToToc = async () => {
         stopSpeaking();
+        if (selectedTopicId) {
+          saveTextbookBookmark(lang, settings, { topicId: selectedTopicId, step: activeStep, active: false });
+        }
         selectedTopicId = null;
         loadedTopic = null;
         await draw();
@@ -552,9 +639,10 @@ export async function renderCourses(root, ctx) {
       root.querySelector("#delete-topic-btn")?.addEventListener("click", async () => {
         await api.deleteTopic(topic.id);
         toast("Пользовательская тема удалена");
+        saveTextbookBookmark(lang, settings, null);
         selectedTopicId = null;
         loadedTopic = null;
-        await navigate("courses");
+        await navigate("courses", { showToc: true });
       });
 
       root.querySelectorAll("[data-tb-step]").forEach((btn) => {
@@ -719,8 +807,11 @@ export async function renderCourses(root, ctx) {
       return Math.min(100, theoryPt + quizPt + exPt);
     };
 
-    // Bookmark: next unfinished unit in sequence
-    const nextBookmark = topics.find((t) => calcChapterPct(t) < 90) || topics[0];
+    // Bookmark: prefer exact last visited unit+step, otherwise next unfinished unit in sequence
+    const curBm = readTextbookBookmark(lang, settings);
+    const bmTopic = curBm ? topics.find((t) => t.id === curBm.topicId) : null;
+    const nextBookmark = bmTopic || topics.find((t) => calcChapterPct(t) < 90) || topics[0];
+    const nextBookmarkStep = bmTopic && curBm ? curBm.step : "theory";
     const completedChaptersCount = topics.filter((t) => calcChapterPct(t) >= 85).length;
 
     // Group chapters by Part
@@ -761,11 +852,12 @@ export async function renderCourses(root, ctx) {
               <span class="tb-bm-pill">🔖 Закладка учебника</span>
               ${nextBookmark.unit_number ? `<span class="tb-bm-pill">Unit ${nextBookmark.unit_number}</span>` : ""}
               <span class="tb-bm-pill">${escapeHtml(nextBookmark.level)}</span>
+              ${bmTopic ? `<span class="tb-bm-pill">📍 ${escapeHtml(STEP_LABELS[nextBookmarkStep] || "Теория")}</span>` : ""}
             </div>
             <h2 style="margin:0 0 4px; font-size:21px; letter-spacing:-0.02em;">${escapeHtml(nextBookmark.title)}</h2>
             <p style="margin:0; font-size:13.5px; opacity:0.86;">${escapeHtml(nextBookmark.subtitle)}</p>
           </div>
-          <button class="btn daily-cta-btn lg" id="resume-textbook-btn">📖 Открыть главу →</button>
+          <button class="btn daily-cta-btn lg" id="resume-textbook-btn">📖 ${bmTopic ? `Продолжить (${escapeHtml(STEP_LABELS[nextBookmarkStep] || "Теория")})` : "Открыть главу"} →</button>
         </div>`
           : ""
       }
@@ -866,7 +958,7 @@ export async function renderCourses(root, ctx) {
     root.querySelector("#open-studio-btn")?.addEventListener("click", () => navigate("studio"));
     root.querySelector("#empty-upload-btn")?.addEventListener("click", () => navigate("studio"));
     root.querySelector("#resume-textbook-btn")?.addEventListener("click", () => {
-      if (nextBookmark) openChapter(nextBookmark.id, "theory");
+      if (nextBookmark) openChapter(nextBookmark.id, nextBookmarkStep);
     });
     root.querySelectorAll("[data-ws-theory]").forEach((btn) => {
       btn.addEventListener("click", () => openChapter(btn.getAttribute("data-ws-theory"), "theory"));
@@ -889,7 +981,9 @@ export async function renderCourses(root, ctx) {
     });
     root.querySelectorAll("[data-topic-card]").forEach((card) => {
       card.addEventListener("click", () => {
-        openChapter(card.getAttribute("data-topic-card"), "theory");
+        const tid = card.getAttribute("data-topic-card");
+        const step = curBm && curBm.topicId === tid ? curBm.step : "theory";
+        openChapter(tid, step);
       });
     });
   }
