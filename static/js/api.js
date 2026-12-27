@@ -70,6 +70,14 @@ export const api = {
     if (opts.q) p.set("q", opts.q);
     return request(`./api/vocab?${p.toString()}`);
   },
+  getSrsWarmup: async ({ lang, limit = 7, includeRecent = false }) => {
+    if (await isStaticMode()) return localEngine.getSrsWarmup({ lang, limit, includeRecent });
+    return request(`./api/srs/warmup?lang=${encodeURIComponent(lang)}&limit=${encodeURIComponent(limit)}&include_recent=${includeRecent ? "1" : "0"}`);
+  },
+  reviewSrsItem: async (payload) =>
+    (await isStaticMode())
+      ? localEngine.reviewSrsItem(payload)
+      : request("./api/srs/review-item", { method: "POST", body: JSON.stringify(payload) }),
   addVocab: async (payload) => ((await isStaticMode()) ? localEngine.addVocab(payload) : request("./api/vocab", { method: "POST", body: JSON.stringify(payload) })),
   generateVocab: async (payload) => ((await isStaticMode()) ? localEngine.generateVocab(payload) : request("./api/vocab/generate", { method: "POST", body: JSON.stringify(payload) })),
   deleteVocab: async (id) => ((await isStaticMode()) ? localEngine.deleteVocab(id) : request(`./api/vocab/${id}`, { method: "DELETE" })),

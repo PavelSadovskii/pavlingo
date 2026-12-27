@@ -99,6 +99,7 @@ function defaultSettings() {
     user_name: "Павел",
     widget_no_safari: "true",
     widget_show_art: "true",
+    startup_srs_warmup: "true",
     theme: "system",
     active_language: "en",
     daily_goal_xp: "60",
@@ -686,6 +687,9 @@ export const localEngine = {
     const progVals = Object.values(dbState.exercise_progress || {}).filter((p) => p.language_code === lang);
     const totAtt = progVals.reduce((a, p) => a + p.attempts, 0);
     const totCorr = progVals.reduce((a, p) => a + p.correct_count, 0);
+    const exDueSrs = progVals.filter((p) => (p.correct_count || 0) > 0 && p.srs_next_date && p.srs_next_date <= today).length;
+    const studiedExTotal = progVals.filter((p) => (p.correct_count || 0) > 0).length;
+    const srsWarmupDue = dueRevs.length + exDueSrs;
 
     const exList = allExercises(lang);
     const chaptersMap = seedCache.textbook_chapters || {};
@@ -912,6 +916,8 @@ export const localEngine = {
         vocab_due: vocabDue,
         vocab_mastered: vocabMastered,
         vocab_studied: vocabStudied,
+        srs_warmup_due: srsWarmupDue,
+        studied_total: vocabStudied + studiedExTotal,
         active_errors: activeErrs.length,
         resolved_errors: errors.filter((e) => e.status === "resolved").length,
         writing_count: dbState.writing_submissions.filter((w) => w.language_code === lang).length,
@@ -1305,9 +1311,24 @@ Return STRICT JSON: {"exercises":[{"prompt_ru":"","target_text":"","alternatives
     }
 
     if (payload.exercise_id && !String(payload.exercise_id).startsWith("err_")) {
-      const p = dbState.exercise_progress[payload.exercise_id] || { exercise_id: payload.exercise_id, language_code: payload.language_code, attempts: 0, correct_count: 0 };
+      const p = dbState.exercise_progress[payload.exercise_id] || {
+        exercise_id: payload.exercise_id, language_code: payload.language_code, attempts: 0, correct_count: 0,
+        srs_reps: 0, srs_ease: 2.5, srs_interval: 0, srs_next_date: "",
+      };
       p.attempts += 1;
-      if (res.is_correct) p.correct_count += 1;
+      if (res.is_correct) {
+        p.correct_count += 1;
+        p.srs_reps = Math.max(1, p.srs_reps || 0);
+        p.srs_interval = Math.max(1, p.srs_interval || 0);
+        if (!p.srs_next_date || p.srs_next_date <= todayISO()) {
+          p.srs_next_date = addDaysISO(1);
+        }
+      } else {
+        p.srs_reps = 0;
+        p.srs_interval = 0;
+        p.srs_next_date = todayISO();
+      }
+      p.last_practiced_at = new Date().toISOString();
       dbState.exercise_progress[payload.exercise_id] = p;
     }
 
@@ -1735,6 +1756,99 @@ Return STRICT JSON: {"reply":"...","reply_translation_ru":"...","feedback":{"sco
     dbState.writing_submissions = dbState.writing_submissions.filter((w) => w.id !== id);
     saveDB();
     return { ok: true };
+  },
+
+  async getSrsWarmup({ lang, limit = 7, includeRecent = false }) {
+    await ensureInit();
+    const today = todayISO();
+    const shuffle = (arr) => {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    };
+    const allV = dbState.vocabulary.filter((v) => v.language_code === lang);
+    const topicsById = Object.fromEntries(allTopics(lang).map((t) => [t.id, t]));
+    const allE = allExercises(lang).map((e) => ({
+      ...e,
+      topic_title: topicsById[e.topic_id]?.title || "Учебник",
+      ...(dbState.exercise_progress[e.id] || { correct_count: 0, srs_reps: 0, srs_interval: 0, srs_next_date: "" }),
+    }));
+
+    const dueV = allV.filter((v) => (v.repetitions > 0 && v.next_review_date <= today) || (v.repetitions === 0 && v.last_reviewed_at));
+    const dueE = allE.filter((e) => (e.correct_count || 0) > 0 && e.srs_next_date && e.srs_next_date <= today);
+    const dueCount = dueV.length + dueE.length;
+
+    const studiedV = allV.filter((v) => v.repetitions > 0 || v.last_reviewed_at);
+    const studiedE = allE.filter((e) => (e.correct_count || 0) > 0);
+    const studiedTotal = studiedV.length + studiedE.length;
+
+    const chosenV = [...dueV];
+    const chosenE = [...dueE];
+    if (includeRecent && chosenV.length + chosenE.length < limit) {
+      const dvIds = new Set(chosenV.map((x) => x.id));
+      const deIds = new Set(chosenE.map((x) => x.id));
+      chosenV.push(...shuffle(studiedV.filter((x) => !dvIds.has(x.id))));
+      chosenE.push(...shuffle(studiedE.filter((x) => !deIds.has(x.id))));
+    }
+
+    const items = [];
+    for (const v of chosenV) {
+      const distrs = shuffle(allV.filter((x) => x.id !== v.id && x.translation_ru !== v.translation_ru).map((x) => x.translation_ru)).slice(0, 3);
+      const options = shuffle([{ label: v.translation_ru, is_correct: true }, ...distrs.map((d) => ({ label: d, is_correct: false }))]);
+      items.push({
+        kind: "vocab", id: v.id, language_code: lang, front: v.term, back: v.translation_ru,
+        example_en: v.example_target || "", example_ru: v.example_ru || "",
+        tag: v.topic_tag || "Словарь", level: v.level || "B1",
+        interval_days: v.interval_days || 0, repetitions: v.repetitions || 0, options,
+      });
+    }
+    for (const e of chosenE) {
+      const distrs = shuffle(allE.filter((x) => x.id !== e.id && x.prompt_ru !== e.prompt_ru).map((x) => x.prompt_ru)).slice(0, 3);
+      const options = shuffle([{ label: e.prompt_ru, is_correct: true }, ...distrs.map((d) => ({ label: d, is_correct: false }))]);
+      items.push({
+        kind: "exercise", id: e.id, language_code: lang, front: e.target_text, back: e.prompt_ru,
+        example_en: e.explanation_ru || e.hint || "", example_ru: "",
+        tag: e.topic_title || "Учебник", level: e.difficulty || "B1",
+        interval_days: e.srs_interval || 0, repetitions: e.srs_reps || 0, options,
+      });
+    }
+    return { items: shuffle(items).slice(0, limit), due_count: dueCount, studied_total: studiedTotal };
+  },
+
+  async reviewSrsItem({ kind = "vocab", id, quality = 3, language_code = "en" }) {
+    await ensureInit();
+    if (kind !== "exercise") {
+      return this.reviewVocab(id, quality);
+    }
+    const qMap = { 1: 1, 2: 3, 3: 4, 4: 5 };
+    const q = qMap[quality] || 4;
+    const p = dbState.exercise_progress[id] || {
+      exercise_id: id, language_code, attempts: 0, correct_count: 0,
+      srs_reps: 0, srs_ease: 2.5, srs_interval: 0, srs_next_date: "",
+    };
+    let reps = p.srs_reps || 0, ef = p.srs_ease || 2.5, interval = p.srs_interval || 0;
+    if (q < 3) { reps = 0; interval = 0; }
+    else {
+      if (reps === 0) interval = quality === 4 ? 4 : 1;
+      else if (reps === 1) interval = quality === 3 ? 4 : (quality === 2 ? 2 : 7);
+      else interval = Math.max(1, Math.round(interval * ef * (quality === 2 ? 1.2 : quality === 4 ? 1.3 : 1.0)));
+      reps += 1;
+    }
+    ef = Math.max(1.3, ef + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02)));
+    p.attempts = (p.attempts || 0) + 1;
+    if (quality >= 3) p.correct_count = (p.correct_count || 0) + 1;
+    p.srs_reps = reps;
+    p.srs_ease = Math.round(ef * 100) / 100;
+    p.srs_interval = interval;
+    p.srs_next_date = addDaysISO(interval);
+    p.last_practiced_at = new Date().toISOString();
+    dbState.exercise_progress[id] = p;
+    recordActivity(p.language_code || language_code, { xp: quality >= 3 ? 5 : 2, drills: 1, minutes: 0.35 });
+    saveDB();
+    return { ok: true, item: p };
   },
 
   async logActivity({ language_code = "en", xp = 0, drills = 0, words = 0, speaking = 0, minutes = 0 }) {

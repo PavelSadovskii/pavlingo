@@ -72,6 +72,17 @@ class LanguageAppBackendTests(unittest.TestCase):
         self.assertEqual(u2["repetitions"], 2)
         self.assertGreater(u2["interval_days"], u1["interval_days"])
 
+        # SM-2 review on passed Textbook exercises
+        ex1 = db.review_exercise_srs("en_a1_1", 3, self.db_path)
+        self.assertEqual(ex1["srs_reps"], 1)
+        self.assertEqual(ex1["srs_interval"], 1)
+        ex2 = db.review_exercise_srs("en_a1_1", 3, self.db_path)
+        self.assertEqual(ex2["srs_reps"], 2)
+        self.assertEqual(ex2["srs_interval"], 4)
+        ex_again = db.review_exercise_srs("en_a1_1", 1, self.db_path)
+        self.assertEqual(ex_again["srs_reps"], 0)
+        self.assertEqual(ex_again["srs_interval"], 0)
+
     def test_error_journal_and_rehabilitation(self):
         err = db.log_error("en", "I am agree", "I agree", "Времена", db_path=self.db_path)
         self.assertEqual(err["status"], "active")

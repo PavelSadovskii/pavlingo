@@ -1,5 +1,6 @@
 import { api } from "../api.js";
 import { ICONS } from "../icons.js";
+import { openSrsWarmupModal } from "../srs_warmup.js";
 import { buildScriptableSyncUrl, updateAppBadge } from "../widget_sync.js";
 import { readTextbookBookmark, STEP_LABELS } from "./courses.js";
 
@@ -178,6 +179,11 @@ export function renderDashboard(root, ctx) {
 
       <div class="daily-hero-actions">
         <button class="btn daily-cta-btn lg" id="start-daily-quest-btn">${heroCtaLabel}</button>
+        ${
+          (stats.studied_total || 0) > 0
+            ? `<button class="btn daily-ghost-btn sm" id="launch-srs-warmup-btn">🧠 Повторить пройденное${stats.srs_warmup_due > 0 ? ` (${stats.srs_warmup_due})` : ""}</button>`
+            : ""
+        }
         ${gp.practiced_today ? `<a class="btn daily-ghost-btn sm" id="home-sync-widget-btn" href="#">📲 Обновить виджет</a>` : ""}
       </div>
     </div>
@@ -509,6 +515,17 @@ export function renderDashboard(root, ctx) {
     } else {
       navigate("daily", { count: gp.daily_remaining || gp.daily_target });
     }
+  });
+
+  root.querySelector("#launch-srs-warmup-btn")?.addEventListener("click", () => {
+    openSrsWarmupModal({
+      lang: language,
+      settings,
+      includeRecent: true,
+      limit: 7,
+      onComplete: () => refresh(),
+      toast,
+    });
   });
 
   const homeWidgetBtn = root.querySelector("#home-sync-widget-btn");

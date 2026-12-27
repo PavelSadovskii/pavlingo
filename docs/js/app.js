@@ -11,6 +11,7 @@ import { renderSettings } from "./views/settings.js";
 import { renderStudio } from "./views/studio.js";
 import { renderVocabulary } from "./views/vocabulary.js";
 import { renderWriting } from "./views/writing.js";
+import { openSrsWarmupModal } from "./srs_warmup.js";
 import { updateAppBadge } from "./widget_sync.js";
 
 const state = {
@@ -252,6 +253,24 @@ async function init() {
     const initialSettings = await api.getSettings();
     state.language = initialSettings.active_language || "en";
     await refresh();
+
+    // Auto-launch Quizlet-style SRS Memory Warm-up once per session if already-studied items are due
+    const dueWarmup = Number(state.data?.stats?.srs_warmup_due || 0);
+    const allowWarmup = state.data?.settings?.startup_srs_warmup !== "false";
+    let alreadyDismissed = false;
+    try { alreadyDismissed = sessionStorage.getItem("pavlingo_warmup_dismissed") === "1"; } catch (_) {}
+    if (dueWarmup > 0 && allowWarmup && !alreadyDismissed) {
+      setTimeout(() => {
+        openSrsWarmupModal({
+          lang: state.language,
+          settings: state.data?.settings || {},
+          includeRecent: false,
+          limit: 7,
+          onComplete: () => refresh(),
+          toast,
+        }).catch(() => {});
+      }, 350);
+    }
   } catch (err) {
     document.getElementById("view-root").innerHTML = `
       <div class="card empty-card">

@@ -176,6 +176,18 @@ def init_db(db_path: str = DB_PATH) -> None:
         """
     )
 
+    # Safe migrations for SM-2 spaced repetition on passed textbook exercises
+    for col_sql in (
+        "ALTER TABLE exercise_progress ADD COLUMN srs_reps INTEGER DEFAULT 0",
+        "ALTER TABLE exercise_progress ADD COLUMN srs_ease REAL DEFAULT 2.5",
+        "ALTER TABLE exercise_progress ADD COLUMN srs_interval INTEGER DEFAULT 0",
+        "ALTER TABLE exercise_progress ADD COLUMN srs_next_date TEXT DEFAULT ''",
+    ):
+        try:
+            cur.execute(col_sql)
+        except sqlite3.OperationalError:
+            pass
+
     # Default settings (preserve existing if already set)
     default_settings = {
         "brand_name": "Pavlingo",
@@ -183,6 +195,7 @@ def init_db(db_path: str = DB_PATH) -> None:
         "user_name": "Павел",
         "widget_no_safari": "true",
         "widget_show_art": "true",
+        "startup_srs_warmup": "true",
         "theme": "system",
         "active_language": "en",
         "daily_goal_xp": "60",
@@ -460,6 +473,67 @@ def review_vocab_card(vocab_id: int, quality: int, db_path: str = DB_PATH) -> Op
     conn.close()
 
     record_activity(updated["language_code"], xp=4 if quality >= 3 else 2, words=1, minutes=0.3, db_path=db_path)
+    return updated
+
+
+def review_exercise_srs(exercise_id: str, quality: int, db_path: str = DB_PATH) -> Optional[Dict[str, Any]]:
+    """SM-2 Spaced Repetition update for already-practiced Textbook phrases/sentences."""
+    q_map = {1: 1, 2: 3, 3: 4, 4: 5}
+    q = q_map.get(quality, 4)
+
+    conn = get_connection(db_path)
+    row = conn.execute("SELECT * FROM exercise_progress WHERE exercise_id = ?", (exercise_id,)).fetchone()
+    if not row:
+        ex_row = conn.execute("SELECT language_code FROM exercises WHERE id = ?", (exercise_id,)).fetchone()
+        if not ex_row:
+            conn.close()
+            return None
+        lang = ex_row["language_code"]
+        reps, ef, interval = 0, 2.5, 0
+    else:
+        lang = row["language_code"]
+        reps = int(row["srs_reps"] or 0)
+        ef = float(row["srs_ease"] or 2.5)
+        interval = int(row["srs_interval"] or 0)
+
+    if q < 3:
+        reps = 0
+        interval = 0
+    else:
+        if reps == 0:
+            interval = 1 if quality != 4 else 4
+        elif reps == 1:
+            interval = 4 if quality == 3 else (2 if quality == 2 else 7)
+        else:
+            mult = 1.2 if quality == 2 else (1.3 if quality == 4 else 1.0)
+            interval = max(1, round(interval * ef * mult))
+        reps += 1
+
+    ef = max(1.3, ef + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02)))
+    next_date = (date.today() + timedelta(days=interval)).isoformat()
+    now_iso = datetime.now(timezone.utc).isoformat()
+
+    conn.execute(
+        """
+        INSERT INTO exercise_progress (exercise_id, language_code, attempts, correct_count, last_correct, last_practiced_at, srs_reps, srs_ease, srs_interval, srs_next_date)
+        VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(exercise_id) DO UPDATE SET
+            attempts = attempts + 1,
+            correct_count = correct_count + excluded.correct_count,
+            last_correct = excluded.last_correct,
+            last_practiced_at = excluded.last_practiced_at,
+            srs_reps = excluded.srs_reps,
+            srs_ease = excluded.srs_ease,
+            srs_interval = excluded.srs_interval,
+            srs_next_date = excluded.srs_next_date
+        """,
+        (exercise_id, lang, 1 if quality >= 3 else 0, 1 if quality >= 3 else 0, now_iso, reps, round(ef, 2), interval, next_date),
+    )
+    conn.commit()
+    updated = dict(conn.execute("SELECT * FROM exercise_progress WHERE exercise_id = ?", (exercise_id,)).fetchone())
+    conn.close()
+
+    record_activity(lang, xp=5 if quality >= 3 else 2, drills=1, minutes=0.35, db_path=db_path)
     return updated
 
 

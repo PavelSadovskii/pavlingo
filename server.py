@@ -194,6 +194,22 @@ def build_bootstrap(lang: str, db_path: str = db.DB_PATH) -> Dict[str, Any]:
             td["has_textbook"] = False
         topics_out.append(td)
 
+    # Count already-studied items due for Quizlet-style SRS Warm-up (studied vocab + passed textbook phrases)
+    ex_due_srs = conn.execute(
+        """
+        SELECT COUNT(*) FROM exercise_progress
+        WHERE language_code = ? AND correct_count > 0
+          AND (srs_next_date != '' AND srs_next_date <= ?)
+        """,
+        (lang, today_str),
+    ).fetchone()[0]
+    studied_ex_total = conn.execute(
+        "SELECT COUNT(*) FROM exercise_progress WHERE language_code = ? AND correct_count > 0",
+        (lang,),
+    ).fetchone()[0]
+    srs_warmup_due = due_reviews + failed_today + ex_due_srs
+    studied_total = vocab_studied + studied_ex_total
+
     # Error categories breakdown (with direct Textbook remediation links)
     cat_rows = conn.execute(
         """
@@ -424,6 +440,8 @@ def build_bootstrap(lang: str, db_path: str = db.DB_PATH) -> Dict[str, Any]:
             "vocab_due": vocab_due,
             "vocab_mastered": vocab_mastered,
             "vocab_studied": vocab_studied,
+            "srs_warmup_due": srs_warmup_due,
+            "studied_total": studied_total,
             "active_errors": active_errors,
             "resolved_errors": resolved_errors,
             "writing_count": writing_count,
@@ -860,6 +878,101 @@ class AppRequestHandler(BaseHTTPRequestHandler):
                 conn.close()
                 return self._send_json({"items": items, "count": len(items)})
 
+            if path == "/api/srs/warmup":
+                limit = max(1, min(20, int((qs.get("limit") or ["7"])[0])))
+                include_recent = (qs.get("include_recent") or ["0"])[0] in ("1", "true", "yes")
+                today_str = date.today().isoformat()
+                conn = db.get_connection(self.db_path)
+
+                all_v = [dict(r) for r in conn.execute("SELECT * FROM vocabulary WHERE language_code = ?", (lang,)).fetchall()]
+                all_e = [
+                    dict(r)
+                    for r in conn.execute(
+                        """
+                        SELECT e.*, t.title AS topic_title,
+                               COALESCE(p.correct_count, 0) AS correct_count,
+                               COALESCE(p.srs_reps, 0) AS srs_reps,
+                               COALESCE(p.srs_interval, 0) AS srs_interval,
+                               COALESCE(p.srs_next_date, '') AS srs_next_date,
+                               COALESCE(p.last_practiced_at, '') AS last_practiced_at
+                        FROM exercises e
+                        JOIN topics t ON t.id = e.topic_id
+                        LEFT JOIN exercise_progress p ON p.exercise_id = e.id
+                        WHERE e.language_code = ?
+                        """,
+                        (lang,),
+                    ).fetchall()
+                ]
+                conn.close()
+
+                due_v = [v for v in all_v if (v["repetitions"] > 0 and v["next_review_date"] <= today_str) or (v["repetitions"] == 0 and v["last_reviewed_at"])]
+                due_e = [e for e in all_e if e["correct_count"] > 0 and e["srs_next_date"] and e["srs_next_date"] <= today_str]
+                due_count = len(due_v) + len(due_e)
+
+                studied_v = [v for v in all_v if v["repetitions"] > 0 or v["last_reviewed_at"]]
+                studied_e = [e for e in all_e if e["correct_count"] > 0]
+                studied_total = len(studied_v) + len(studied_e)
+
+                chosen_v = list(due_v)
+                chosen_e = list(due_e)
+                if include_recent and (len(chosen_v) + len(chosen_e)) < limit:
+                    due_v_ids = {v["id"] for v in chosen_v}
+                    due_e_ids = {e["id"] for e in chosen_e}
+                    extra_v = [v for v in studied_v if v["id"] not in due_v_ids]
+                    extra_e = [e for e in studied_e if e["id"] not in due_e_ids]
+                    random.shuffle(extra_v)
+                    random.shuffle(extra_e)
+                    chosen_v.extend(extra_v)
+                    chosen_e.extend(extra_e)
+
+                items = []
+                for v in chosen_v:
+                    distrs = [x["translation_ru"] for x in all_v if x["id"] != v["id"] and x["translation_ru"] != v["translation_ru"]]
+                    random.shuffle(distrs)
+                    opts = [{"label": v["translation_ru"], "is_correct": True}] + [{"label": d, "is_correct": False} for d in distrs[:3]]
+                    random.shuffle(opts)
+                    items.append({
+                        "kind": "vocab",
+                        "id": v["id"],
+                        "language_code": lang,
+                        "front": v["term"],
+                        "back": v["translation_ru"],
+                        "example_en": v.get("example_target", ""),
+                        "example_ru": v.get("example_ru", ""),
+                        "tag": v.get("topic_tag", "Словарь"),
+                        "level": v.get("level", "B1"),
+                        "interval_days": int(v.get("interval_days") or 0),
+                        "repetitions": int(v.get("repetitions") or 0),
+                        "options": opts,
+                    })
+
+                for e in chosen_e:
+                    distrs = [x["prompt_ru"] for x in all_e if x["id"] != e["id"] and x["prompt_ru"] != e["prompt_ru"]]
+                    random.shuffle(distrs)
+                    opts = [{"label": e["prompt_ru"], "is_correct": True}] + [{"label": d, "is_correct": False} for d in distrs[:3]]
+                    random.shuffle(opts)
+                    items.append({
+                        "kind": "exercise",
+                        "id": e["id"],
+                        "language_code": lang,
+                        "front": e["target_text"],
+                        "back": e["prompt_ru"],
+                        "example_en": e.get("explanation_ru") or e.get("hint") or "",
+                        "example_ru": "",
+                        "tag": e.get("topic_title", "Учебник"),
+                        "level": e.get("difficulty", "B1"),
+                        "interval_days": int(e.get("srs_interval") or 0),
+                        "repetitions": int(e.get("srs_reps") or 0),
+                        "options": opts,
+                    })
+
+                random.shuffle(items)
+                return self._send_json({
+                    "items": items[:limit],
+                    "due_count": due_count,
+                    "studied_total": studied_total,
+                })
+
             if path == "/api/vocab":
                 flt = (qs.get("filter") or ["all"])[0]
                 tag = (qs.get("tag") or [""])[0]
@@ -1177,17 +1290,33 @@ class AppRequestHandler(BaseHTTPRequestHandler):
                 if exercise_id and not str(exercise_id).startswith("err_"):
                     ex_exists = conn.execute("SELECT 1 FROM exercises WHERE id = ?", (exercise_id,)).fetchone()
                     if ex_exists:
+                        tomorrow_str = (date.today() + timedelta(days=1)).isoformat()
+                        today_str = date.today().isoformat()
+                        next_srs = tomorrow_str if res["is_correct"] else today_str
                         conn.execute(
                             """
-                            INSERT INTO exercise_progress (exercise_id, language_code, attempts, correct_count, last_correct, last_practiced_at)
-                            VALUES (?, ?, 1, ?, ?, ?)
+                            INSERT INTO exercise_progress (exercise_id, language_code, attempts, correct_count, last_correct, last_practiced_at, srs_reps, srs_interval, srs_next_date)
+                            VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?)
                             ON CONFLICT(exercise_id) DO UPDATE SET
                                 attempts = attempts + 1,
                                 correct_count = correct_count + excluded.correct_count,
                                 last_correct = excluded.last_correct,
-                                last_practiced_at = excluded.last_practiced_at
+                                last_practiced_at = excluded.last_practiced_at,
+                                srs_reps = CASE WHEN excluded.last_correct = 1 THEN MAX(1, exercise_progress.srs_reps) ELSE 0 END,
+                                srs_interval = CASE WHEN excluded.last_correct = 1 THEN MAX(1, exercise_progress.srs_interval) ELSE 0 END,
+                                srs_next_date = CASE WHEN excluded.last_correct = 1 AND exercise_progress.srs_next_date > ? THEN exercise_progress.srs_next_date ELSE excluded.srs_next_date END
                             """,
-                            (exercise_id, lang, 1 if res["is_correct"] else 0, 1 if res["is_correct"] else 0, now_iso),
+                            (
+                                exercise_id,
+                                lang,
+                                1 if res["is_correct"] else 0,
+                                1 if res["is_correct"] else 0,
+                                now_iso,
+                                1 if res["is_correct"] else 0,
+                                1 if res["is_correct"] else 0,
+                                next_srs,
+                                today_str,
+                            ),
                         )
                         conn.commit()
                 conn.close()
@@ -1245,6 +1374,18 @@ class AppRequestHandler(BaseHTTPRequestHandler):
                 res["remediation"] = remediation
                 res["explanation_ru"] = explanation_ru
                 return self._send_json(res)
+
+            if path == "/api/srs/review-item":
+                kind = (body.get("kind") or "vocab").strip().lower()
+                item_id = body.get("id")
+                quality = int(body.get("quality", 3))
+                if kind == "exercise":
+                    updated = db.review_exercise_srs(str(item_id), quality, self.db_path)
+                else:
+                    updated = db.review_vocab_card(int(item_id), quality, self.db_path)
+                if not updated:
+                    return self._send_json({"error": "Карточка не найдена"}, 404)
+                return self._send_json({"ok": True, "item": updated})
 
             if path == "/api/activity/log":
                 lang = body.get("language_code", "en")
