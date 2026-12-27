@@ -719,9 +719,11 @@ export const localEngine = {
     const vocabStudied = vocab.filter((v) => v.repetitions >= 1).length;
 
     const dailyTarget = Math.max(5, Math.round(Number(s.daily_quest_target || 30)));
+    const dailyMinCredit = Math.min(15, dailyTarget);
     const dailyDone = Number(todayAct.drills_completed || 0) + Number(todayAct.words_reviewed || 0) + Number(todayAct.speaking_turns || 0);
     const dailyRemaining = Math.max(0, dailyTarget - dailyDone);
     const dailyPct = dailyTarget ? Math.min(100, Math.round((dailyDone / dailyTarget) * 100)) : 100;
+    const dayCredited = dailyDone >= dailyMinCredit;
 
     // Textbook-driven mastery metrics (Units, Level Journey, Idioms, Collocations, Words, Hours)
     let tbProg = {};
@@ -831,9 +833,11 @@ export const localEngine = {
       est_daily_minutes_needed: estDailyMinutesNeeded,
       daily_done: dailyDone,
       daily_target: dailyTarget,
+      daily_min_credit: dailyMinCredit,
       daily_remaining: dailyRemaining,
       daily_pct: dailyPct,
       practiced_today: dailyDone > 0,
+      day_credited: dayCredited,
       daily_completed: dailyDone >= dailyTarget,
       hours_done: hoursDone,
       hours_target: hoursTarget,
@@ -932,6 +936,8 @@ export const localEngine = {
       updated_at: new Date().toISOString(),
       streak: boot.streak,
       practiced_today: g.practiced_today,
+      day_credited: g.day_credited,
+      daily_min_credit: g.daily_min_credit,
       daily_completed: g.daily_completed,
       daily_done: g.daily_done,
       daily_target: g.daily_target,
@@ -1726,6 +1732,19 @@ Return STRICT JSON: {"reply":"...","reply_translation_ru":"...","feedback":{"sco
     dbState.writing_submissions = dbState.writing_submissions.filter((w) => w.id !== id);
     saveDB();
     return { ok: true };
+  },
+
+  async logActivity({ language_code = "en", xp = 0, drills = 0, words = 0, speaking = 0, minutes = 0 }) {
+    await ensureInit();
+    recordActivity(language_code, {
+      xp: Math.max(0, Number(xp || 0)),
+      drills: Math.max(0, Number(drills || 0)),
+      words: Math.max(0, Number(words || 0)),
+      speaking: Math.max(0, Number(speaking || 0)),
+      minutes: Math.max(0, Number(minutes || 0)),
+    });
+    const boot = await this.bootstrap(language_code);
+    return { ok: true, streak: boot.streak, today: boot.today, goal_progress: boot.goal_progress };
   },
 
   async exportBackup() {

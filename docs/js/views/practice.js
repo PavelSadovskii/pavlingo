@@ -1,6 +1,7 @@
 import { api } from "../api.js";
 import { ICONS } from "../icons.js";
 import { createSpeechRecognizer, isSpeechRecognitionSupported, speakText, stopSpeaking } from "../speech.js";
+import { buildScriptableSyncUrl, syncWidgetToGist, updateAppBadge } from "../widget_sync.js";
 import { attachWordBuilderDnD } from "../word_builder_dnd.js";
 
 function escapeHtml(s = "") {
@@ -200,6 +201,10 @@ export async function renderPractice(root, ctx) {
               }
             </p>
 
+            <div id="pr-daily-status" class="dq-goal-summary" style="margin-bottom:16px;">
+              <div style="font-size:13px; color:var(--text-secondary);">Обновляем прогресс за сегодня и виджет...</div>
+            </div>
+
             <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
               ${
                 hasMistakes
@@ -209,14 +214,55 @@ export async function renderPractice(root, ctx) {
               <button class="btn ${hasMistakes ? "secondary" : "primary"} lg" id="bonus-5-btn" ${loadingBonus ? "disabled" : ""}>
                 ${loadingBonus ? "⏳ Генерируем +5 новых заданий..." : `⚡ Ещё +5 новых заданий ${hasGemini ? "(Gemini AI)" : ""}`}
               </button>
-              <button class="btn secondary lg" id="go-errors-btn">Журнал ошибок</button>
+              <a class="btn secondary lg" id="pr-widget-sync" href="#" hidden>📲 Обновить виджет iPhone</a>
+              ${topicId ? `<button class="btn secondary lg" id="go-textbook-btn">📖 Вернуться в учебник</button>` : ""}
+              <button class="btn ghost lg" id="go-errors-btn">Журнал ошибок</button>
               <button class="btn ghost lg" id="go-home-btn">На главную</button>
             </div>
           </div>
         </div>`;
 
-      // Silent refresh updates sidebar badges & streak WITHOUT unmounting this summary screen!
+      // Silent refresh + auto-sync iPhone Widget (Gist + 1-tap Scriptable URL)
       refresh({ silent: true });
+      (async () => {
+        try {
+          const [freshBoot, wPayload, gistRes] = await Promise.all([
+            api.bootstrap(lang),
+            api.getWidgetPayload(lang),
+            syncWidgetToGist(lang, { force: true }).catch(() => ({ ok: false })),
+          ]);
+          const fg = freshBoot.goal_progress;
+          if (fg) updateAppBadge(fg);
+          const statusEl = root.querySelector("#pr-daily-status");
+          if (statusEl && fg) {
+            const minC = fg.daily_min_credit || 15;
+            const credited = Boolean(fg.day_credited || fg.daily_completed);
+            statusEl.innerHTML = `
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+                <strong style="font-size:13.5px; color:${credited ? "var(--green)" : "var(--text-primary)"};">
+                  ${credited ? `✅ День засчитан! Выполнено ${fg.daily_done} заданий` : `⚡ Прогресс дня: ${fg.daily_done} / ${minC} до зачёта дня`}
+                </strong>
+                <span class="pill ${credited ? "green" : "blue"}">🔥 Страйк: ${freshBoot.streak} дн.</span>
+              </div>
+              <div class="progress-track" style="height:7px;">
+                <div class="progress-fill ${credited ? "green" : ""}" style="width:${Math.min(100, Math.round((fg.daily_done / Math.max(1, minC)) * 100))}%;"></div>
+              </div>
+              <div style="font-size:12px; color:var(--text-secondary); margin-top:6px;">
+                ${credited ? `Полная цель дня: ${fg.daily_done}/${fg.daily_target} • ` : ""}⏳ До цели учебника: ${fg.hours_left} ч • ${fg.units_left ?? fg.topics_left} юнитов • ${fg.words_left} слов
+              </div>`;
+          }
+          const syncLink = root.querySelector("#pr-widget-sync");
+          if (syncLink && wPayload) {
+            syncLink.href = buildScriptableSyncUrl(wPayload);
+            syncLink.textContent = gistRes?.ok ? "📲 Виджет синхронизирован ✓" : "📲 Обновить виджет iPhone";
+            syncLink.hidden = false;
+          }
+        } catch (_) {}
+      })();
+
+      root.querySelector("#go-textbook-btn")?.addEventListener("click", () => {
+        navigate("courses", { topicId, step: "practice" });
+      });
 
       root.querySelector("#retry-mistakes-btn")?.addEventListener("click", () => {
         items = [...sessionMistakes];
@@ -663,6 +709,10 @@ export async function renderPractice(root, ctx) {
     if (settings.auto_play_audio !== "false") {
       say(item.target_text);
     }
+
+    // Keep sidebar badges, app badge, and iPhone widget up to date after every answered drill
+    refresh({ silent: true }).catch(() => {});
+    syncWidgetToGist(lang).catch(() => {});
     draw();
   }
 

@@ -311,9 +311,11 @@ def build_bootstrap(lang: str, db_path: str = db.DB_PATH) -> Dict[str, Any]:
     collocations_pct = min(100, round((collocations_done / collocations_total) * 100)) if collocations_total else 100
 
     daily_target = max(5, int(float(settings.get("daily_quest_target", "30") or 30)))
+    daily_min_credit = min(15, daily_target)
     daily_done = int(today_activity.get("drills_completed", 0)) + int(today_activity.get("words_reviewed", 0)) + int(today_activity.get("speaking_turns", 0))
     daily_remaining = max(0, daily_target - daily_done)
     daily_pct = min(100, round((daily_done / daily_target) * 100)) if daily_target else 100
+    day_credited = daily_done >= daily_min_credit
 
     raw_hours_setting = settings.get("goal_target_hours", "60") or "60"
     hours_target = max(1.0, float("60" if raw_hours_setting == "120" and settings.get("goal_title") in ("", "Уверенный C1 для учёбы в JKU AI") else raw_hours_setting))
@@ -364,9 +366,11 @@ def build_bootstrap(lang: str, db_path: str = db.DB_PATH) -> Dict[str, Any]:
         "est_daily_minutes_needed": est_daily_minutes_needed,
         "daily_done": daily_done,
         "daily_target": daily_target,
+        "daily_min_credit": daily_min_credit,
         "daily_remaining": daily_remaining,
         "daily_pct": daily_pct,
         "practiced_today": daily_done > 0,
+        "day_credited": day_credited,
         "daily_completed": daily_done >= daily_target,
         "hours_done": hours_done,
         "hours_target": hours_target,
@@ -442,6 +446,8 @@ def build_widget_payload(lang: str, db_path: str = db.DB_PATH) -> Dict[str, Any]
         "updated_at": datetime.now(timezone.utc).isoformat(),
         "streak": boot["streak"],
         "practiced_today": g["practiced_today"],
+        "day_credited": g["day_credited"],
+        "daily_min_credit": g["daily_min_credit"],
         "daily_completed": g["daily_completed"],
         "daily_done": g["daily_done"],
         "daily_target": g["daily_target"],
@@ -1233,6 +1239,25 @@ class AppRequestHandler(BaseHTTPRequestHandler):
                 res["remediation"] = remediation
                 res["explanation_ru"] = explanation_ru
                 return self._send_json(res)
+
+            if path == "/api/activity/log":
+                lang = body.get("language_code", "en")
+                db.record_activity(
+                    lang,
+                    xp=max(0, int(body.get("xp", 0) or 0)),
+                    drills=max(0, int(body.get("drills", 0) or 0)),
+                    words=max(0, int(body.get("words", 0) or 0)),
+                    speaking=max(0, int(body.get("speaking", 0) or 0)),
+                    minutes=max(0.0, float(body.get("minutes", 0) or 0)),
+                    db_path=self.db_path,
+                )
+                boot = build_bootstrap(lang, self.db_path)
+                return self._send_json({
+                    "ok": True,
+                    "streak": boot["streak"],
+                    "today": boot["today"],
+                    "goal_progress": boot["goal_progress"],
+                })
 
             if path == "/api/vocab":
                 lang = body.get("language_code", "en")

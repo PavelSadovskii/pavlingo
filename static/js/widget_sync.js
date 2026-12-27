@@ -6,7 +6,7 @@ import { api } from "./api.js";
 export function updateAppBadge(goalProgress) {
   if (!goalProgress || typeof navigator === "undefined") return;
   try {
-    if (goalProgress.daily_completed) {
+    if (goalProgress.daily_completed || goalProgress.day_credited) {
       if (typeof navigator.clearAppBadge === "function") navigator.clearAppBadge().catch(() => {});
     } else if (typeof navigator.setAppBadge === "function") {
       navigator.setAppBadge(goalProgress.daily_remaining || 1).catch(() => {});
@@ -54,6 +54,8 @@ export function computeWidgetPresentation(raw, { now = new Date(), forcedMood = 
   const isToday = raw.date === today;
   const dailyDone = isToday ? Number(raw.daily_done || 0) : 0;
   const dailyTarget = Math.max(1, Number(raw.daily_target || 30));
+  const dailyMinCredit = Math.min(dailyTarget, Math.max(1, Number(raw.daily_min_credit || 15)));
+  const dayCredited = dailyDone >= dailyMinCredit;
   const remaining = Math.max(0, dailyTarget - dailyDone);
   const dailyPct = Math.min(100, Math.round((dailyDone / dailyTarget) * 100));
 
@@ -62,13 +64,13 @@ export function computeWidgetPresentation(raw, { now = new Date(), forcedMood = 
   const hoursToMidnight = Math.max(1, Math.ceil(minsToMidnight / 60));
 
   const hoursLeft = raw.hours_left ?? 60;
-  const wordsLeft = raw.words_left ?? 286;
+  const wordsLeft = raw.words_left ?? 540;
   const topicsLeft = raw.topics_left ?? 22;
   const drillsLeft = raw.drills_left ?? 1000;
 
   let mood = forcedMood;
   if (!mood) {
-    if (dailyDone >= dailyTarget) mood = "done";
+    if (dailyDone >= dailyTarget || dayCredited) mood = "done";
     else if (dailyDone > 0) mood = "working";
     else if (streakLost) mood = "sad";
     else if (hour >= 19) mood = "urgent";
@@ -257,6 +259,7 @@ export function buildScriptableSyncUrl(widgetPayload) {
     s: widgetPayload.streak,
     dn: widgetPayload.daily_done,
     dt: widgetPayload.daily_target,
+    dm: widgetPayload.daily_min_credit || 15,
     g: widgetPayload.goal_title,
     p: widgetPayload.overall_pct,
     hl: widgetPayload.hours_left,
@@ -299,7 +302,7 @@ export function generateScriptableCode({
     goal_title: "Пройти весь учебник (A1 → C1+ & JKU AI)",
     overall_pct: 0,
     hours_left: 60,
-    words_left: 286,
+    words_left: 540,
     topics_left: 22,
     drills_left: 1000,
     today_xp: 0,
@@ -349,6 +352,7 @@ function expandCompact(c) {
     streak: Number(c.s || 0),
     daily_done: Number(c.dn || 0),
     daily_target: Number(c.dt || 30),
+    daily_min_credit: Number(c.dm || 15),
     goal_title: c.g || "Моя цель",
     overall_pct: Number(c.p || 0),
     hours_left: Number(c.hl ?? 120),
@@ -433,6 +437,8 @@ const name = (raw.user_name || DEFAULT_NAME || "Павел").trim();
 const isToday = raw.date === today;
 const dailyDone = isToday ? Number(raw.daily_done || 0) : 0;
 const dailyTarget = Math.max(1, Number(raw.daily_target || 30));
+const dailyMinCredit = Math.min(dailyTarget, Math.max(1, Number(raw.daily_min_credit || 15)));
+const dayCredited = dailyDone >= dailyMinCredit;
 const remaining = Math.max(0, dailyTarget - dailyDone);
 
 // Strict 1-missed-day streak reset directly on iPhone!
@@ -457,7 +463,7 @@ const wordsLeft = raw.words_left ?? 1000;
 const topicsLeft = raw.topics_left ?? 14;
 
 let mood = "judging";
-if (dailyDone >= dailyTarget) mood = "done";
+if (dailyDone >= dailyTarget || dayCredited) mood = "done";
 else if (dailyDone > 0) mood = "working";
 else if (streakLost) mood = "sad";
 else if (hour >= 19) mood = "urgent";

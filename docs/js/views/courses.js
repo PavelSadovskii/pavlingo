@@ -1,6 +1,7 @@
 import { api } from "../api.js";
 import { ICONS } from "../icons.js";
 import { speakText, stopSpeaking } from "../speech.js";
+import { syncWidgetToGist } from "../widget_sync.js";
 
 function escapeHtml(s = "") {
   return String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
@@ -653,7 +654,14 @@ export async function renderCourses(root, ctx) {
 
       // Theory -> Examples
       root.querySelector("#tb-go-examples")?.addEventListener("click", async () => {
+        const wasRead = Boolean(tProg.theory_read);
         await saveTopicStepProgress(settings, topic.id, { theory_read: true });
+        if (!wasRead) {
+          await api.logActivity({ language_code: lang, xp: 12, drills: 2, minutes: ch.reading_minutes || 3 }).catch(() => {});
+          refresh({ silent: true }).catch(() => {});
+          syncWidgetToGist(lang).catch(() => {});
+          toast("✓ Теория пройдена (+2 задания в зачёт дня!)");
+        }
         await goStep("examples");
       });
       root.querySelector("#tb-back-theory")?.addEventListener("click", () => goStep("theory"));
@@ -709,7 +717,14 @@ export async function renderCourses(root, ctx) {
       });
 
       root.querySelector("#tb-go-quiz-or-practice")?.addEventListener("click", async () => {
+        const wasSeen = Boolean(tProg.examples_seen);
         await saveTopicStepProgress(settings, topic.id, { theory_read: true, examples_seen: true });
+        if (!wasSeen) {
+          await api.logActivity({ language_code: lang, xp: 10, drills: 2, minutes: 2 }).catch(() => {});
+          refresh({ silent: true }).catch(() => {});
+          syncWidgetToGist(lang).catch(() => {});
+          toast("✓ Примеры изучены (+2 задания в зачёт дня!)");
+        }
         await goStep(hasQuiz ? "quiz" : "practice");
       });
 
@@ -720,6 +735,13 @@ export async function renderCourses(root, ctx) {
           const oIdx = Number(btn.getAttribute("data-quiz-o"));
           if (quizAnswers[qIdx] !== undefined) return;
           quizAnswers[qIdx] = oIdx;
+          const isQCorrect = oIdx === ch.concept_checks[qIdx]?.correct_idx;
+          api.logActivity({ language_code: lang, xp: isQCorrect ? 6 : 2, drills: 1, minutes: 0.4 })
+            .then(() => {
+              refresh({ silent: true }).catch(() => {});
+              syncWidgetToGist(lang).catch(() => {});
+            })
+            .catch(() => {});
           if (Object.keys(quizAnswers).length >= (ch.concept_checks || []).length) {
             const corr = ch.concept_checks.filter((q, i) => quizAnswers[i] === q.correct_idx).length;
             await saveTopicStepProgress(settings, topic.id, {
@@ -728,6 +750,7 @@ export async function renderCourses(root, ctx) {
               quiz_passed: corr >= Math.ceil(ch.concept_checks.length * 0.6),
               quiz_score: corr,
             });
+            syncWidgetToGist(lang, { force: true }).catch(() => {});
             if (corr === ch.concept_checks.length) {
               toast(`🎉 Отлично! ${corr}/${ch.concept_checks.length} в проверке понимания!`);
             }

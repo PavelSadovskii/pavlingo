@@ -1,6 +1,6 @@
 import { api } from "../api.js";
 import { ICONS } from "../icons.js";
-import { updateAppBadge } from "../widget_sync.js";
+import { buildScriptableSyncUrl, updateAppBadge } from "../widget_sync.js";
 import { readTextbookBookmark, STEP_LABELS } from "./courses.js";
 
 function escapeHtml(s = "") {
@@ -107,19 +107,25 @@ export function renderDashboard(root, ctx) {
   const maxWeeklyXp = Math.max(20, ...weekly.map((w) => w.xp));
   const langLabel = language === "de" ? "Deutsch (DE)" : "English (EN)";
 
-  const heroMood = gp.daily_completed ? "done" : gp.practiced_today ? "active" : "remind";
+  const dayMinCredit = gp.daily_min_credit || Math.min(15, gp.daily_target || 30);
+  const isDayCredited = Boolean(gp.day_credited || gp.daily_completed || (gp.daily_done || 0) >= dayMinCredit);
+  const heroMood = isDayCredited ? "done" : gp.practiced_today ? "active" : "remind";
   const heroBadgeText = gp.daily_completed
-    ? "✅ Дневное задание выполнено • Страйк защищён"
+    ? "✅ Полный план дня закрыт • Страйк защищён"
+    : isDayCredited
+    ? `✅ День засчитан (${gp.daily_done} заданий) • Страйк 🔥 ${streak} дн. защищён`
     : gp.practiced_today
-    ? `⚡ В процессе: выполнено ${gp.daily_done} из ${gp.daily_target}`
+    ? `⚡ В процессе: ${gp.daily_done} из ${dayMinCredit} до зачёта дня (цель ${gp.daily_target})`
     : streak > 0
-    ? `⏰ Сегодня ещё не занимался — защити страйк 🔥 ${streak} дн.`
-    : "⏰ Начни сегодняшнюю тренировку и запусти страйк!";
+    ? `⏰ Сегодня ещё не занимался — сделай ${dayMinCredit} заданий и защити страйк 🔥 ${streak} дн.`
+    : `⏰ Сделай ${dayMinCredit} заданий в учебнике или миксе — и запусти страйк!`;
 
   const heroTitle = gp.daily_completed
     ? "Отличная работа! План на сегодня закрыт"
+    : isDayCredited
+    ? `День засчитан! Выполнено ${gp.daily_done} из ${gp.daily_target} заданий`
     : gp.practiced_today
-    ? `Осталось ${gp.daily_remaining} заданий до цели дня`
+    ? `Ещё ${Math.max(0, dayMinCredit - gp.daily_done)} до зачёта дня (ост. ${gp.daily_remaining} до полной цели)`
     : `Ежедневные задания (${gp.daily_target})`;
 
   const heroCtaLabel = gp.daily_completed
@@ -172,6 +178,7 @@ export function renderDashboard(root, ctx) {
 
       <div class="daily-hero-actions">
         <button class="btn daily-cta-btn lg" id="start-daily-quest-btn">${heroCtaLabel}</button>
+        ${gp.practiced_today ? `<a class="btn daily-ghost-btn sm" id="home-sync-widget-btn" href="#">📲 Обновить виджет</a>` : ""}
       </div>
     </div>
 
@@ -503,6 +510,15 @@ export function renderDashboard(root, ctx) {
       navigate("daily", { count: gp.daily_remaining || gp.daily_target });
     }
   });
+
+  const homeWidgetBtn = root.querySelector("#home-sync-widget-btn");
+  if (homeWidgetBtn) {
+    api.getWidgetPayload(language)
+      .then((wp) => {
+        homeWidgetBtn.href = buildScriptableSyncUrl(wp);
+      })
+      .catch(() => {});
+  }
 
   root.querySelector("#open-widget-guide-btn")?.addEventListener("click", () => {
     navigate("settings", { focusSection: "widget" });

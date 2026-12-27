@@ -100,9 +100,10 @@ function updateNavChrome() {
     const dailyBadge = document.getElementById("nav-badge-daily");
     if (dailyBadge && state.data.goal_progress) {
       const gp = state.data.goal_progress;
-      dailyBadge.textContent = gp.daily_completed ? "✓" : `${gp.daily_done}/${gp.daily_target}`;
+      const isDone = Boolean(gp.daily_completed || gp.day_credited);
+      dailyBadge.textContent = gp.daily_completed ? "✓" : isDone ? `✓ ${gp.daily_done}` : `${gp.daily_done}/${gp.daily_target}`;
       dailyBadge.hidden = false;
-      dailyBadge.classList.toggle("done", gp.daily_completed);
+      dailyBadge.classList.toggle("done", isDone);
     }
     const srsBadge = document.getElementById("nav-badge-srs");
     const errBadge = document.getElementById("nav-badge-errors");

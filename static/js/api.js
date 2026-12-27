@@ -61,6 +61,7 @@ export const api = {
   },
   generateMoreExercises: async (payload) => ((await isStaticMode()) ? localEngine.generateMoreExercises(payload) : request("./api/practice/generate", { method: "POST", body: JSON.stringify(payload) })),
   checkAnswer: async (payload) => ((await isStaticMode()) ? localEngine.checkAnswer(payload) : request("./api/practice/check", { method: "POST", body: JSON.stringify(payload) })),
+  logActivity: async (payload) => ((await isStaticMode()) ? localEngine.logActivity(payload) : request("./api/activity/log", { method: "POST", body: JSON.stringify(payload) })),
 
   getVocab: async (opts) => {
     if (await isStaticMode()) return localEngine.getVocab(opts);

@@ -1,6 +1,7 @@
 import { api } from "../api.js";
 import { ICONS } from "../icons.js";
 import { speakText } from "../speech.js";
+import { syncWidgetToGist } from "../widget_sync.js";
 
 function escapeHtml(s = "") {
   return String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
@@ -139,6 +140,8 @@ export async function renderVocabulary(root, ctx) {
         btn.addEventListener("click", async () => {
           const q = Number(btn.getAttribute("data-q"));
           await api.reviewVocab(card.id, q);
+          refresh({ silent: true }).catch(() => {});
+          syncWidgetToGist(lang).catch(() => {});
           reviewIdx++;
           flipped = false;
           draw();
