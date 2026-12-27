@@ -429,6 +429,17 @@ export async function renderPractice(root, ctx) {
                         ? `<div style="font-size:12.5px; color:var(--green);">🎯 Реабилитация ошибки: ${checkedResult.rehab_result.rehab_streak}/3 ${checkedResult.rehab_result.status === "resolved" ? "— Закрыто!" : ""}</div>`
                         : ""
                     }
+                    ${
+                      !checkedResult.is_correct && checkedResult.remediation
+                        ? `<div style="margin-top:6px; padding:9px 11px; border-radius:11px; background:var(--orange-soft); border:1px solid rgba(255,149,0,0.3); display:flex; flex-direction:column; gap:7px;">
+                            <div style="font-size:12.5px;">🎯 <strong>${escapeHtml(checkedResult.remediation.category)}:</strong> ${escapeHtml(checkedResult.remediation.tip)}</div>
+                            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                              <button type="button" class="chip-btn" id="pr-rem-theory">📖 Теория (${escapeHtml(checkedResult.remediation.unit_label)})</button>
+                              <button type="button" class="chip-btn" id="pr-rem-drill" style="color:var(--accent); font-weight:700;">⚡ Закрепить эту тему</button>
+                            </div>
+                          </div>`
+                        : ""
+                    }
                   </div>
 
                   <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px;">
@@ -541,6 +552,15 @@ export async function renderPractice(root, ctx) {
     root.querySelector("#ai-check-toggle")?.addEventListener("change", (e) => { useAiCheck = e.target.checked; });
     root.querySelector("#skip-btn")?.addEventListener("click", () => submitAnswer(true));
     root.querySelector("#check-btn")?.addEventListener("click", () => submitAnswer(false));
+
+    root.querySelector("#pr-rem-theory")?.addEventListener("click", () => {
+      const rem = checkedResult?.remediation;
+      if (rem?.topic_id) navigate("courses", { topicId: rem.topic_id, step: "theory" });
+    });
+    root.querySelector("#pr-rem-drill")?.addEventListener("click", () => {
+      const rem = checkedResult?.remediation;
+      if (rem?.topic_id) navigate("practice", { mode: "topic", topicId: rem.topic_id, practiceMode: rem.practice_mode || "cloze" });
+    });
 
     root.querySelector("#speak-native")?.addEventListener("click", () => say(nativeSentence, 1.0));
     root.querySelector("#speak-native-slow")?.addEventListener("click", () => say(nativeSentence, 0.75));

@@ -193,10 +193,10 @@ def build_bootstrap(lang: str, db_path: str = db.DB_PATH) -> Dict[str, Any]:
             td["has_textbook"] = False
         topics_out.append(td)
 
-    # Error categories breakdown
+    # Error categories breakdown (with direct Textbook remediation links)
     cat_rows = conn.execute(
         """
-        SELECT category, SUM(mistake_count) AS total
+        SELECT category, SUM(mistake_count) AS total, MAX(correct_answer) AS sample_target, MAX(exercise_id) AS sample_ex_id
         FROM error_journal
         WHERE language_code = ? AND status = 'active'
         GROUP BY category
@@ -204,7 +204,23 @@ def build_bootstrap(lang: str, db_path: str = db.DB_PATH) -> Dict[str, Any]:
         """,
         (lang,),
     ).fetchall()
-    weak_spots = [{"category": r["category"], "count": r["total"]} for r in cat_rows]
+    weak_spots = []
+    for r in cat_rows:
+        sample_topic_id = ""
+        if r["sample_ex_id"]:
+            ex_row = conn.execute("SELECT topic_id FROM exercises WHERE id = ?", (r["sample_ex_id"],)).fetchone()
+            if ex_row:
+                sample_topic_id = ex_row["topic_id"]
+        weak_spots.append({
+            "category": r["category"],
+            "count": r["total"],
+            "remediation": evaluator.suggest_remediation(
+                r["category"],
+                target_text=r["sample_target"] or "",
+                topic_id=sample_topic_id,
+                language_code=lang,
+            ),
+        })
 
     conn.close()
 
@@ -790,19 +806,30 @@ class AppRequestHandler(BaseHTTPRequestHandler):
                         (lang, status_flt),
                     ).fetchall()
 
-                breakdown = [
-                    {"category": r["category"], "count": r["total"], "items": r["items"]}
-                    for r in conn.execute(
-                        """
-                        SELECT category, SUM(mistake_count) AS total, COUNT(*) AS items
-                        FROM error_journal
-                        WHERE language_code = ? AND status = 'active'
-                        GROUP BY category
-                        ORDER BY total DESC
-                        """,
-                        (lang,),
-                    ).fetchall()
-                ]
+                breakdown = []
+                for r in conn.execute(
+                    """
+                    SELECT category, SUM(mistake_count) AS total, COUNT(*) AS items, MAX(correct_answer) AS sample_target, MAX(exercise_id) AS sample_ex_id
+                    FROM error_journal
+                    WHERE language_code = ? AND status = 'active'
+                    GROUP BY category
+                    ORDER BY total DESC
+                    """,
+                    (lang,),
+                ).fetchall():
+                    sample_tid = ""
+                    if r["sample_ex_id"]:
+                        erow = conn.execute("SELECT topic_id FROM exercises WHERE id = ?", (r["sample_ex_id"],)).fetchone()
+                        if erow:
+                            sample_tid = erow["topic_id"]
+                    breakdown.append({
+                        "category": r["category"],
+                        "count": r["total"],
+                        "items": r["items"],
+                        "remediation": evaluator.suggest_remediation(
+                            r["category"], target_text=r["sample_target"] or "", topic_id=sample_tid, language_code=lang
+                        ),
+                    })
                 conn.close()
                 return self._send_json({"items": [dict(r) for r in rows], "breakdown": breakdown})
 
@@ -1060,8 +1087,25 @@ class AppRequestHandler(BaseHTTPRequestHandler):
                     db_path=self.db_path,
                 )
 
+                remediation = None
+                if not res["is_correct"]:
+                    orig_tid = ""
+                    if exercise_id and not str(exercise_id).startswith("err_"):
+                        c_rem = db.get_connection(self.db_path)
+                        r_ex = c_rem.execute("SELECT topic_id FROM exercises WHERE id = ?", (exercise_id,)).fetchone()
+                        c_rem.close()
+                        if r_ex:
+                            orig_tid = r_ex["topic_id"]
+                    remediation = evaluator.suggest_remediation(
+                        res["inferred_category"],
+                        target_text=(body.get("full_target_text") or "").strip() or res["matched_target"],
+                        topic_id=orig_tid,
+                        language_code=lang,
+                    )
+
                 res["logged_error"] = logged_error
                 res["rehab_result"] = rehab_result
+                res["remediation"] = remediation
                 res["explanation_ru"] = explanation_ru
                 return self._send_json(res)
 

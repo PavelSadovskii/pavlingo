@@ -147,6 +147,168 @@ def compute_word_diff(user_tokens: List[str], target_tokens: List[str]) -> Tuple
     return diff_ops, round(sm.ratio() * 100, 1)
 
 
+MODALS = {"must", "mustn't", "should", "shouldn't", "would", "wouldn't", "could", "couldn't", "may", "might", "can", "cannot", "ought"}
+
+
+def is_inflection_mismatch(u_word: str, e_word: str) -> bool:
+    """Detect English grammatical ending mismatches (-s/-es/-ies/-ed/-ing), NOT spelling typos."""
+    a, b = u_word.lower(), e_word.lower()
+    if a == b or len(a) < 3 or len(b) < 3:
+        return False
+    short, long_ = (a, b) if len(a) < len(b) else (b, a)
+    # Direct suffix: work -> works, start -> started, read -> reading, fix -> fixes
+    if long_.startswith(short) and long_[len(short):] in ("s", "es", "ed", "d", "ing", "er", "est"):
+        return True
+    # Drop silent -e: make -> making, stabilize -> stabilized
+    if short.endswith("e") and long_.startswith(short[:-1]) and long_[len(short) - 1:] in ("ed", "ing", "es"):
+        return True
+    # -y -> -ies / -ied: study -> studies / studied
+    if short.endswith("y") and long_.startswith(short[:-1]) and long_[len(short) - 1:] in ("ies", "ied"):
+        return True
+    # Different inflection of same stem (e.g. worked vs working, tests vs testing)
+    for suf_a in ("ing", "ed", "es", "s"):
+        if a.endswith(suf_a) and len(a) - len(suf_a) >= 3:
+            stem = a[:-len(suf_a)]
+            for suf_b in ("ing", "ed", "es", "s", ""):
+                if b == stem + suf_b or b == stem + "e" + suf_b:
+                    return True
+    return False
+
+
+def is_word_order_error(user_tokens: List[str], target_tokens: List[str]) -> bool:
+    """Detect exact OR near-exact word order swaps (e.g. 'where is the lab' vs 'where the lab is')."""
+    if len(user_tokens) < 3 or len(target_tokens) < 3:
+        return False
+    if sorted(user_tokens) == sorted(target_tokens):
+        return True
+    # High token overlap (>= 80%) with displaced positions indicates word order error
+    u_set = set(user_tokens)
+    t_set = set(target_tokens)
+    overlap = len(u_set & t_set)
+    if overlap >= max(3, int(len(t_set) * 0.8)) and abs(len(user_tokens) - len(target_tokens)) <= 1:
+        # Check if at least two shared tokens appear in inverted relative order
+        shared = [w for w in user_tokens if w in t_set]
+        t_pos = {w: idx for idx, w in enumerate(target_tokens)}
+        inversions = sum(1 for i in range(len(shared) - 1) if t_pos.get(shared[i], 0) > t_pos.get(shared[i + 1], 0))
+        if inversions >= 1:
+            return True
+    return False
+
+
+def suggest_remediation(
+    category: str,
+    target_text: str = "",
+    topic_id: str = "",
+    language_code: str = "en",
+) -> Dict[str, str]:
+    """Map an error category + sentence context to the exact Textbook Unit & recommended drill mode."""
+    if language_code == "de":
+        return {
+            "category": category,
+            "topic_id": topic_id or "de_a1_start",
+            "unit_label": "Unit 1 · Основы немецкого (V2 & артикли)",
+            "practice_mode": "builder" if category == "Порядок слов" else "cloze",
+            "tip": "Повторите правило V2 и артикли der/die/das в Unit 1.",
+        }
+
+    low = (target_text or "").lower()
+    if category == "Артикли":
+        return {
+            "category": category,
+            "topic_id": "en_b1_articles_preps",
+            "unit_label": "Unit 6 · Артикли и предлоги",
+            "practice_mode": "cloze",
+            "tip": "Ошибка в артиклях (a / an / the / Ø). Повторите Unit 6 и закрепите на пропусках!",
+        }
+    if category == "Предлоги":
+        return {
+            "category": category,
+            "topic_id": "en_b1_articles_preps",
+            "unit_label": "Unit 6 · Артикли и предлоги",
+            "practice_mode": "cloze",
+            "tip": "Ошибка в предлоге. Повторите управление глаголов в Unit 6!",
+        }
+    if category == "Порядок слов":
+        if any(k in low for k in ("never have", "rarely ", "seldom ", "not only ", "only after", "only when", "little did", "no sooner", "had we ", "should you ", "were i ")):
+            return {
+                "category": category,
+                "topic_id": "en_c1_inversion",
+                "unit_label": "Unit 14 · Inversion (Инверсия)",
+                "practice_mode": "builder",
+                "tip": "Порядок слов при инверсии (вспомогательный глагол перед подлежащим). Отработайте в Unit 14!",
+            }
+        if any(k in low for k in ("could you tell me", "do you know", "asked me whether", "asked me when", "asked me if")):
+            return {
+                "category": category,
+                "topic_id": "en_c1_reported_hedging",
+                "unit_label": "Unit 16 · Косвенные вопросы",
+                "practice_mode": "builder",
+                "tip": "В косвенном вопросе нужен прямой порядок слов (where the lab IS). Повторите Unit 16!",
+            }
+        return {
+            "category": category,
+            "topic_id": "en_a1_foundations",
+            "unit_label": "Unit 1 · Порядок слов (SVO)",
+            "practice_mode": "builder",
+            "tip": "Сбой порядка слов. Отработайте архитектуру SVO в режиме «Сборка фразы» (Unit 1)!",
+        }
+    if category == "Окончания и формы":
+        if any(k in low for k in ("suggest", "avoid", "worth", "stop", "used to", "look forward", "end up", "put off")):
+            return {
+                "category": category,
+                "topic_id": "en_b2_gerund_infinitive",
+                "unit_label": "Unit 9 · Gerund (V-ing) vs Infinitive",
+                "practice_mode": "cloze",
+                "tip": "Ошибка в форме глагола (-ing / to V1). Повторите Unit 9!",
+            }
+        return {
+            "category": category,
+            "topic_id": "en_a1_foundations",
+            "unit_label": "Unit 1 · Окончания и Present Simple",
+            "practice_mode": "cloze",
+            "tip": "Ошибка в окончании (-s / -es / -ed / -ing). Повторите правила окончаний в Unit 1!",
+        }
+    if category == "Модальные":
+        return {
+            "category": category,
+            "topic_id": "en_b1_modals",
+            "unit_label": "Unit 5 · Модальные глаголы",
+            "practice_mode": "cloze",
+            "tip": "Ошибка в модальном глаголе (must/have to/should/would). Повторите Unit 5!",
+        }
+    if category == "Времена":
+        if "if " in low or "unless " in low or "would have" in low:
+            return {
+                "category": category,
+                "topic_id": "en_b2_conditionals",
+                "unit_label": "Unit 11 · Conditionals (0–3 & Mixed)",
+                "practice_mode": "cloze",
+                "tip": "Ошибка во временах условного предложения. Повторите таблицу Conditionals в Unit 11!",
+            }
+        if "was " in low or "were " in low or "been " in low or "by the time" in low:
+            return {
+                "category": category,
+                "topic_id": "en_b1_continuous_narrative",
+                "unit_label": "Unit 4 · Continuous & Past Perfect",
+                "practice_mode": "cloze",
+                "tip": "Ошибка в Continuous / Past Perfect. Закрепите в Unit 4!",
+            }
+        return {
+            "category": category,
+            "topic_id": "en_b1_perfect_vs_past",
+            "unit_label": "Unit 3 · Present Perfect vs Past Simple",
+            "practice_mode": "cloze",
+            "tip": "Ошибка во времени глагола. Закрепите контраст времён в Unit 3!",
+        }
+    return {
+        "category": category,
+        "topic_id": topic_id or "en_b2_connectors",
+        "unit_label": "Повторить главу учебника",
+        "practice_mode": "cloze",
+        "tip": f"Закрепите тему «{category}» в учебнике и серии упражнений.",
+    }
+
+
 def detect_error_category(
     diff_ops: List[Dict[str, str]],
     user_tokens: List[str],
@@ -158,6 +320,7 @@ def detect_error_category(
     changed_expected: List[str] = []
     only_minor_typos = True
     has_changes = False
+    has_inflection_error = False
 
     for op in diff_ops:
         if op["type"] == "equal":
@@ -169,9 +332,13 @@ def detect_error_category(
             changed_user.extend(u_words)
             changed_expected.extend(e_words)
             if len(u_words) == len(e_words) == 1:
-                dist = levenshtein(u_words[0], e_words[0])
-                if not (dist <= 1 and len(e_words[0]) >= 4):
+                if is_inflection_mismatch(u_words[0], e_words[0]):
+                    has_inflection_error = True
                     only_minor_typos = False
+                else:
+                    dist = levenshtein(u_words[0], e_words[0])
+                    if not (dist <= 1 and len(e_words[0]) >= 4):
+                        only_minor_typos = False
             else:
                 only_minor_typos = False
         elif op["type"] == "extra":
@@ -187,8 +354,7 @@ def detect_error_category(
     if only_minor_typos:
         return "Орфография", True
 
-    # Check word order (same multiset of tokens in different order)
-    if sorted(user_tokens) == sorted(target_tokens):
+    if is_word_order_error(user_tokens, target_tokens):
         return "Порядок слов", False
 
     changed_all = set(changed_user) | set(changed_expected)
@@ -196,6 +362,10 @@ def detect_error_category(
         return "Артикли", False
     if changed_all & PREPOSITIONS and len(changed_all - PREPOSITIONS) == 0:
         return "Предлоги", False
+    if has_inflection_error:
+        return "Окончания и формы", False
+    if changed_all & MODALS:
+        return "Модальные", False
     if changed_all & AUXILIARIES:
         return "Времена", False
     if len(changed_user) == 1 and len(changed_expected) == 1 and levenshtein(changed_user[0], changed_expected[0]) <= 2:

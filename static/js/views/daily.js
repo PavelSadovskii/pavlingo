@@ -122,6 +122,7 @@ export async function renderDailyQuest(root, ctx) {
   let sessionCorrect = 0;
   let sessionTotal = 0;
   let mistakes = [];
+  const sessionRemediations = new Map(); // topic_id -> { ...rem, count }
   let checkedResult = null;
   let chosenOptionIdx = null;
   let selectedTiles = [];
@@ -226,6 +227,32 @@ export async function renderDailyQuest(root, ctx) {
             </div>
           </div>
 
+          <!-- Adaptive Remediation Recommendations Based on Mistakes Made in This Session -->
+          ${
+            sessionRemediations.size > 0
+              ? `<div class="dq-goal-summary" style="border-color:rgba(255,149,0,0.4); background:var(--orange-soft); margin-top:12px;">
+                  <div style="font-weight:700; font-size:13.5px; margin-bottom:8px;">🎯 Авто-рекомендация: закрепите темы, где были ошибки</div>
+                  <div style="display:flex; flex-direction:column; gap:8px;">
+                    ${Array.from(sessionRemediations.values())
+                      .map(
+                        (r) => `
+                      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; padding:8px 10px; border-radius:10px; background:var(--bg-elevated);">
+                        <div style="font-size:13px;">
+                          <span class="pill red" style="margin-right:6px;">${escapeHtml(r.category)} (${r.count})</span>
+                          <strong>${escapeHtml(r.unit_label)}</strong>
+                        </div>
+                        <div style="display:flex; gap:6px;">
+                          <button class="chip-btn" data-rem-theory="${escapeHtml(r.topic_id)}">📖 Теория</button>
+                          <button class="chip-btn" data-rem-drill="${escapeHtml(r.topic_id)}" data-rem-mode="${escapeHtml(r.practice_mode || "cloze")}" style="color:var(--accent); font-weight:700;">⚡ Закрепить</button>
+                        </div>
+                      </div>`
+                      )
+                      .join("")}
+                  </div>
+                </div>`
+              : ""
+          }
+
           <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:18px;">
             ${
               !fg.daily_completed
@@ -299,6 +326,18 @@ export async function renderDailyQuest(root, ctx) {
     root.querySelector("#dq-finish-rest")?.addEventListener("click", () => navigate("daily", { count: fg.daily_remaining }));
     root.querySelector("#dq-bonus-10")?.addEventListener("click", () => navigate("daily", { count: 10, isBonus: true }));
     root.querySelector("#dq-go-home")?.addEventListener("click", () => navigate("dashboard"));
+    root.querySelectorAll("[data-rem-theory]").forEach((btn) => {
+      btn.addEventListener("click", () => navigate("courses", { topicId: btn.getAttribute("data-rem-theory"), step: "theory" }));
+    });
+    root.querySelectorAll("[data-rem-drill]").forEach((btn) => {
+      btn.addEventListener("click", () =>
+        navigate("practice", {
+          mode: "topic",
+          topicId: btn.getAttribute("data-rem-drill"),
+          practiceMode: btn.getAttribute("data-rem-mode") || "cloze",
+        })
+      );
+    });
     root.querySelectorAll("[data-next]").forEach((card) => {
       card.addEventListener("click", () => {
         const dest = card.getAttribute("data-next");
@@ -515,6 +554,17 @@ export async function renderDailyQuest(root, ctx) {
                           : ""
                       }
                       ${item.explanation_ru ? `<div style="font-size:13px; color:var(--text-secondary);">${escapeHtml(item.explanation_ru)}</div>` : ""}
+                      ${
+                        !checkedResult.is_correct && checkedResult.remediation
+                          ? `<div style="margin-top:6px; padding:9px 11px; border-radius:11px; background:var(--orange-soft); border:1px solid rgba(255,149,0,0.3); display:flex; flex-direction:column; gap:7px;">
+                              <div style="font-size:12.5px;">🎯 <strong>${escapeHtml(checkedResult.remediation.category)}:</strong> ${escapeHtml(checkedResult.remediation.tip)}</div>
+                              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                <button type="button" class="chip-btn" id="dq-rem-theory">📖 Теория (${escapeHtml(checkedResult.remediation.unit_label)})</button>
+                                <button type="button" class="chip-btn" id="dq-rem-drill" style="color:var(--accent); font-weight:700;">⚡ Закрепить эту тему</button>
+                              </div>
+                            </div>`
+                          : ""
+                      }
                       <div style="font-size:11.5px; color:var(--text-tertiary);">💡 Нажмите на любое английское слово, чтобы добавить его в словарь.</div>
                     </div>
                     `
@@ -627,6 +677,13 @@ export async function renderDailyQuest(root, ctx) {
         combo = 0;
         sessionXp += 2;
         if (!isMistakeRound) mistakes.push(item);
+        if (res.remediation?.topic_id) {
+          const prev = sessionRemediations.get(res.remediation.topic_id);
+          sessionRemediations.set(res.remediation.topic_id, {
+            ...res.remediation,
+            count: (prev?.count || 0) + 1,
+          });
+        }
       }
       if (settings.auto_play_audio !== "false") say(item.target_text);
       draw();
@@ -648,6 +705,14 @@ export async function renderDailyQuest(root, ctx) {
     }
 
     // Post-check actions
+    root.querySelector("#dq-rem-theory")?.addEventListener("click", () => {
+      const rem = checkedResult?.remediation;
+      if (rem?.topic_id) navigate("courses", { topicId: rem.topic_id, step: "theory" });
+    });
+    root.querySelector("#dq-rem-drill")?.addEventListener("click", () => {
+      const rem = checkedResult?.remediation;
+      if (rem?.topic_id) navigate("practice", { mode: "topic", topicId: rem.topic_id, practiceMode: rem.practice_mode || "cloze" });
+    });
     root.querySelector("#dq-speak-ans")?.addEventListener("click", () => say(tType === "vocab_choice" ? item.term : nativeSentence));
     root.querySelector("#dq-save-phrase")?.addEventListener("click", async () => {
       try {

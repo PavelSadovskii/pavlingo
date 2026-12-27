@@ -113,6 +113,14 @@ export async function renderErrors(root, ctx) {
                           <div class="progress-track">
                             <div class="progress-fill" style="width:${pct}%; background:${colors[i % colors.length]};"></div>
                           </div>
+                          ${
+                            b.remediation?.topic_id
+                              ? `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:7px;">
+                                  <button class="chip-btn" data-err-theory="${escapeHtml(b.remediation.topic_id)}">📖 ${escapeHtml(b.remediation.unit_label)}</button>
+                                  <button class="chip-btn" data-err-drill="${escapeHtml(b.remediation.topic_id)}" data-err-mode="${escapeHtml(b.remediation.practice_mode || "cloze")}" style="color:var(--accent); font-weight:700;">⚡ Закрепить</button>
+                                </div>`
+                              : ""
+                          }
                         </div>`;
                     })
                     .join("")}
@@ -125,6 +133,19 @@ export async function renderErrors(root, ctx) {
 
     root.querySelector("#drill-weak-btn")?.addEventListener("click", () => navigate("practice", { mode: "weak_spots" }));
     root.querySelector("#go-practice-btn")?.addEventListener("click", () => navigate("practice", { mode: "mixed" }));
+    root.querySelectorAll("[data-err-theory]").forEach((btn) => {
+      btn.addEventListener("click", () => navigate("courses", { topicId: btn.getAttribute("data-err-theory"), step: "theory" }));
+    });
+    root.querySelectorAll("[data-err-drill]").forEach((btn) => {
+      btn.addEventListener("click", () =>
+        navigate("practice", {
+          mode: "topic",
+          topicId: btn.getAttribute("data-err-drill"),
+          practiceMode: btn.getAttribute("data-err-mode") || "cloze",
+          limit: 15,
+        })
+      );
+    });
     root.querySelectorAll("#err-status-seg .seg-btn").forEach((b) => {
       b.addEventListener("click", () => {
         statusFilter = b.getAttribute("data-s");

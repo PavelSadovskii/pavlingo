@@ -740,6 +740,36 @@ export async function renderCourses(root, ctx) {
           : ""
       }
 
+      ${
+        (data.weak_spots || []).length
+          ? `<div class="card" style="margin-bottom:20px; border-color:rgba(255,149,0,0.38); background:var(--orange-soft);">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+                <strong style="font-size:15px;">🎯 Рекомендовано повторить по твоим ошибкам</strong>
+                <span class="pill orange">Авто-подбор</span>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:8px;">
+                ${data.weak_spots
+                  .slice(0, 3)
+                  .map(
+                    (ws) => `
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 13px; border-radius:13px; background:var(--bg-elevated); border:1px solid var(--border-hairline);">
+                    <div style="font-size:13.5px;">
+                      <span class="pill red" style="margin-right:6px;">${escapeHtml(ws.category)} (${ws.count})</span>
+                      <strong>${escapeHtml(ws.remediation?.unit_label || ws.category)}</strong>
+                      ${ws.remediation?.tip ? `<div style="font-size:12px; color:var(--text-secondary); margin-top:2px;">${escapeHtml(ws.remediation.tip)}</div>` : ""}
+                    </div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                      ${ws.remediation?.topic_id ? `<button class="chip-btn" data-ws-theory="${escapeHtml(ws.remediation.topic_id)}">📖 Теория</button>` : ""}
+                      ${ws.remediation?.topic_id ? `<button class="btn primary sm" data-ws-drill="${escapeHtml(ws.remediation.topic_id)}" data-ws-mode="${escapeHtml(ws.remediation.practice_mode || "cloze")}">⚡ Закрепить</button>` : ""}
+                    </div>
+                  </div>`
+                  )
+                  .join("")}
+              </div>
+            </div>`
+          : ""
+      }
+
       <div style="margin-bottom:20px;">
         <div class="segmented" id="track-filter">
           <button class="seg-btn ${activeTrack === "all" ? "active" : ""}" data-track="all">📚 Весь учебник (${topics.length})</button>
@@ -807,6 +837,19 @@ export async function renderCourses(root, ctx) {
     root.querySelector("#empty-upload-btn")?.addEventListener("click", () => navigate("studio"));
     root.querySelector("#resume-textbook-btn")?.addEventListener("click", () => {
       if (nextBookmark) openChapter(nextBookmark.id, "theory");
+    });
+    root.querySelectorAll("[data-ws-theory]").forEach((btn) => {
+      btn.addEventListener("click", () => openChapter(btn.getAttribute("data-ws-theory"), "theory"));
+    });
+    root.querySelectorAll("[data-ws-drill]").forEach((btn) => {
+      btn.addEventListener("click", () =>
+        navigate("practice", {
+          mode: "topic",
+          topicId: btn.getAttribute("data-ws-drill"),
+          practiceMode: btn.getAttribute("data-ws-mode") || "cloze",
+          limit: 15,
+        })
+      );
     });
     root.querySelectorAll("#track-filter .seg-btn").forEach((btn) => {
       btn.addEventListener("click", () => {

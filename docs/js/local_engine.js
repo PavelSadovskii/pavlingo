@@ -340,6 +340,163 @@ function computeDiff(uToks, tToks) {
   return { ops, ratio };
 }
 
+const MODALS = new Set(["must", "mustn't", "should", "shouldn't", "would", "wouldn't", "could", "couldn't", "may", "might", "can", "cannot", "ought"]);
+
+function isInflectionMismatch(uWord, eWord) {
+  const a = (uWord || "").toLowerCase(), b = (eWord || "").toLowerCase();
+  if (a === b || a.length < 3 || b.length < 3) return false;
+  const [shortW, longW] = a.length < b.length ? [a, b] : [b, a];
+  const tail = longW.slice(shortW.length);
+  if (longW.startsWith(shortW) && ["s", "es", "ed", "d", "ing", "er", "est"].includes(tail)) return true;
+  if (shortW.endsWith("e") && longW.startsWith(shortW.slice(0, -1)) && ["ed", "ing", "es"].includes(longW.slice(shortW.length - 1))) return true;
+  if (shortW.endsWith("y") && longW.startsWith(shortW.slice(0, -1)) && ["ies", "ied"].includes(longW.slice(shortW.length - 1))) return true;
+  for (const sa of ["ing", "ed", "es", "s"]) {
+    if (a.endsWith(sa) && a.length - sa.length >= 3) {
+      const stem = a.slice(0, -sa.length);
+      for (const sb of ["ing", "ed", "es", "s", ""]) {
+        if (b === stem + sb || b === `${stem}e${sb}`) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function isWordOrderError(uToks, tToks) {
+  if (uToks.length < 3 || tToks.length < 3) return false;
+  if ([...uToks].sort().join(" ") === [...tToks].sort().join(" ")) return true;
+  const tSet = new Set(tToks);
+  const overlap = [...new Set(uToks)].filter((w) => tSet.has(w)).length;
+  if (overlap >= Math.max(3, Math.floor(tSet.size * 0.8)) && Math.abs(uToks.length - tToks.length) <= 1) {
+    const shared = uToks.filter((w) => tSet.has(w));
+    const tPos = Object.fromEntries(tToks.map((w, idx) => [w, idx]));
+    let inv = 0;
+    for (let i = 0; i < shared.length - 1; i++) {
+      if ((tPos[shared[i]] ?? 0) > (tPos[shared[i + 1]] ?? 0)) inv++;
+    }
+    if (inv >= 1) return true;
+  }
+  return false;
+}
+
+function suggestRemediation({ category, targetText = "", topicId = "", languageCode = "en" }) {
+  if (languageCode === "de") {
+    return {
+      category,
+      topic_id: topicId || "de_a1_start",
+      unit_label: "Unit 1 · Основы немецкого (V2 & артикли)",
+      practice_mode: category === "Порядок слов" ? "builder" : "cloze",
+      tip: "Повторите правило V2 и артикли der/die/das в Unit 1.",
+    };
+  }
+  const low = (targetText || "").toLowerCase();
+  if (category === "Артикли") {
+    return {
+      category,
+      topic_id: "en_b1_articles_preps",
+      unit_label: "Unit 6 · Артикли и предлоги",
+      practice_mode: "cloze",
+      tip: "Ошибка в артиклях (a / an / the / Ø). Закрепите правила Unit 6!",
+    };
+  }
+  if (category === "Предлоги") {
+    return {
+      category,
+      topic_id: "en_b1_articles_preps",
+      unit_label: "Unit 6 · Артикли и предлоги",
+      practice_mode: "cloze",
+      tip: "Ошибка в предлоге. Повторите устойчивое управление в Unit 6!",
+    };
+  }
+  if (category === "Порядок слов") {
+    if (/(never have|rarely |seldom |not only |only after|only when|little did|no sooner|had we |should you |were i )/i.test(low)) {
+      return {
+        category,
+        topic_id: "en_c1_inversion",
+        unit_label: "Unit 14 · Inversion (Инверсия)",
+        practice_mode: "builder",
+        tip: "Порядок слов при инверсии. Отработайте сборку фраз в Unit 14!",
+      };
+    }
+    if (/(could you tell me|do you know|asked me whether|asked me when|asked me if)/i.test(low)) {
+      return {
+        category,
+        topic_id: "en_c1_reported_hedging",
+        unit_label: "Unit 16 · Косвенные вопросы",
+        practice_mode: "builder",
+        tip: "В косвенном вопросе прямой порядок слов (where the lab IS). Повторите Unit 16!",
+      };
+    }
+    return {
+      category,
+      topic_id: "en_a1_foundations",
+      unit_label: "Unit 1 · Порядок слов (SVO)",
+      practice_mode: "builder",
+      tip: "Сбой порядка слов. Закрепите архитектуру SVO в режиме «Сборка фразы» (Unit 1)!",
+    };
+  }
+  if (category === "Окончания и формы") {
+    if (/(suggest|avoid|worth|stop|used to|look forward|end up|put off)/i.test(low)) {
+      return {
+        category,
+        topic_id: "en_b2_gerund_infinitive",
+        unit_label: "Unit 9 · Gerund (V-ing) vs Infinitive",
+        practice_mode: "cloze",
+        tip: "Ошибка в окончании / форме глагола (-ing vs to V1). Повторите Unit 9!",
+      };
+    }
+    return {
+      category,
+      topic_id: "en_a1_foundations",
+      unit_label: "Unit 1 · Окончания и Present Simple",
+      practice_mode: "cloze",
+      tip: "Ошибка в окончании (-s / -es / -ed / -ing). Повторите правила окончаний в Unit 1!",
+    };
+  }
+  if (category === "Модальные") {
+    return {
+      category,
+      topic_id: "en_b1_modals",
+      unit_label: "Unit 5 · Модальные глаголы",
+      practice_mode: "cloze",
+      tip: "Ошибка в модальном глаголе. Повторите Unit 5!",
+    };
+  }
+  if (category === "Времена") {
+    if (/(if |unless |would have)/i.test(low)) {
+      return {
+        category,
+        topic_id: "en_b2_conditionals",
+        unit_label: "Unit 11 · Conditionals (0–3 & Mixed)",
+        practice_mode: "cloze",
+        tip: "Ошибка во временах условного предложения. Повторите Unit 11!",
+      };
+    }
+    if (/(was |were |been |by the time)/i.test(low)) {
+      return {
+        category,
+        topic_id: "en_b1_continuous_narrative",
+        unit_label: "Unit 4 · Continuous & Past Perfect",
+        practice_mode: "cloze",
+        tip: "Ошибка в Continuous / Past Perfect. Закрепите в Unit 4!",
+      };
+    }
+    return {
+      category,
+      topic_id: "en_b1_perfect_vs_past",
+      unit_label: "Unit 3 · Present Perfect vs Past Simple",
+      practice_mode: "cloze",
+      tip: "Ошибка во времени глагола. Повторите контраст времён в Unit 3!",
+    };
+  }
+  return {
+    category,
+    topic_id: topicId || "en_b2_connectors",
+    unit_label: "Повторить главу учебника",
+    practice_mode: "cloze",
+    tip: `Закрепите тему «${category}» в учебнике и серии упражнений.`,
+  };
+}
+
 function evaluateAnswerLocal({ user_answer, target_text, alternatives = [], language_code = "en", error_category = "Грамматика", mode = "typing" }) {
   const uToks = normalizeTokens(user_answer, language_code);
   if (!uToks.length) {
@@ -359,15 +516,21 @@ function evaluateAnswerLocal({ user_answer, target_text, alternatives = [], lang
   if (best.score === 100) {
     return { status: "correct", is_correct: true, score: 100, matched_target: best.target, diff: best.ops, inferred_category: error_category, feedback_short: "Отлично! Точное совпадение." };
   }
-  // Typo & category detection
+  // Typo, inflection/ending, word order & grammar category detection
   let onlyMinorTypo = true;
+  let hasInflectionError = false;
   const changed = [];
   for (const op of best.ops) {
     if (op.type === "equal") continue;
     if (op.type === "replace") {
       const uw = op.user.split(" "), ew = op.expected.split(" ");
       changed.push(...uw, ...ew);
-      if (!(uw.length === 1 && ew.length === 1 && levenshtein(uw[0], ew[0]) <= 1 && ew[0].length >= 4)) onlyMinorTypo = false;
+      if (uw.length === 1 && ew.length === 1 && isInflectionMismatch(uw[0], ew[0])) {
+        hasInflectionError = true;
+        onlyMinorTypo = false;
+      } else if (!(uw.length === 1 && ew.length === 1 && levenshtein(uw[0], ew[0]) <= 1 && ew[0].length >= 4)) {
+        onlyMinorTypo = false;
+      }
     } else {
       changed.push(...(op.user || op.expected).split(" "));
       onlyMinorTypo = false;
@@ -375,9 +538,11 @@ function evaluateAnswerLocal({ user_answer, target_text, alternatives = [], lang
   }
   let cat = error_category || "Грамматика";
   if (onlyMinorTypo) cat = "Орфография";
-  else if ([...uToks].sort().join(" ") === [...best.tToks].sort().join(" ")) cat = "Порядок слов";
+  else if (isWordOrderError(uToks, best.tToks)) cat = "Порядок слов";
   else if (changed.length && changed.every((w) => ARTICLES.has(w))) cat = "Артикли";
   else if (changed.length && changed.every((w) => PREPOSITIONS.has(w))) cat = "Предлоги";
+  else if (hasInflectionError) cat = "Окончания и формы";
+  else if (changed.some((w) => MODALS.has(w))) cat = "Модальные";
   else if (changed.some((w) => AUXILIARIES.has(w))) cat = "Времена";
 
   if ((mode === "speaking" || mode === "shadowing") && best.score >= 90) {
@@ -623,6 +788,30 @@ export const localEngine = {
       overall_pct: overallPct,
     };
 
+    // Weak-spots breakdown enriched with direct Textbook remediation links
+    const weakMap = {};
+    const weakSample = {};
+    for (const e of activeErrs) {
+      weakMap[e.category] = (weakMap[e.category] || 0) + (e.mistake_count || 1);
+      if (!weakSample[e.category]) weakSample[e.category] = e;
+    }
+    const weakSpots = Object.entries(weakMap)
+      .map(([category, count]) => {
+        const sample = weakSample[category];
+        const orig = exList.find((x) => x.id === sample?.exercise_id);
+        return {
+          category,
+          count,
+          remediation: suggestRemediation({
+            category,
+            targetText: sample?.correct_answer || "",
+            topicId: orig?.topic_id || "",
+            languageCode: lang,
+          }),
+        };
+      })
+      .sort((a, b) => b.count - a.count);
+
     return {
       language: lang,
       settings: s,
@@ -645,7 +834,7 @@ export const localEngine = {
         total_words_reviewed: totalWordsReviewed,
       },
       topics,
-      weak_spots: [],
+      weak_spots: weakSpots,
       scenarios: seedCache.scenarios.filter((sc) => sc.language_code === lang),
     };
   },
@@ -769,16 +958,49 @@ export const localEngine = {
       });
     }
 
-    // 3) Exercises across cloze, builder, typing, dictation
-    const exNeeded = Math.max(1, targetCount - errTasks.length - vocabTasks.length);
+    // 3) Auto-injected adaptive reinforcement exercises for top active weak categories (e.g. Артикли, Порядок слов, Окончания!)
     const topicsById = Object.fromEntries(allTopics(lang).map((t) => [t.id, t]));
-    const exPool = allExercises(lang)
+    const fullExPool = allExercises(lang)
       .map((e) => ({
         ...e,
         topic_title: topicsById[e.topic_id]?.title || "",
         _cc: dbState.exercise_progress[e.id]?.correct_count || 0,
       }))
       .sort((a, b) => (a._cc - b._cc) || (Math.random() - 0.5));
+
+    const weakCatCounts = {};
+    const weakCatSample = {};
+    for (const e of dbState.error_journal.filter((x) => x.language_code === lang && x.status === "active")) {
+      weakCatCounts[e.category] = (weakCatCounts[e.category] || 0) + (e.mistake_count || 1);
+      if (!weakCatSample[e.category]) weakCatSample[e.category] = e;
+    }
+    const topWeakCats = Object.entries(weakCatCounts).sort((a, b) => b[1] - a[1]).slice(0, 2);
+    const adaptiveTasks = [];
+    const usedExIds = new Set(errTasks.map((t) => t.id));
+    for (const [wCat] of topWeakCats) {
+      const sample = weakCatSample[wCat];
+      const origEx = exByIdMap.get(sample?.exercise_id);
+      const rem = suggestRemediation({
+        category: wCat,
+        targetText: sample?.correct_answer || "",
+        topicId: origEx?.topic_id || "",
+        languageCode: lang,
+      });
+      const matches = fullExPool.filter((e) => e.topic_id === rem.topic_id && !usedExIds.has(e.id));
+      for (const m of matches.slice(0, 2)) {
+        usedExIds.add(m.id);
+        adaptiveTasks.push({
+          ...m,
+          task_type: rem.practice_mode || "cloze",
+          topic_title: `🎯 Закрепление: ${wCat} (${rem.unit_label})`,
+          adaptive_category: wCat,
+        });
+      }
+    }
+
+    // 4) Remaining general exercises across cloze, builder, typing, dictation
+    const exNeeded = Math.max(1, targetCount - errTasks.length - adaptiveTasks.length - vocabTasks.length);
+    const exPool = fullExPool.filter((e) => !usedExIds.has(e.id));
 
     const modesCycle = ["cloze", "builder", "typing", "dictation", "cloze", "typing", "builder"];
     const exTasks = [];
@@ -788,6 +1010,7 @@ export const localEngine = {
 
     const buckets = [
       vocabTasks,
+      adaptiveTasks,
       exTasks.filter((t) => t.task_type === "cloze"),
       exTasks.filter((t) => t.task_type === "builder"),
       exTasks.filter((t) => t.task_type === "typing"),
@@ -999,7 +1222,17 @@ Return STRICT JSON: {"exercises":[{"prompt_ru":"","target_text":"","alternatives
 
     recordActivity(payload.language_code, { xp: res.is_correct ? 8 : 2, drills: 1, speaking: ["speaking", "shadowing"].includes(payload.mode) ? 1 : 0, minutes: 0.5 });
     saveDB();
-    return { ...res, logged_error, rehab_result, explanation_ru: payload.explanation_ru };
+    let remediation = null;
+    if (!res.is_correct) {
+      const origEx = allExercises(payload.language_code).find((e) => e.id === payload.exercise_id);
+      remediation = suggestRemediation({
+        category: res.inferred_category,
+        targetText: (payload.full_target_text || "").trim() || res.matched_target,
+        topicId: origEx?.topic_id || "",
+        languageCode: payload.language_code,
+      });
+    }
+    return { ...res, logged_error, rehab_result, remediation, explanation_ru: payload.explanation_ru };
   },
 
   async getVocab({ lang, filter = "all", tag = "", q = "" }) {
@@ -1132,9 +1365,29 @@ Return STRICT JSON: {"vocabulary":[{"term":"","translation_ru":"","ipa":"","part
     await ensureInit();
     const all = dbState.error_journal.filter((e) => e.language_code === lang);
     const items = status === "all" ? all : all.filter((e) => e.status === status);
+    const exById = new Map(allExercises(lang).map((e) => [e.id, e]));
     const map = {};
-    for (const e of all.filter((x) => x.status === "active")) map[e.category] = (map[e.category] || 0) + e.mistake_count;
-    const breakdown = Object.entries(map).map(([category, count]) => ({ category, count })).sort((a, b) => b.count - a.count);
+    const sampleByCat = {};
+    for (const e of all.filter((x) => x.status === "active")) {
+      map[e.category] = (map[e.category] || 0) + e.mistake_count;
+      if (!sampleByCat[e.category]) sampleByCat[e.category] = e;
+    }
+    const breakdown = Object.entries(map)
+      .map(([category, count]) => {
+        const s = sampleByCat[category];
+        const orig = exById.get(s?.exercise_id);
+        return {
+          category,
+          count,
+          remediation: suggestRemediation({
+            category,
+            targetText: s?.correct_answer || "",
+            topicId: orig?.topic_id || "",
+            languageCode: lang,
+          }),
+        };
+      })
+      .sort((a, b) => b.count - a.count);
     return { items, breakdown };
   },
 
