@@ -550,7 +550,10 @@ export async function renderDailyQuest(root, ctx) {
                     <div class="explain-card">
                       ${
                         nativeSentence && nativeSentence !== checkedResult.matched_target
-                          ? `<div style="font-size:13.5px;"><strong>Как говорят носители:</strong> ${renderClickableWords(nativeSentence)}</div>`
+                          ? `<div style="font-size:13.5px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                              <span><strong>Как говорят носители:</strong> ${renderClickableWords(nativeSentence)}</span>
+                              <button type="button" class="chip-btn" id="dq-speak-native" title="Озвучить вариант носителей">🔊</button>
+                            </div>`
                           : ""
                       }
                       ${item.explanation_ru ? `<div style="font-size:13px; color:var(--text-secondary);">${escapeHtml(item.explanation_ru)}</div>` : ""}
@@ -713,7 +716,8 @@ export async function renderDailyQuest(root, ctx) {
       const rem = checkedResult?.remediation;
       if (rem?.topic_id) navigate("practice", { mode: "topic", topicId: rem.topic_id, practiceMode: rem.practice_mode || "cloze" });
     });
-    root.querySelector("#dq-speak-ans")?.addEventListener("click", () => say(tType === "vocab_choice" ? item.term : nativeSentence));
+    root.querySelector("#dq-speak-ans")?.addEventListener("click", () => say(tType === "vocab_choice" ? item.term : item.target_text));
+    root.querySelector("#dq-speak-native")?.addEventListener("click", () => say(nativeSentence));
     root.querySelector("#dq-save-phrase")?.addEventListener("click", async () => {
       try {
         await api.addVocab({

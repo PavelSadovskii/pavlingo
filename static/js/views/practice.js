@@ -562,8 +562,8 @@ export async function renderPractice(root, ctx) {
       if (rem?.topic_id) navigate("practice", { mode: "topic", topicId: rem.topic_id, practiceMode: rem.practice_mode || "cloze" });
     });
 
-    root.querySelector("#speak-native")?.addEventListener("click", () => say(nativeSentence, 1.0));
-    root.querySelector("#speak-native-slow")?.addEventListener("click", () => say(nativeSentence, 0.75));
+    root.querySelector("#speak-native")?.addEventListener("click", () => say(item.target_text, 1.0));
+    root.querySelector("#speak-native-slow")?.addEventListener("click", () => say(item.target_text, 0.75));
 
     root.querySelector("#save-phrase-srs-btn")?.addEventListener("click", () => {
       openWordModal({
@@ -641,7 +641,7 @@ export async function renderPractice(root, ctx) {
     }
 
     if (settings.auto_play_audio !== "false") {
-      say(item.native_variant || item.target_text);
+      say(item.target_text);
     }
     draw();
   }
