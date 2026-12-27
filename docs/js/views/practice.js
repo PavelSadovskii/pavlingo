@@ -60,6 +60,29 @@ function renderClickableWords(sentence) {
   });
 }
 
+function buildSmartHint(item, mode, currentCloze) {
+  const parts = [];
+  if (mode === "dictation") {
+    if (item.prompt_ru) parts.push(`Перевод: ${item.prompt_ru}`);
+    if (item.hint) parts.push(`Ключевые слова: ${item.hint}`);
+  } else if (mode === "cloze") {
+    const ans = (currentCloze?.answer || "").trim();
+    if (ans) parts.push(`Слово на «${ans[0]}…», длина: ${ans.length} букв`);
+    if (item.hint) parts.push(item.hint);
+  } else if (mode === "builder") {
+    const words = (item.target_text || "").trim().split(/\s+/).filter(Boolean);
+    if (words.length >= 2) parts.push(`Начинается с: «${words[0]} ${words[1]} …»`);
+    if (item.hint) parts.push(item.hint);
+  } else {
+    if (item.hint) parts.push(item.hint);
+    else if (item.target_text) {
+      const words = item.target_text.trim().split(/\s+/).filter(Boolean);
+      parts.push(`Начало: «${words.slice(0, 2).join(" ")} …»`);
+    }
+  }
+  return parts.join(" • ") || "Вспомните базовую конструкцию из теории главы.";
+}
+
 export async function renderPractice(root, ctx) {
   const { data, params = {}, navigate, toast, refresh, openWordModal } = ctx;
   const lang = data.language;
@@ -344,7 +367,13 @@ export async function renderPractice(root, ctx) {
                 }`
           }
 
-          ${showHint && item.hint ? `<div style="margin-top:10px; font-size:13.5px; color:var(--accent);">💡 Подсказка: ${escapeHtml(item.hint)}</div>` : ""}
+          ${
+            showHint && !checkedResult
+              ? `<div style="margin-top:12px; padding:10px 13px; border-radius:12px; background:var(--orange-soft); border:1px solid rgba(255,149,0,0.32); color:var(--text-primary); font-size:13.5px; line-height:1.45;">
+                  💡 <strong>Подсказка:</strong> ${escapeHtml(buildSmartHint(item, mode, currentCloze))}
+                </div>`
+              : ""
+          }
 
           ${
             !checkedResult

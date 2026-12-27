@@ -46,6 +46,35 @@ function renderClickableWords(sentence) {
   });
 }
 
+function buildSmartHint(item, tType, currentCloze) {
+  const parts = [];
+  if (tType === "dictation") {
+    if (item.prompt_ru) parts.push(`Перевод: ${item.prompt_ru}`);
+    if (item.hint) parts.push(`Ключевые слова: ${item.hint}`);
+    if (!parts.length && item.target_text) {
+      const words = item.target_text.trim().split(/\s+/);
+      parts.push(`Начало фразы: «${words.slice(0, 2).join(" ")} ...» (${words.length} сл.)`);
+    }
+  } else if (tType === "cloze") {
+    const ans = (currentCloze?.answer || "").trim();
+    if (ans) {
+      parts.push(`Слово на «${ans[0]}…», длина: ${ans.length} букв`);
+    }
+    if (item.hint) parts.push(item.hint);
+  } else if (tType === "builder") {
+    const words = (item.target_text || "").trim().split(/\s+/).filter(Boolean);
+    if (words.length >= 2) parts.push(`Начинается с: «${words[0]} ${words[1]} …»`);
+    if (item.hint) parts.push(item.hint);
+  } else {
+    if (item.hint) parts.push(item.hint);
+    else if (item.target_text) {
+      const words = item.target_text.trim().split(/\s+/).filter(Boolean);
+      parts.push(`Начало: «${words.slice(0, 2).join(" ")} …»`);
+    }
+  }
+  return parts.join(" • ") || "Вспомните базовую конструкцию из теории главы.";
+}
+
 const TYPE_META = {
   vocab_choice: { label: "🎴 Слово / коллокация (SRS)", pill: "blue" },
   cloze: { label: "🧩 Заполни пропуск", pill: "indigo" },
@@ -423,9 +452,16 @@ export async function renderDailyQuest(root, ctx) {
               `
               : `
               <div class="practice-prompt" style="margin-bottom:12px;">${escapeHtml(item.prompt_ru)}</div>
-              ${item.hint && showHint ? `<div class="pill orange" style="margin-bottom:12px;">💡 ${escapeHtml(item.hint)}</div>` : ""}
               <textarea class="answer-textarea" id="dq-text-input" rows="2" placeholder="${lang === "de" ? "Переведите на немецкий..." : "Переведите на английский..."}" ${checkedResult ? "disabled" : ""}>${escapeHtml(draftText)}</textarea>
               `
+          }
+
+          ${
+            showHint && !checkedResult && tType !== "vocab_choice"
+              ? `<div style="margin-top:12px; padding:10px 13px; border-radius:12px; background:var(--orange-soft); border:1px solid rgba(255,149,0,0.32); color:var(--text-primary); font-size:13.5px; line-height:1.45;">
+                  💡 <strong>Подсказка:</strong> ${escapeHtml(buildSmartHint(item, tType, currentCloze))}
+                </div>`
+              : ""
           }
 
           ${
@@ -433,7 +469,7 @@ export async function renderDailyQuest(root, ctx) {
               ? `
               <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:16px; flex-wrap:wrap;">
                 <div style="display:flex; gap:8px;">
-                  ${item.hint ? `<button class="btn ghost sm" id="dq-hint-btn">💡 Подсказка</button>` : ""}
+                  <button class="btn ghost sm" id="dq-hint-btn">💡 ${showHint ? "Скрыть подсказку" : "Подсказка"}</button>
                   <button class="btn ghost sm" id="dq-idk-btn">Показать ответ</button>
                 </div>
                 <button class="btn primary lg" id="dq-check-btn">Проверить ↵</button>
@@ -507,7 +543,7 @@ export async function renderDailyQuest(root, ctx) {
     });
 
     root.querySelector("#dq-hint-btn")?.addEventListener("click", () => {
-      showHint = true;
+      showHint = !showHint;
       draw();
     });
 
