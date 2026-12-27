@@ -121,6 +121,8 @@ export async function renderPractice(root, ctx) {
   }
 
   let idx = 0;
+  let alreadyDone = Number(qRes.already_done || 0);
+  let bucketTotal = Number(qRes.bucket_total || items.length);
   let roundNumber = 1;
   let isRetryRound = false;
   let checkedResult = null;
@@ -266,6 +268,8 @@ export async function renderPractice(root, ctx) {
 
       root.querySelector("#retry-mistakes-btn")?.addEventListener("click", () => {
         items = [...sessionMistakes];
+        alreadyDone = 0;
+        bucketTotal = items.length;
         sessionMistakes = [];
         sessionStats = { correct: 0, total: 0 };
         idx = 0;
@@ -288,6 +292,8 @@ export async function renderPractice(root, ctx) {
           });
           if (bonus.items?.length) {
             items = bonus.items;
+            alreadyDone = 0;
+            bucketTotal = items.length;
             bonus.items.forEach((x) => seenIds.add(x.id));
             sessionMistakes = [];
             sessionStats = { correct: 0, total: 0 };
@@ -313,7 +319,9 @@ export async function renderPractice(root, ctx) {
     }
 
     const item = items[idx];
-    const progressPct = Math.round((idx / items.length) * 100);
+    const displayTotal = isRetryRound ? items.length : Math.max(alreadyDone + items.length, bucketTotal);
+    const displayCurrent = isRetryRound ? idx + 1 : Math.min(displayTotal, alreadyDone + idx + 1);
+    const progressPct = Math.round(((isRetryRound ? idx : alreadyDone + idx) / Math.max(1, displayTotal)) * 100);
     const nativeSentence = item.native_variant || item.target_text;
 
     root.innerHTML = `
@@ -322,7 +330,7 @@ export async function renderPractice(root, ctx) {
           <button class="btn ghost sm" id="exit-practice">← Выход</button>
           <div class="practice-progress-wrap">
             <div class="progress-track"><div class="progress-fill" style="width:${progressPct}%;"></div></div>
-            <span style="font-size:13px; font-weight:700; color:var(--text-secondary); font-variant-numeric:tabular-nums; white-space:nowrap;">${idx + 1} / ${items.length}</span>
+            <span style="font-size:13px; font-weight:700; color:var(--text-secondary); font-variant-numeric:tabular-nums; white-space:nowrap;">${displayCurrent} / ${displayTotal}</span>
           </div>
           <span class="pill ${isRetryRound ? "orange" : "blue"}">
             ${isRetryRound ? "🔁 Повтор ошибок" : escapeHtml(item.topic_title || item.error_category || "Практика")}
@@ -500,7 +508,9 @@ export async function renderPractice(root, ctx) {
     // Bind events
     root.querySelector("#exit-practice")?.addEventListener("click", () => {
       stopSpeaking();
-      navigate(topicId ? "courses" : "dashboard");
+      refresh({ silent: true }).catch(() => {});
+      if (topicId) navigate("courses", { topicId, step: "practice" });
+      else navigate("dashboard");
     });
 
     root.querySelectorAll("#mode-tabs .seg-btn").forEach((b) => {
@@ -519,6 +529,8 @@ export async function renderPractice(root, ctx) {
           });
           if (freshRes.items?.length) {
             items = freshRes.items;
+            alreadyDone = Number(freshRes.already_done || 0);
+            bucketTotal = Number(freshRes.bucket_total || items.length);
             freshRes.items.forEach((x) => seenIds.add(x.id));
             idx = 0;
             isRetryRound = false;

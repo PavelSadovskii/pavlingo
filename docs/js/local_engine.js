@@ -1227,11 +1227,21 @@ export const localEngine = {
       }
     }
 
+    const bucketTotal = pool.length;
+    let alreadyDone = 0;
+    if (topicId) {
+      const unfinished = pool.filter((e) => (e._cc || 0) === 0);
+      if (unfinished.length > 0) {
+        alreadyDone = bucketTotal - unfinished.length;
+        pool = unfinished;
+      }
+    }
+
     // Prioritize unseen/unmastered exercises, shuffle within same mastery tier
     pool.sort((a, b) => (a._cc - b._cc) || (Math.random() - 0.5));
     const fresh = pool.filter((e) => !excludeSet.has(e.id));
     const items = (fresh.length ? fresh : pool).slice(0, limit);
-    return { items, count: items.length };
+    return { items, count: items.length, already_done: alreadyDone, bucket_total: bucketTotal || items.length };
   },
 
   async generateMoreExercises({ language_code, topic_id = "", topic_title = "Academic English & AI", level = "B2", count = 5, exclude_ids = [] }) {

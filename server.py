@@ -806,14 +806,36 @@ class AppRequestHandler(BaseHTTPRequestHandler):
                                 return bucket
                     return rows_list
 
+                already_done = 0
+                bucket_total = 0
+
                 def _order_and_pick(rows_list: List[Any], is_topic_scope: bool) -> List[Dict[str, Any]]:
+                    nonlocal already_done, bucket_total
                     partitioned = _select_mode_partition(rows_list, practice_mode, is_topic_scope)
-                    # Sort by mastery ascending, randomized within the same mastery tier
-                    shuffled = list(partitioned)
-                    random.shuffle(shuffled)
-                    shuffled.sort(key=lambda r: int(r["cc"] or 0))
-                    fresh = [r for r in shuffled if r["id"] not in exclude_ids]
-                    chosen = (fresh if fresh else shuffled)[:limit]
+                    bucket_total = len(partitioned)
+                    if is_topic_scope:
+                        unfinished = [r for r in partitioned if int(r["cc"] or 0) == 0]
+                        done_cnt = len(partitioned) - len(unfinished)
+                        if unfinished:
+                            already_done = done_cnt
+                            shuffled = list(unfinished)
+                            random.shuffle(shuffled)
+                            fresh = [r for r in shuffled if r["id"] not in exclude_ids]
+                            chosen = (fresh if fresh else shuffled)[:limit]
+                        else:
+                            # All exercises in this bucket already completed -> full refresher round
+                            already_done = 0
+                            shuffled = list(partitioned)
+                            random.shuffle(shuffled)
+                            fresh = [r for r in shuffled if r["id"] not in exclude_ids]
+                            chosen = (fresh if fresh else shuffled)[:limit]
+                    else:
+                        # Sort by mastery ascending, randomized within the same mastery tier
+                        shuffled = list(partitioned)
+                        random.shuffle(shuffled)
+                        shuffled.sort(key=lambda r: int(r["cc"] or 0))
+                        fresh = [r for r in shuffled if r["id"] not in exclude_ids]
+                        chosen = (fresh if fresh else shuffled)[:limit]
                     out: List[Dict[str, Any]] = []
                     for r in chosen:
                         ed = dict(r)
@@ -891,7 +913,12 @@ class AppRequestHandler(BaseHTTPRequestHandler):
                     items = _order_and_pick(rows, False)
 
                 conn.close()
-                return self._send_json({"items": items, "count": len(items)})
+                return self._send_json({
+                    "items": items,
+                    "count": len(items),
+                    "already_done": already_done,
+                    "bucket_total": bucket_total or len(items),
+                })
 
             if path == "/api/srs/warmup":
                 limit = max(1, min(20, int((qs.get("limit") or ["7"])[0])))
