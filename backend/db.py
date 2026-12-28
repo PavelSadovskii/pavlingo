@@ -233,21 +233,25 @@ def init_db(db_path: str = DB_PATH) -> None:
 def seed_initial_content(db_path: str = DB_PATH) -> None:
     """Populate rich EN courses, expanded Oxford/Harvard units, JKU AI tracks, vocabulary, and DE starter pack idempotently."""
     from backend.seed_data.en_courses import EN_TOPICS, EN_EXERCISES
+    from backend.seed_data.en_a2_expanded import A2_EXTRA_TOPICS, A2_EXTRA_EXERCISES, A2_EXTRA_VOCABULARY
     from backend.seed_data.en_expanded_units import EXPANDED_EN_EXERCISES, EXPANDED_EN_TOPICS, EXPANDED_EN_VOCABULARY
     from backend.seed_data.en_collocations_idioms import EXPANDED_COLLOCATIONS_IDIOMS
     from backend.seed_data.en_extra_drills import EXTRA_DRILLS
+    from backend.seed_data.en_mega_drills_1 import MEGA_DRILLS_PART1
+    from backend.seed_data.en_mega_drills_2 import MEGA_DRILLS_PART2
     from backend.seed_data.en_lexical_units import LEXICAL_EXERCISES, LEXICAL_TOPICS, LEXICAL_VOCABULARY
     from backend.seed_data.en_c2_units import C2_EXERCISES, C2_TOPICS, C2_VOCABULARY
     from backend.seed_data.en_jku_ai import JKU_TOPICS, JKU_EXERCISES
     from backend.seed_data.en_vocab import EN_VOCABULARY
     from backend.seed_data.en_unit_vocab import UNIT_STARTER_VOCABULARY
     from backend.seed_data.en_oxford_decks import OXFORD_DECK_VOCABULARY
+    from backend.seed_data.en_oxford_mega import OXFORD_MEGA_VOCABULARY
     from backend.seed_data.de_starter import DE_TOPICS, DE_EXERCISES, DE_VOCABULARY
 
     conn = get_connection(db_path)
     cur = conn.cursor()
 
-    all_topics = EN_TOPICS + EXPANDED_EN_TOPICS + JKU_TOPICS + LEXICAL_TOPICS + C2_TOPICS + DE_TOPICS
+    all_topics = EN_TOPICS + A2_EXTRA_TOPICS + EXPANDED_EN_TOPICS + JKU_TOPICS + LEXICAL_TOPICS + C2_TOPICS + DE_TOPICS
     for idx, t in enumerate(all_topics):
         cur.execute(
             """
@@ -270,7 +274,18 @@ def seed_initial_content(db_path: str = DB_PATH) -> None:
             ),
         )
 
-    all_exercises = EN_EXERCISES + EXPANDED_EN_EXERCISES + JKU_EXERCISES + DE_EXERCISES + EXTRA_DRILLS + LEXICAL_EXERCISES + C2_EXERCISES
+    all_exercises = (
+        EN_EXERCISES
+        + A2_EXTRA_EXERCISES
+        + EXPANDED_EN_EXERCISES
+        + JKU_EXERCISES
+        + DE_EXERCISES
+        + EXTRA_DRILLS
+        + MEGA_DRILLS_PART1
+        + MEGA_DRILLS_PART2
+        + LEXICAL_EXERCISES
+        + C2_EXERCISES
+    )
     for ex in all_exercises:
         cur.execute(
             """
@@ -302,7 +317,18 @@ def seed_initial_content(db_path: str = DB_PATH) -> None:
             ),
         )
 
-    all_vocab = UNIT_STARTER_VOCABULARY + EN_VOCABULARY + EXPANDED_EN_VOCABULARY + EXPANDED_COLLOCATIONS_IDIOMS + LEXICAL_VOCABULARY + C2_VOCABULARY + OXFORD_DECK_VOCABULARY + DE_VOCABULARY
+    all_vocab = (
+        UNIT_STARTER_VOCABULARY
+        + A2_EXTRA_VOCABULARY
+        + EN_VOCABULARY
+        + EXPANDED_EN_VOCABULARY
+        + EXPANDED_COLLOCATIONS_IDIOMS
+        + LEXICAL_VOCABULARY
+        + C2_VOCABULARY
+        + OXFORD_DECK_VOCABULARY
+        + OXFORD_MEGA_VOCABULARY
+        + DE_VOCABULARY
+    )
     today_str = date.today().isoformat()
     for v in all_vocab:
         cur.execute(
@@ -716,7 +742,7 @@ def _merge_textbook_progress(local_raw: str, remote_raw: str) -> tuple[str, bool
                 changed = True
         else:
             nv = dict(lv)
-            for bkey in ("theory_read", "examples_seen", "quiz_passed", "writing_done", "vocab_studied"):
+            for bkey in ("theory_read", "examples_seen", "reading_done", "listening_done", "quiz_passed", "writing_done", "vocab_studied"):
                 if rv.get(bkey) and not nv.get(bkey):
                     nv[bkey] = True
                     changed = True
@@ -1117,6 +1143,33 @@ def merge_backup_data(payload: Dict[str, Any], db_path: str = DB_PATH) -> Dict[s
             cur.execute(
                 "INSERT INTO settings (key, value) VALUES ('textbook_progress_json', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
                 (merged_tp,),
+            )
+            merged_settings += 1
+
+    if "level_exams_json" in rem_settings:
+        try:
+            loc_ex = json.loads(loc_settings.get("level_exams_json", "{}") or "{}")
+            rem_ex = json.loads(rem_settings.get("level_exams_json", "{}") or "{}")
+        except Exception:
+            loc_ex, rem_ex = {}, {}
+        ex_changed = False
+        for eid, rv in (rem_ex or {}).items():
+            if not isinstance(rv, dict):
+                continue
+            lv = loc_ex.get(eid)
+            if not isinstance(lv, dict) or int(rv.get("best_pct") or 0) > int(lv.get("best_pct") or 0) or (rv.get("passed") and not lv.get("passed")):
+                loc_ex[eid] = {
+                    **(lv if isinstance(lv, dict) else {}),
+                    **rv,
+                    "passed": bool((lv or {}).get("passed") or rv.get("passed")),
+                    "best_pct": max(int((lv or {}).get("best_pct") or 0), int(rv.get("best_pct") or 0)),
+                    "attempts": max(int((lv or {}).get("attempts") or 0), int(rv.get("attempts") or 0)),
+                }
+                ex_changed = True
+        if ex_changed:
+            cur.execute(
+                "INSERT INTO settings (key, value) VALUES ('level_exams_json', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                (json.dumps(loc_ex, ensure_ascii=False),),
             )
             merged_settings += 1
 

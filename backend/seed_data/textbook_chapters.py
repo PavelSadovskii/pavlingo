@@ -918,48 +918,55 @@ from backend.seed_data.textbook_chapters_expanded import EXPANDED_TEXTBOOK_CHAPT
 TEXTBOOK_CHAPTERS.update(EXPANDED_TEXTBOOK_CHAPTERS)
 
 _UNIT_ORDER_OVERRIDES = {
-    # Part I: Foundation, Tenses, Modals & B1 Idiom Bridge (Units 1-7)
+    # Part I: Foundation, A2 Expansion, Tenses, Modals & B1 Idiom Bridge (Units 1-9)
     "en_a1_foundations": (1, "Часть I · База, Времена и Модальные (A1–B1)"),
     "en_a2_past_future": (2, "Часть I · База, Времена и Модальные (A1–B1)"),
-    "en_b1_perfect_vs_past": (3, "Часть I · База, Времена и Модальные (A1–B1)"),
-    "en_b1_continuous_narrative": (4, "Часть I · База, Времена и Модальные (A1–B1)"),
-    "en_b1_modals": (5, "Часть I · База, Времена и Модальные (A1–B1)"),
-    "en_b1_articles_preps": (6, "Часть I · База, Времена и Модальные (A1–B1)"),
-    "en_b1_idioms_bridge": (7, "Часть I · База, Времена и Модальные (A1–B1)"),
-    # Part II: Upper-Intermediate Grammar B2 & B2 Idiom Bridge (Units 8-13)
-    "en_b2_passive_causative": (8, "Часть II · Продвинутая грамматика B2 (Oxford Upper-Intermediate)"),
-    "en_b2_gerund_infinitive": (9, "Часть II · Продвинутая грамматика B2 (Oxford Upper-Intermediate)"),
-    "en_b2_relative_participle": (10, "Часть II · Продвинутая грамматика B2 (Oxford Upper-Intermediate)"),
-    "en_b2_conditionals": (11, "Часть II · Продвинутая грамматика B2 (Oxford Upper-Intermediate)"),
-    "en_b2_connectors": (12, "Часть II · Продвинутая грамматика B2 (Oxford Upper-Intermediate)"),
-    "en_b2_idioms": (13, "Часть II · Продвинутая грамматика B2 (Oxford Upper-Intermediate)"),
-    # Part III: Advanced C1 Mastery & C1 Idiom Bridge (Units 14-17)
-    "en_c1_inversion": (14, "Часть III · Мастерство C1 (Oxford Advanced & Harvard Style)"),
-    "en_c1_cleft_emphasis": (15, "Часть III · Мастерство C1 (Oxford Advanced & Harvard Style)"),
-    "en_c1_reported_hedging": (16, "Часть III · Мастерство C1 (Oxford Advanced & Harvard Style)"),
-    "en_c1_idioms_collocations": (17, "Часть III · Мастерство C1 (Oxford Advanced & Harvard Style)"),
-    # Part IV: JKU Linz AI & Academic English (Units 18-22)
-    "jku_ai_ml": (18, "Часть IV · Университетский трек JKU AI & Academic English"),
-    "jku_math": (19, "Часть IV · Университетский трек JKU AI & Academic English"),
-    "jku_stats": (20, "Часть IV · Университетский трек JKU AI & Academic English"),
-    "jku_algo_ds": (21, "Часть IV · Университетский трек JKU AI & Academic English"),
-    "jku_academic": (22, "Часть IV · Университетский трек JKU AI & Academic English"),
-    # Part V: Advanced Everyday, Study & Career Vocabulary (Units 23-26)
-    "en_lex_everyday_b2c1": (23, "Часть V · Продвинутая лексика для жизни, учёбы и карьеры (B2–C1)"),
-    "en_lex_career_it": (24, "Часть V · Продвинутая лексика для жизни, учёбы и карьеры (B2–C1)"),
-    "en_lex_debate_c1": (25, "Часть V · Продвинутая лексика для жизни, учёбы и карьеры (B2–C1)"),
-    "en_lex_study_life": (26, "Часть V · Продвинутая лексика для жизни, учёбы и карьеры (B2–C1)"),
-    # Part VI: C2 Proficiency Mastery (Units 27-30)
-    "en_c2_ellipsis_fronting": (27, "Часть VI · Мастерство C2 (Cambridge Proficiency CPE)"),
-    "en_c2_inversion_participles": (28, "Часть VI · Мастерство C2 (Cambridge Proficiency CPE)"),
-    "en_c2_nuance_modality": (29, "Часть VI · Мастерство C2 (Cambridge Proficiency CPE)"),
-    "en_c2_idioms_rhetoric": (30, "Часть VI · Мастерство C2 (Cambridge Proficiency CPE)"),
+    "en_a2_comparison_quantifiers": (3, "Часть I · База, Времена и Модальные (A1–B1)"),
+    "en_a2_everyday_situations": (4, "Часть I · База, Времена и Модальные (A1–B1)"),
+    "en_b1_perfect_vs_past": (5, "Часть I · База, Времена и Модальные (A1–B1)"),
+    "en_b1_continuous_narrative": (6, "Часть I · База, Времена и Модальные (A1–B1)"),
+    "en_b1_modals": (7, "Часть I · База, Времена и Модальные (A1–B1)"),
+    "en_b1_articles_preps": (8, "Часть I · База, Времена и Модальные (A1–B1)"),
+    "en_b1_idioms_bridge": (9, "Часть I · База, Времена и Модальные (A1–B1)"),
+    # Part II: Upper-Intermediate Grammar B2 & B2 Idiom Bridge (Units 10-15)
+    "en_b2_passive_causative": (10, "Часть II · Продвинутая грамматика B2 (Oxford Upper-Intermediate)"),
+    "en_b2_gerund_infinitive": (11, "Часть II · Продвинутая грамматика B2 (Oxford Upper-Intermediate)"),
+    "en_b2_relative_participle": (12, "Часть II · Продвинутая грамматика B2 (Oxford Upper-Intermediate)"),
+    "en_b2_conditionals": (13, "Часть II · Продвинутая грамматика B2 (Oxford Upper-Intermediate)"),
+    "en_b2_connectors": (14, "Часть II · Продвинутая грамматика B2 (Oxford Upper-Intermediate)"),
+    "en_b2_idioms": (15, "Часть II · Продвинутая грамматика B2 (Oxford Upper-Intermediate)"),
+    # Part III: Advanced C1 Mastery & C1 Idiom Bridge (Units 16-19)
+    "en_c1_inversion": (16, "Часть III · Мастерство C1 (Oxford Advanced & Harvard Style)"),
+    "en_c1_cleft_emphasis": (17, "Часть III · Мастерство C1 (Oxford Advanced & Harvard Style)"),
+    "en_c1_reported_hedging": (18, "Часть III · Мастерство C1 (Oxford Advanced & Harvard Style)"),
+    "en_c1_idioms_collocations": (19, "Часть III · Мастерство C1 (Oxford Advanced & Harvard Style)"),
+    # Part IV: JKU Linz AI & Academic English (Units 20-24)
+    "jku_ai_ml": (20, "Часть IV · Университетский трек JKU AI & Academic English"),
+    "jku_math": (21, "Часть IV · Университетский трек JKU AI & Academic English"),
+    "jku_stats": (22, "Часть IV · Университетский трек JKU AI & Academic English"),
+    "jku_algo_ds": (23, "Часть IV · Университетский трек JKU AI & Academic English"),
+    "jku_academic": (24, "Часть IV · Университетский трек JKU AI & Academic English"),
+    # Part V: Advanced Everyday, Study & Career Vocabulary (Units 25-28)
+    "en_lex_everyday_b2c1": (25, "Часть V · Продвинутая лексика для жизни, учёбы и карьеры (B2–C1)"),
+    "en_lex_career_it": (26, "Часть V · Продвинутая лексика для жизни, учёбы и карьеры (B2–C1)"),
+    "en_lex_debate_c1": (27, "Часть V · Продвинутая лексика для жизни, учёбы и карьеры (B2–C1)"),
+    "en_lex_study_life": (28, "Часть V · Продвинутая лексика для жизни, учёбы и карьеры (B2–C1)"),
+    # Part VI: C2 Proficiency Mastery (Units 29-32)
+    "en_c2_ellipsis_fronting": (29, "Часть VI · Мастерство C2 (Cambridge Proficiency CPE)"),
+    "en_c2_inversion_participles": (30, "Часть VI · Мастерство C2 (Cambridge Proficiency CPE)"),
+    "en_c2_nuance_modality": (31, "Часть VI · Мастерство C2 (Cambridge Proficiency CPE)"),
+    "en_c2_idioms_rhetoric": (32, "Часть VI · Мастерство C2 (Cambridge Proficiency CPE)"),
 }
 
+from backend.seed_data.en_a2_expanded import A2_EXTRA_CHAPTERS
 from backend.seed_data.en_lexical_units import LEXICAL_CHAPTERS
 from backend.seed_data.en_c2_units import C2_CHAPTERS
 from backend.seed_data.textbook_writing import TEXTBOOK_WRITING_TASKS, WRITING_LADDER_TIERS
+from backend.seed_data.textbook_reading import TEXTBOOK_READING
+from backend.seed_data.textbook_listening import TEXTBOOK_LISTENING
 from backend.seed_data.en_unit_vocab import build_unit_vocab_terms
+
+TEXTBOOK_CHAPTERS.update(A2_EXTRA_CHAPTERS)
 TEXTBOOK_CHAPTERS.update(LEXICAL_CHAPTERS)
 TEXTBOOK_CHAPTERS.update(C2_CHAPTERS)
 
@@ -969,9 +976,17 @@ for _tid, (_unum, _ptitle) in _UNIT_ORDER_OVERRIDES.items():
         TEXTBOOK_CHAPTERS[_tid]["part_title"] = _ptitle
 
 for _tid, _wtask in TEXTBOOK_WRITING_TASKS.items():
-    if _tid in TEXTBOOK_CHAPTERS:
+    if _tid in TEXTBOOK_CHAPTERS and "writing_task" not in TEXTBOOK_CHAPTERS[_tid]:
         TEXTBOOK_CHAPTERS[_tid]["writing_task"] = _wtask
 
-for _tid, _vterms in build_unit_vocab_terms().items():
+for _tid, _rtask in TEXTBOOK_READING.items():
     if _tid in TEXTBOOK_CHAPTERS:
+        TEXTBOOK_CHAPTERS[_tid]["reading"] = _rtask
+
+for _tid, _ltask in TEXTBOOK_LISTENING.items():
+    if _tid in TEXTBOOK_CHAPTERS:
+        TEXTBOOK_CHAPTERS[_tid]["listening"] = _ltask
+
+for _tid, _vterms in build_unit_vocab_terms().items():
+    if _tid in TEXTBOOK_CHAPTERS and "vocab_terms" not in TEXTBOOK_CHAPTERS[_tid]:
         TEXTBOOK_CHAPTERS[_tid]["vocab_terms"] = _vterms

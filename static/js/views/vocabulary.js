@@ -330,7 +330,17 @@ export async function renderVocabulary(root, ctx) {
       }
       const allDecks = Array.from(deckMap.entries()).map(([tag, list]) => {
         const isOxford = tag.startsWith("Oxford ");
-        const lvl = tag.includes("C1") ? "C1" : tag.includes("B1") && !tag.includes("B2") ? "B1" : tag.includes("B2") ? "B2" : (list[0]?.level || "B2");
+        const lvl = tag.includes("C2")
+          ? "C2"
+          : tag.includes("C1")
+          ? "C1"
+          : tag.includes("B2")
+          ? "B2"
+          : tag.includes("B1")
+          ? "B1"
+          : tag.includes("A2")
+          ? "A2"
+          : (list[0]?.level || "B2");
         const learned = list.filter((x) => Number(x.interval_days || 0) >= 7).length;
         const pct = list.length ? Math.round((learned / list.length) * 100) : 0;
         return { tag, list, isOxford, lvl, learned, total: list.length, pct };
@@ -366,9 +376,11 @@ export async function renderVocabulary(root, ctx) {
             oxfordDecks.length
               ? `<div class="segmented" id="oxford-lvl-filter">
                   <button class="seg-btn ${deckLevelFilter === "all" ? "active" : ""}" data-dlvl="all">Все (${oxfordDecks.length})</button>
+                  <button class="seg-btn ${deckLevelFilter === "A2" ? "active" : ""}" data-dlvl="A2">A2</button>
                   <button class="seg-btn ${deckLevelFilter === "B1" ? "active" : ""}" data-dlvl="B1">B1</button>
                   <button class="seg-btn ${deckLevelFilter === "B2" ? "active" : ""}" data-dlvl="B2">B2</button>
                   <button class="seg-btn ${deckLevelFilter === "C1" ? "active" : ""}" data-dlvl="C1">C1</button>
+                  <button class="seg-btn ${deckLevelFilter === "C2" ? "active" : ""}" data-dlvl="C2">C2</button>
                 </div>`
               : ""
           }
@@ -378,7 +390,7 @@ export async function renderVocabulary(root, ctx) {
           filteredOxford.length
             ? `
           <div class="section-title">
-            <span>🎓 Тематические колоды Oxford 3000 / 5000 (B1–C1)</span>
+            <span>🎓 Тематические колоды Oxford 3000 / 5000 (A2–C2)</span>
             <span class="pill indigo">Освоено ${oxLearned} / ${oxTotal} слов</span>
           </div>
           <div class="grid-3" style="margin-bottom:26px;">
@@ -387,7 +399,7 @@ export async function renderVocabulary(root, ctx) {
                 (d) => `
               <div class="card interactive" style="padding:17px; display:flex; flex-direction:column; gap:10px;" data-open-deck="${escapeHtml(d.tag)}">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                  <span class="pill ${d.lvl === "C1" ? "purple" : d.lvl === "B2" ? "indigo" : "blue"}">${escapeHtml(d.lvl)}</span>
+                  <span class="pill ${d.lvl === "C2" ? "orange" : d.lvl === "C1" ? "purple" : d.lvl === "B2" ? "indigo" : "blue"}">${escapeHtml(d.lvl)}</span>
                   <span style="font-size:12.5px; font-weight:700; color:var(--text-secondary);">${d.learned} / ${d.total} слов</span>
                 </div>
                 <strong style="font-size:16px; line-height:1.3;">${escapeHtml(d.tag.replace(/^Oxford [A-Z0-9–-]+\s*·\s*/i, ""))}</strong>
@@ -395,9 +407,9 @@ export async function renderVocabulary(root, ctx) {
                   ${escapeHtml(d.list.slice(0, 5).map((x) => x.term).join(", "))}…
                 </div>
                 <div class="progress-track"><div class="progress-fill ${d.pct >= 100 ? "green" : ""}" style="width:${d.pct}%;"></div></div>
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:2px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-top:2px;">
                   <button type="button" class="btn primary sm" data-quick-deck-qz="${escapeHtml(d.tag)}">🚀 Учить Quizlet</button>
-                  <span style="font-size:12px; color:var(--text-tertiary);">Открыть слова →</span>
+                  <span style="font-size:12px; color:var(--text-tertiary); white-space:nowrap;">Слова →</span>
                 </div>
               </div>`
               )

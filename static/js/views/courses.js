@@ -1,6 +1,7 @@
 import { api } from "../api.js";
 import { ICONS } from "../icons.js";
-import { speakText, stopSpeaking } from "../speech.js";
+import { LEVEL_EXAMS_CONFIG, loadLevelExamResults, mountLevelExam } from "../level_exam.js";
+import { playDialogueSequence, speakText, stopSpeaking } from "../speech.js";
 import { getWordStatusBadge, mountUnitQuizlet } from "../unit_quizlet.js";
 import { syncWidgetToGist } from "../widget_sync.js";
 
@@ -140,16 +141,30 @@ function highlightPhrase(sentence = "", highlight = "") {
   return out;
 }
 
+function renderClickableReadingText(text = "", ctxIdx = 0) {
+  return String(text || "")
+    .split(/([A-Za-zÄÖÜäöüß'-]+)/)
+    .map((tok) => {
+      if (/^[A-Za-zÄÖÜäöüß'-]{2,}$/.test(tok)) {
+        return `<span class="tb-click-word" data-cw="${escapeHtml(tok)}" data-cw-ctx="${ctxIdx}">${escapeHtml(tok)}</span>`;
+      }
+      return escapeHtml(tok);
+    })
+    .join("");
+}
+
 export const STEP_LABELS = {
   theory: "Теория",
   vocab: "Слова",
   examples: "Примеры",
+  reading: "Чтение",
+  listening: "Аудирование",
   quiz: "Проверка",
   practice: "Практика",
   writing: "Письмо",
 };
 
-const VALID_STEPS = new Set(["theory", "vocab", "examples", "quiz", "practice", "writing"]);
+const VALID_STEPS = new Set(["theory", "vocab", "examples", "reading", "listening", "quiz", "practice", "writing"]);
 
 const WRITING_LADDER_TIERS = [
   { tier: 1, short: "1. Фраза → 1 предл." },
@@ -593,6 +608,32 @@ export async function renderCourses(root, ctx) {
   let writingDraftTopicId = null;
   let quizletActiveMode = null;
   let quizletCleanup = null;
+  let readingAnswers = {};
+  let readingShowRu = false;
+  let listeningAnswers = {};
+  let listeningShowScript = false;
+  let listeningShowRu = false;
+  let listeningPlaying = false;
+  let listeningActiveTurn = -1;
+  let listeningRate = 1.0;
+  let listeningDialogueCtrl = null;
+  let activeExamCfg = null;
+  let examCleanup = null;
+
+  const stopListeningAudio = () => {
+    if (listeningDialogueCtrl) {
+      listeningDialogueCtrl.stop();
+      listeningDialogueCtrl = null;
+    }
+    listeningPlaying = false;
+    listeningActiveTurn = -1;
+    stopSpeaking();
+  };
+
+  ctx.onCleanup(() => {
+    stopListeningAudio();
+    if (examCleanup) examCleanup();
+  });
 
   // Ordered textbook units
   const getOrderedTopics = () =>
@@ -614,7 +655,7 @@ export async function renderCourses(root, ctx) {
   }
 
   async function goStep(stepName) {
-    stopSpeaking();
+    stopListeningAudio();
     if (quizletCleanup) {
       quizletCleanup();
       quizletCleanup = null;
@@ -629,6 +670,12 @@ export async function renderCourses(root, ctx) {
   }
 
   async function openChapter(topicId, step = "theory") {
+    stopListeningAudio();
+    if (examCleanup) {
+      examCleanup();
+      examCleanup = null;
+    }
+    activeExamCfg = null;
     if (quizletCleanup) {
       quizletCleanup();
       quizletCleanup = null;
@@ -637,6 +684,11 @@ export async function renderCourses(root, ctx) {
     selectedTopicId = topicId;
     activeStep = VALID_STEPS.has(step) ? step : "theory";
     quizAnswers = {};
+    readingAnswers = {};
+    readingShowRu = false;
+    listeningAnswers = {};
+    listeningShowScript = false;
+    listeningShowRu = false;
     activeQuizQuestions = null;
     quizVariantNum = 1;
     usedQuizKeys = new Set();
@@ -657,7 +709,33 @@ export async function renderCourses(root, ctx) {
     const orderedTopics = getOrderedTopics();
 
     // =========================================================================
-    // VIEW B: SINGLE TEXTBOOK CHAPTER (4-STEP OXFORD / HARVARD LESSON FLOW)
+    // VIEW C: CEFR LEVEL MASTERY EXAM
+    // =========================================================================
+    if (activeExamCfg) {
+      root.innerHTML = `<div id="tb-level-exam-stage"></div>`;
+      const stage = root.querySelector("#tb-level-exam-stage");
+      const matchingTopics = orderedTopics.filter((t) => activeExamCfg.levelsMatch.includes(t.level));
+      if (examCleanup) examCleanup();
+      examCleanup = await mountLevelExam(stage, {
+        examCfg: activeExamCfg,
+        topicsForLevel: matchingTopics,
+        lang,
+        settings,
+        onExit: async () => {
+          if (examCleanup) { examCleanup(); examCleanup = null; }
+          activeExamCfg = null;
+          await draw();
+          scrollTopNow();
+        },
+        onOpenTopic: (tid) => openChapter(tid, "theory"),
+        onStatsChanged: () => refresh({ silent: true }).catch(() => {}),
+        toast,
+      });
+      return;
+    }
+
+    // =========================================================================
+    // VIEW B: SINGLE TEXTBOOK CHAPTER (OXFORD / CAMBRIDGE FULL LESSON FLOW)
     // =========================================================================
     if (selectedTopicId) {
       if (!loadedTopic || loadedTopic.id !== selectedTopicId) {
@@ -690,10 +768,15 @@ export async function renderCourses(root, ctx) {
       const prevTopic = curOrderIdx > 0 ? orderedTopics[curOrderIdx - 1] : null;
       const nextTopic = curOrderIdx >= 0 && curOrderIdx < orderedTopics.length - 1 ? orderedTopics[curOrderIdx + 1] : null;
 
+      const hasReading = Boolean(ch.reading?.paragraphs?.length);
+      const hasListening = Boolean(ch.listening?.turns?.length);
+
       const rawSteps = [
         { id: "theory", label: "Теория", icon: "📖", done: Boolean(tProg.theory_read) },
         ...(hasVocab ? [{ id: "vocab", label: `Слова (${learnedVocabCount}/${unitVocab.length})`, icon: "🃏", done: learnedVocabCount >= unitVocab.length }] : []),
         { id: "examples", label: `Примеры (${(ch.examples || []).length})`, icon: "💬", done: Boolean(tProg.examples_seen) },
+        ...(hasReading ? [{ id: "reading", label: "Чтение", icon: "📰", done: Boolean(tProg.reading_done) }] : []),
+        ...(hasListening ? [{ id: "listening", label: "Аудирование", icon: "🎧", done: Boolean(tProg.listening_done) }] : []),
         ...(hasQuiz ? [{ id: "quiz", label: `Проверка (${curQuizList.length})`, icon: "✅", done: Boolean(tProg.quiz_passed) }] : []),
         { id: "practice", label: `Практика (${doneExCount}/${totalExCount})`, icon: "⌨️", done: totalExCount > 0 && doneExCount >= totalExCount },
         { id: "writing", label: `Письмо (Ст. ${wt.tier})`, icon: "✍️", done: Boolean(tProg.writing_done || topic.latest_writing) },
@@ -701,6 +784,8 @@ export async function renderCourses(root, ctx) {
       const steps = rawSteps.map((s, i) => ({ ...s, num: i + 1 }));
 
       if (activeStep === "vocab" && !hasVocab) activeStep = "examples";
+      if (activeStep === "reading" && !hasReading) activeStep = hasListening ? "listening" : hasQuiz ? "quiz" : "practice";
+      if (activeStep === "listening" && !hasListening) activeStep = hasQuiz ? "quiz" : "practice";
       if (activeStep === "quiz" && !hasQuiz) activeStep = "practice";
 
       let stepHtml = "";
@@ -899,7 +984,262 @@ export async function renderCourses(root, ctx) {
             <div class="tb-step-footer">
               <button class="btn ghost" id="tb-back-theory">← Назад к теории</button>
               <button class="btn primary lg" id="tb-go-quiz-or-practice">
-                ${hasQuiz ? `Далее: Быстрая проверка (${ch.concept_checks.length}) →` : `Далее: Перейти к практике →`}
+                ${hasReading ? `Далее: 📰 Чтение (Reading) →` : hasListening ? `Далее: 🎧 Аудирование →` : hasQuiz ? `Далее: Быстрая проверка (${ch.concept_checks.length}) →` : `Далее: Перейти к практике →`}
+              </button>
+            </div>
+          </div>`;
+      } else if (activeStep === "reading" && hasReading) {
+        const rd = ch.reading;
+        const rQs = rd.questions || [];
+        const rAnswered = Object.keys(readingAnswers).length;
+        const rCorrect = rQs.filter((q, i) => readingAnswers[i] === q.correct_idx).length;
+        const rAllDone = rQs.length > 0 && rAnswered >= rQs.length;
+
+        stepHtml = `
+          <div class="tb-article">
+            <section class="card tb-section">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+                <div>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:6px;">
+                    <span class="pill indigo">${escapeHtml(rd.genre || "📰 Статья")}</span>
+                    <span class="pill purple">${escapeHtml(rd.cefr || topic.level)}</span>
+                    <span class="pill blue">⏱ ~${rd.reading_time_min || 2} мин</span>
+                    ${tProg.reading_done ? `<span class="pill green">✓ Прочитано</span>` : ""}
+                  </div>
+                  <h2 style="margin:0 0 6px; font-size:21px; letter-spacing:-0.02em;">${escapeHtml(rd.title)}</h2>
+                  ${rd.intro_ru ? `<p style="margin:0; font-size:13.5px; color:var(--text-secondary); line-height:1.45;">${escapeHtml(rd.intro_ru)}</p>` : ""}
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button type="button" class="chip-btn" id="tb-read-all-audio">🔊 Озвучить текст</button>
+                  <button type="button" class="chip-btn" id="tb-toggle-reading-ru">${readingShowRu ? "🙈 Скрыть перевод" : "🇷🇺 Перевод абзацев"}</button>
+                </div>
+              </div>
+
+              <div style="font-size:12px; color:var(--text-tertiary); margin-bottom:12px;">
+                💡 Нажми на <strong>любое незнакомое слово</strong> в тексте — оно прозвучит и откроется карточка быстрого добавления в SRS-словарь.
+              </div>
+
+              <div class="tb-reading-body">
+                ${(rd.paragraphs || [])
+                  .map(
+                    (p, pIdx) => `
+                  <div class="tb-reading-para">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                      <p class="tb-reading-en" style="margin:0;">${renderClickableReadingText(p.en, pIdx)}</p>
+                      <button type="button" class="chip-btn" data-say-rpara="${pIdx}" style="padding:3px 8px; flex-shrink:0;" title="Озвучить абзац">🔊</button>
+                    </div>
+                    ${readingShowRu && p.ru ? `<p class="tb-reading-ru">${escapeHtml(p.ru)}</p>` : ""}
+                  </div>`
+                  )
+                  .join("")}
+              </div>
+
+              ${
+                (rd.key_words || []).length
+                  ? `<div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border-hairline);">
+                      <div style="font-size:12.5px; font-weight:700; color:var(--text-tertiary); text-transform:uppercase; margin-bottom:8px;">📌 Ключевые слова из текста (в 1 клик → в словарь SRS)</div>
+                      <div style="display:flex; flex-wrap:wrap; gap:7px;">
+                        ${rd.key_words
+                          .map(
+                            (kw, kwIdx) => `<button type="button" class="chip-btn" data-save-rkw="${kwIdx}"><strong>+ ${escapeHtml(kw.term)}</strong> <span style="opacity:0.75;">— ${escapeHtml(kw.ru)}</span></button>`
+                          )
+                          .join("")}
+                      </div>
+                    </div>`
+                  : ""
+              }
+            </section>
+
+            ${
+              rQs.length
+                ? `<section class="card tb-section">
+                    <div class="section-title" style="margin-bottom:6px;">
+                      <span>Вопросы на понимание текста (Reading Comprehension)</span>
+                      <span class="pill ${rAllDone ? (rCorrect === rQs.length ? "green" : "orange") : "blue"}">
+                        ${rAnswered} / ${rQs.length}${rAllDone ? ` • Верно: ${rCorrect}/${rQs.length}` : ""}
+                      </span>
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:14px; margin-top:10px;">
+                      ${rQs
+                        .map((q, qIdx) => {
+                          const chosen = readingAnswers[qIdx];
+                          const isAns = chosen !== undefined;
+                          return `
+                            <div class="tb-quiz-card">
+                              <div class="tb-quiz-q">${qIdx + 1}. ${escapeHtml(q.question)}</div>
+                              <div class="tb-quiz-opts">
+                                ${q.options
+                                  .map((opt, oIdx) => {
+                                    let cls = "dq-choice-btn";
+                                    if (isAns) {
+                                      if (oIdx === q.correct_idx) cls += " correct";
+                                      else if (oIdx === chosen) cls += " wrong";
+                                    }
+                                    return `<button type="button" class="${cls}" data-rq-q="${qIdx}" data-rq-o="${oIdx}" ${isAns ? "disabled" : ""}><span class="dq-choice-num">${String.fromCharCode(65 + oIdx)}</span><span>${escapeHtml(opt)}</span></button>`;
+                                  })
+                                  .join("")}
+                              </div>
+                              ${
+                                isAns
+                                  ? `<div class="tb-quiz-explain ${chosen === q.correct_idx ? "ok" : "err"}">
+                                      <strong>${chosen === q.correct_idx ? "✅ Верно!" : "❌ Не совсем."}</strong> ${escapeHtml(q.explanation_ru || "")}
+                                    </div>`
+                                  : ""
+                              }
+                            </div>`;
+                        })
+                        .join("")}
+                    </div>
+                  </section>`
+                : ""
+            }
+
+            <div class="tb-step-footer">
+              <button class="btn ghost" id="tb-reading-back">← К примерам</button>
+              <button class="btn primary lg" id="tb-reading-next">
+                ${hasListening ? "Далее: 🎧 Аудирование (2 голоса) →" : hasQuiz ? "Далее: ✅ Проверка →" : "Далее: ⌨️ Практика →"}
+              </button>
+            </div>
+          </div>`;
+      } else if (activeStep === "listening" && hasListening) {
+        const lst = ch.listening;
+        const lQs = lst.questions || [];
+        const lAnswered = Object.keys(listeningAnswers).length;
+        const lCorrect = lQs.filter((q, i) => listeningAnswers[i] === q.correct_idx).length;
+        const lAllDone = lQs.length > 0 && lAnswered >= lQs.length;
+        const speakerById = Object.fromEntries((lst.speakers || []).map((s) => [s.id, s]));
+        const curTurnObj = listeningActiveTurn >= 0 ? (lst.turns || [])[listeningActiveTurn] : null;
+        const curSpeaker = curTurnObj ? speakerById[curTurnObj.speaker] : null;
+
+        stepHtml = `
+          <div class="tb-article">
+            <section class="card tb-section">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+                <div>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:6px;">
+                    <span class="pill purple">${escapeHtml(lst.format || "🎙 Диалог")}</span>
+                    <span class="pill indigo">${escapeHtml(lst.cefr || topic.level)}</span>
+                    <span class="pill blue">👥 ${(lst.speakers || []).map((s) => `${s.name} (${s.accent === "en-GB" ? "UK" : s.accent === "en-US" ? "US" : s.accent || ""})`).join(" & ")}</span>
+                    ${tProg.listening_done ? `<span class="pill green">✓ Пройдено</span>` : ""}
+                  </div>
+                  <h2 style="margin:0 0 6px; font-size:21px; letter-spacing:-0.02em;">${escapeHtml(lst.title)}</h2>
+                  <p style="margin:0; font-size:13.5px; color:var(--text-secondary); line-height:1.45;">${escapeHtml(lst.context_ru || "")}</p>
+                </div>
+              </div>
+
+              <!-- Multi-Voice Audio Player Card -->
+              <div class="tb-listening-player">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                  <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                    <button type="button" class="btn ${listeningPlaying ? "danger" : "primary"} lg" id="tb-lst-play-btn">
+                      ${listeningPlaying ? "⏹ Остановить диалог" : "▶ Слушать диалог (2 голоса)"}
+                    </button>
+                    <div style="display:flex; gap:5px; align-items:center;">
+                      ${[0.85, 1.0, 1.15]
+                        .map(
+                          (spd) => `<button type="button" class="chip-btn ${listeningRate === spd ? "active" : ""}" data-lst-rate="${spd}">${spd === 0.85 ? "🐢 0.85x" : spd === 1.0 ? "1.0x" : "⚡ 1.15x"}</button>`
+                        )
+                        .join("")}
+                    </div>
+                  </div>
+                  <div id="tb-lst-live-status" style="font-size:13px; font-weight:600; color:var(--accent);">
+                    ${
+                      listeningPlaying && curSpeaker
+                        ? `🎙 Говорит ${escapeHtml(curSpeaker.name)} · реплика ${listeningActiveTurn + 1} / ${(lst.turns || []).length}`
+                        : `🎧 ${(lst.turns || []).length} реплик · совет: сначала послушай без текста!`
+                    }
+                  </div>
+                </div>
+
+                <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+                  <button type="button" class="btn secondary sm" id="tb-lst-toggle-script">
+                    ${listeningShowScript ? "🙈 Скрыть скрипт диалога" : "📄 Показать скрипт диалога"}
+                  </button>
+                  ${
+                    listeningShowScript
+                      ? `<button type="button" class="chip-btn" id="tb-lst-toggle-ru">${listeningShowRu ? "🙈 Скрыть перевод" : "🇷🇺 Показать перевод"}</button>`
+                      : ""
+                  }
+                </div>
+
+                ${
+                  listeningShowScript
+                    ? `<div class="tb-dialogue-script" id="tb-dialogue-script-list">
+                        <div style="font-size:12px; color:var(--text-tertiary); margin-bottom:6px;">
+                          💡 Нажми на 🔊 у реплики, чтобы слушать с этого места, или кликни по любому слову → в словарь (SRS).
+                        </div>
+                        ${(lst.turns || [])
+                          .map((tr, tIdx) => {
+                            const sp = speakerById[tr.speaker] || { name: tr.speaker, role: "" };
+                            const isB = tr.speaker === "B";
+                            const isActive = listeningActiveTurn === tIdx;
+                            return `
+                              <div class="tb-turn-row ${isB ? "speaker-b" : "speaker-a"} ${isActive ? "speaking" : ""}" data-turn-row="${tIdx}">
+                                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
+                                  <span style="font-size:12px; font-weight:800; color:${isB ? "var(--purple)" : "var(--accent)"};">
+                                    ${escapeHtml(sp.name)}${sp.role ? ` · ${escapeHtml(sp.role)}` : ""}
+                                  </span>
+                                  <button type="button" class="chip-btn" data-lst-from="${tIdx}" style="padding:2px 8px; font-size:11.5px;">🔊 с этой реплики</button>
+                                </div>
+                                <div class="tb-turn-text">${renderClickableReadingText(tr.text, tIdx)}</div>
+                                ${listeningShowRu && tr.ru ? `<div class="tb-turn-ru">${escapeHtml(tr.ru)}</div>` : ""}
+                              </div>`;
+                          })
+                          .join("")}
+                      </div>`
+                    : ""
+                }
+              </div>
+            </section>
+
+            ${
+              lQs.length
+                ? `<section class="card tb-section">
+                    <div class="section-title" style="margin-bottom:6px;">
+                      <span>Вопросы на понимание на слух (Listening Comprehension)</span>
+                      <span class="pill ${lAllDone ? (lCorrect === lQs.length ? "green" : "orange") : "blue"}">
+                        ${lAnswered} / ${lQs.length}${lAllDone ? ` • Верно: ${lCorrect}/${lQs.length}` : ""}
+                      </span>
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:14px; margin-top:10px;">
+                      ${lQs
+                        .map((q, qIdx) => {
+                          const chosen = listeningAnswers[qIdx];
+                          const isAns = chosen !== undefined;
+                          return `
+                            <div class="tb-quiz-card">
+                              <div class="tb-quiz-q">${qIdx + 1}. ${escapeHtml(q.question)}</div>
+                              <div class="tb-quiz-opts">
+                                ${q.options
+                                  .map((opt, oIdx) => {
+                                    let cls = "dq-choice-btn";
+                                    if (isAns) {
+                                      if (oIdx === q.correct_idx) cls += " correct";
+                                      else if (oIdx === chosen) cls += " wrong";
+                                    }
+                                    return `<button type="button" class="${cls}" data-lq-q="${qIdx}" data-lq-o="${oIdx}" ${isAns ? "disabled" : ""}><span class="dq-choice-num">${String.fromCharCode(65 + oIdx)}</span><span>${escapeHtml(opt)}</span></button>`;
+                                  })
+                                  .join("")}
+                              </div>
+                              ${
+                                isAns
+                                  ? `<div class="tb-quiz-explain ${chosen === q.correct_idx ? "ok" : "err"}">
+                                      <strong>${chosen === q.correct_idx ? "✅ Верно!" : "❌ Не совсем."}</strong> ${escapeHtml(q.explanation_ru || "")}
+                                    </div>`
+                                  : ""
+                              }
+                            </div>`;
+                        })
+                        .join("")}
+                    </div>
+                  </section>`
+                : ""
+            }
+
+            <div class="tb-step-footer">
+              <button class="btn ghost" id="tb-lst-back">${hasReading ? "← К чтению" : "← К примерам"}</button>
+              <button class="btn primary lg" id="tb-lst-next">
+                ${hasQuiz ? "Далее: ✅ Проверка →" : "Далее: ⌨️ Практика →"}
               </button>
             </div>
           </div>`;
@@ -1430,8 +1770,207 @@ export async function renderCourses(root, ctx) {
           syncWidgetToGist(lang).catch(() => {});
           toast("✓ Примеры изучены (+2 задания в зачёт дня!)");
         }
-        await goStep(hasQuiz ? "quiz" : "practice");
+        await goStep(hasReading ? "reading" : hasListening ? "listening" : hasQuiz ? "quiz" : "practice");
       });
+
+      // Reading Lab bindings
+      if (activeStep === "reading" && hasReading) {
+        const rd = ch.reading;
+        root.querySelector("#tb-read-all-audio")?.addEventListener("click", () => {
+          const fullText = (rd.paragraphs || []).map((p) => p.en).join(" ");
+          say(fullText, ttsRate);
+        });
+        root.querySelector("#tb-toggle-reading-ru")?.addEventListener("click", () => {
+          readingShowRu = !readingShowRu;
+          draw();
+        });
+        root.querySelectorAll("[data-say-rpara]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const p = (rd.paragraphs || [])[Number(btn.getAttribute("data-say-rpara"))];
+            if (p) say(p.en, ttsRate);
+          });
+        });
+        root.querySelectorAll("[data-save-rkw]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const kw = (rd.key_words || [])[Number(btn.getAttribute("data-save-rkw"))];
+            if (!kw) return;
+            try {
+              const ctxPara = (rd.paragraphs || []).find((p) => p.en.toLowerCase().includes(kw.term.toLowerCase())) || rd.paragraphs?.[0];
+              await api.addVocab({
+                language_code: lang,
+                term: kw.term,
+                translation_ru: kw.ru,
+                topic_tag: topic.category || topic.title,
+                example_target: ctxPara?.en || "",
+                example_ru: ctxPara?.ru || "",
+                level: rd.cefr || topic.level,
+              });
+              btn.innerHTML = `✓ ${escapeHtml(kw.term)}`;
+              btn.disabled = true;
+              toast(`«${kw.term}» добавлено в словарь (SRS)!`);
+            } catch (err) {
+              toast(`Ошибка: ${err.message}`);
+            }
+          });
+        });
+        root.querySelectorAll(".tb-reading-en .tb-click-word").forEach((sp) => {
+          sp.addEventListener("click", () => {
+            const word = sp.getAttribute("data-cw") || "";
+            const pIdx = Number(sp.getAttribute("data-cw-ctx") || 0);
+            const para = (rd.paragraphs || [])[pIdx];
+            say(word, ttsRate);
+            openWordModal({
+              term: word,
+              translation_ru: "",
+              topic_tag: topic.category || topic.title,
+              example_target: para?.en || "",
+            });
+          });
+        });
+        root.querySelectorAll("[data-rq-q]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const qIdx = Number(btn.getAttribute("data-rq-q"));
+            const oIdx = Number(btn.getAttribute("data-rq-o"));
+            if (readingAnswers[qIdx] !== undefined) return;
+            readingAnswers[qIdx] = oIdx;
+            const rQs = rd.questions || [];
+            const isOk = oIdx === rQs[qIdx]?.correct_idx;
+            api.logActivity({ language_code: lang, xp: isOk ? 6 : 2, drills: 1, minutes: 0.6 })
+              .then(() => { refresh({ silent: true }).catch(() => {}); syncWidgetToGist(lang).catch(() => {}); })
+              .catch(() => {});
+            if (Object.keys(readingAnswers).length >= rQs.length) {
+              await saveTopicStepProgress(settings, topic.id, { reading_done: true });
+              toast("✓ Чтение главы завершено!");
+            }
+            draw();
+          });
+        });
+        root.querySelector("#tb-reading-back")?.addEventListener("click", () => goStep("examples"));
+        root.querySelector("#tb-reading-next")?.addEventListener("click", async () => {
+          await saveTopicStepProgress(settings, topic.id, { reading_done: true });
+          await goStep(hasListening ? "listening" : hasQuiz ? "quiz" : "practice");
+        });
+      }
+
+      // Multi-Voice Listening Lab bindings
+      if (activeStep === "listening" && hasListening) {
+        const lst = ch.listening;
+        const speakerById = Object.fromEntries((lst.speakers || []).map((s) => [s.id, s]));
+        const updateLiveListeningUI = (turnIdx, isDone = false) => {
+          const statusEl = root.querySelector("#tb-lst-live-status");
+          const playBtn = root.querySelector("#tb-lst-play-btn");
+          if (isDone) {
+            if (statusEl) statusEl.textContent = `✓ Диалог прослушан (${(lst.turns || []).length} реплик)`;
+            if (playBtn) {
+              playBtn.textContent = "▶ Слушать диалог (2 голоса)";
+              playBtn.classList.remove("danger");
+              playBtn.classList.add("primary");
+            }
+            root.querySelectorAll("[data-turn-row]").forEach((r) => r.classList.remove("speaking"));
+            return;
+          }
+          const tr = (lst.turns || [])[turnIdx];
+          const sp = tr ? speakerById[tr.speaker] : null;
+          if (statusEl && sp) {
+            statusEl.textContent = `🎙 Говорит ${sp.name} · реплика ${turnIdx + 1} / ${(lst.turns || []).length}`;
+          }
+          root.querySelectorAll("[data-turn-row]").forEach((r) => {
+            const match = Number(r.getAttribute("data-turn-row")) === turnIdx;
+            r.classList.toggle("speaking", match);
+          });
+        };
+
+        const startDialogueFrom = (startIndex = 0) => {
+          stopListeningAudio();
+          listeningPlaying = true;
+          listeningActiveTurn = startIndex;
+          const playBtn = root.querySelector("#tb-lst-play-btn");
+          if (playBtn) {
+            playBtn.textContent = "⏹ Остановить диалог";
+            playBtn.classList.remove("primary");
+            playBtn.classList.add("danger");
+          }
+          listeningDialogueCtrl = playDialogueSequence(lst.turns || [], lst.speakers || [], {
+            lang,
+            rate: listeningRate,
+            startIndex,
+            onTurnStart: (tIdx) => {
+              listeningActiveTurn = tIdx;
+              updateLiveListeningUI(tIdx, false);
+            },
+            onComplete: () => {
+              listeningPlaying = false;
+              listeningActiveTurn = -1;
+              listeningDialogueCtrl = null;
+              updateLiveListeningUI(-1, true);
+            },
+          });
+        };
+
+        root.querySelector("#tb-lst-play-btn")?.addEventListener("click", () => {
+          if (listeningPlaying) {
+            stopListeningAudio();
+            updateLiveListeningUI(-1, true);
+          } else {
+            startDialogueFrom(0);
+          }
+        });
+        root.querySelectorAll("[data-lst-rate]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            listeningRate = Number(btn.getAttribute("data-lst-rate") || 1.0);
+            if (listeningPlaying) startDialogueFrom(Math.max(0, listeningActiveTurn));
+            else draw();
+          });
+        });
+        root.querySelector("#tb-lst-toggle-script")?.addEventListener("click", () => {
+          listeningShowScript = !listeningShowScript;
+          draw();
+        });
+        root.querySelector("#tb-lst-toggle-ru")?.addEventListener("click", () => {
+          listeningShowRu = !listeningShowRu;
+          draw();
+        });
+        root.querySelectorAll("[data-lst-from]").forEach((btn) => {
+          btn.addEventListener("click", () => startDialogueFrom(Number(btn.getAttribute("data-lst-from") || 0)));
+        });
+        root.querySelectorAll(".tb-turn-text .tb-click-word").forEach((sp) => {
+          sp.addEventListener("click", () => {
+            const word = sp.getAttribute("data-cw") || "";
+            const tIdx = Number(sp.getAttribute("data-cw-ctx") || 0);
+            const tr = (lst.turns || [])[tIdx];
+            say(word, ttsRate);
+            openWordModal({
+              term: word,
+              translation_ru: "",
+              topic_tag: topic.category || topic.title,
+              example_target: tr?.text || "",
+            });
+          });
+        });
+        root.querySelectorAll("[data-lq-q]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const qIdx = Number(btn.getAttribute("data-lq-q"));
+            const oIdx = Number(btn.getAttribute("data-lq-o"));
+            if (listeningAnswers[qIdx] !== undefined) return;
+            listeningAnswers[qIdx] = oIdx;
+            const lQs = lst.questions || [];
+            const isOk = oIdx === lQs[qIdx]?.correct_idx;
+            api.logActivity({ language_code: lang, xp: isOk ? 6 : 2, drills: 1, minutes: 0.6 })
+              .then(() => { refresh({ silent: true }).catch(() => {}); syncWidgetToGist(lang).catch(() => {}); })
+              .catch(() => {});
+            if (Object.keys(listeningAnswers).length >= lQs.length) {
+              await saveTopicStepProgress(settings, topic.id, { listening_done: true });
+              toast("✓ Аудирование главы пройдено!");
+            }
+            draw();
+          });
+        });
+        root.querySelector("#tb-lst-back")?.addEventListener("click", () => goStep(hasReading ? "reading" : "examples"));
+        root.querySelector("#tb-lst-next")?.addEventListener("click", async () => {
+          await saveTopicStepProgress(settings, topic.id, { listening_done: true });
+          await goStep(hasQuiz ? "quiz" : "practice");
+        });
+      }
 
       // Concept Check Quiz
       root.querySelectorAll("[data-quiz-q]").forEach((btn) => {
@@ -1786,18 +2325,24 @@ export async function renderCourses(root, ctx) {
         : activeTrack === "idioms"
         ? topics.filter(isIdiomUnit)
         : activeTrack === "cefr"
-        ? topics.filter((t) => (t.unit_number ? t.unit_number <= 7 : t.track === "cefr"))
+        ? topics.filter((t) => (t.unit_number ? t.unit_number <= 9 : t.track === "cefr"))
         : activeTrack === "grammar"
-        ? topics.filter((t) => (t.unit_number ? t.unit_number >= 8 && t.unit_number <= 17 : t.track === "grammar"))
+        ? topics.filter((t) => (t.unit_number ? t.unit_number >= 10 && t.unit_number <= 19 : t.track === "grammar"))
         : topics.filter((t) => t.track === activeTrack);
 
-    // Compute overall chapter completion (theory + quiz + exercises)
+    const examResults = loadLevelExamResults(settings);
+    const availableExams = lang === "en" ? LEVEL_EXAMS_CONFIG.filter((ex) => topics.some((t) => ex.levelsMatch.includes(t.level))) : [];
+    const passedExamsCount = availableExams.filter((ex) => examResults[ex.id]?.passed).length;
+
+    // Compute overall chapter completion (theory + reading + listening + quiz + exercises)
     const calcChapterPct = (t) => {
       const tp = tbProg[t.id] || {};
-      const theoryPt = tp.theory_read ? 25 : 0;
-      const quizPt = tp.quiz_passed ? 25 : 0;
+      const theoryPt = tp.theory_read ? 15 : 0;
+      const readPt = tp.reading_done ? 10 : 0;
+      const listPt = tp.listening_done ? 10 : 0;
+      const quizPt = tp.quiz_passed ? 15 : 0;
       const exPt = Math.round(((t.progress_pct || 0) / 100) * 50);
-      return Math.min(100, theoryPt + quizPt + exPt);
+      return Math.min(100, theoryPt + readPt + listPt + quizPt + exPt);
     };
 
     // Bookmark: prefer exact last visited unit+step, otherwise next unfinished unit in sequence
@@ -1831,7 +2376,7 @@ export async function renderCourses(root, ctx) {
       <div class="page-header">
         <div>
           <h1 class="page-title">📖 Интерактивный учебник</h1>
-          <p class="page-subtitle">Пошаговый курс по стандартам Oxford & Harvard: Теория → Примеры → Проверка → Практика → Письмо (от словосочетания до эссе C2 · ${completedChaptersCount} из ${topics.length} глав освоено)</p>
+          <p class="page-subtitle">Полноценный курс по стандартам Oxford & Cambridge: Теория → Слова → Примеры → Чтение → Аудирование → Проверка → Практика → Письмо (${completedChaptersCount} из ${topics.length} глав освоено)</p>
         </div>
         <button class="btn primary" id="open-studio-btn">${ICONS.plus} Добавить главу из PDF</button>
       </div>
@@ -1885,6 +2430,39 @@ export async function renderCourses(root, ctx) {
           : ""
       }
 
+      ${
+        availableExams.length
+          ? `<div class="card" style="margin-bottom:20px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+                <div>
+                  <strong style="font-size:16px;">🏆 Сквозные экзамены по уровням (Progress Tests A2 → C2)</strong>
+                  <div style="font-size:12.5px; color:var(--text-secondary); margin-top:2px;">
+                    Микс всех тем уровня вперемешку без подсказки главы: грамматика, перевод, лексика, чтение и аудирование. Зачёт от 80%.
+                  </div>
+                </div>
+                <span class="pill ${passedExamsCount >= availableExams.length ? "green" : "purple"}">Сдано: ${passedExamsCount} / ${availableExams.length}</span>
+              </div>
+              <div class="tb-exams-grid">
+                ${availableExams
+                  .map((ex) => {
+                    const rec = examResults[ex.id];
+                    return `
+                    <button type="button" class="tb-exam-tile ${rec?.passed ? "passed" : ""}" data-launch-level-exam="${escapeHtml(ex.id)}">
+                      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; width:100%;">
+                        <span style="font-weight:800; font-size:14.5px;">${ex.icon} ${escapeHtml(ex.level)}</span>
+                        <span class="pill ${rec?.passed ? "green" : rec?.best_pct ? "orange" : "blue"}" style="font-size:11px;">
+                          ${rec?.passed ? `✓ ${rec.best_pct}%` : rec?.best_pct ? `${rec.best_pct}%` : `${ex.questionCount} вопр.`}
+                        </span>
+                      </div>
+                      <div style="font-size:12px; color:var(--text-secondary); text-align:left; line-height:1.35;">${escapeHtml(ex.title)}</div>
+                    </button>`;
+                  })
+                  .join("")}
+              </div>
+            </div>`
+          : ""
+      }
+
       <div style="margin-bottom:20px;">
         <div class="segmented" id="track-filter">
           <button class="seg-btn ${activeTrack === "all" ? "active" : ""}" data-track="all">📚 Весь учебник (${topics.length})</button>
@@ -1927,7 +2505,8 @@ export async function renderCourses(root, ctx) {
 
                     <div class="tb-mini-checks">
                       <span class="${tp.theory_read ? "done" : ""}">${tp.theory_read ? "✓" : "○"} Теория</span>
-                      <span class="${tp.quiz_passed ? "done" : ""}">${tp.quiz_passed ? "✓" : "○"} Тест</span>
+                      <span class="${tp.reading_done ? "done" : ""}">${tp.reading_done ? "✓" : "○"} Чтение</span>
+                      <span class="${tp.listening_done ? "done" : ""}">${tp.listening_done ? "✓" : "○"} Слух</span>
                       <span class="${t.completed_count >= t.exercise_count && t.exercise_count > 0 ? "done" : ""}">⌨️ ${t.completed_count}/${t.exercise_count}</span>
                       <span class="${tp.writing_done ? "done" : ""}">${tp.writing_done ? "✓" : "○"} Письмо</span>
                     </div>
@@ -1980,6 +2559,17 @@ export async function renderCourses(root, ctx) {
         const tid = card.getAttribute("data-topic-card");
         const step = curBm && curBm.topicId === tid ? curBm.step : "theory";
         openChapter(tid, step);
+      });
+    });
+    root.querySelectorAll("[data-launch-level-exam]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const eid = btn.getAttribute("data-launch-level-exam");
+        const found = LEVEL_EXAMS_CONFIG.find((x) => x.id === eid);
+        if (!found) return;
+        stopListeningAudio();
+        activeExamCfg = found;
+        await draw();
+        scrollTopNow();
       });
     });
   }

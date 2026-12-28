@@ -246,7 +246,114 @@ export function speakText(text, { lang = "en-US", rate = 1.0, voiceName = "" } =
   return speakViaBrowser(text, lang, rate, effectiveVoice);
 }
 
+let dialogueCancelToken = 0;
+
+const FEMALE_VOICE_HINTS = /(zoe|зои|ava|ава|samantha|саманта|stephanie|стефани|serena|серена|martha|марта|karen|карен|moira|мойра|tessa|тесса|fiona|фиона|allison|эллисон|nicky|никки|matilda|матильда|anna|анна|petra|петра|victoria|kate|susan|aria|jenny|aoede|kore)/i;
+const MALE_VOICE_HINTS = /(daniel|дэниэл|arthur|артур|evan|эван|jamie|джейми|aaron|аарон|tom|том|rishi|риши|alex|алекс|oliver|george|markus|маркус|viktor|виктор|guy|ryan|puck|charon)/i;
+
+export function pickDistinctDialogueVoices(speakers = [], baseLang = "en") {
+  const pool = getAvailableVoicesForLang(baseLang);
+  const usedUris = new Set();
+  const result = {};
+
+  speakers.forEach((sp, idx) => {
+    const wantAccent = (sp.accent || (baseLang === "de" ? "de-DE" : idx % 2 === 0 ? "en-GB" : "en-US")).toLowerCase();
+    const wantGender = (sp.gender || (idx % 2 === 0 ? "female" : "male")).toLowerCase();
+
+    let best = null;
+    let bestScore = -9999;
+
+    for (const v of pool) {
+      let sc = scoreVoice(v, wantAccent);
+      const nameUri = `${v.name || ""} ${v.voiceURI || ""}`;
+      if (usedUris.has(v.voiceURI)) sc -= 220;
+      if ((v.lang || "").toLowerCase() === wantAccent) sc += 80;
+      if (wantGender === "female" && FEMALE_VOICE_HINTS.test(nameUri)) sc += 90;
+      if (wantGender === "male" && MALE_VOICE_HINTS.test(nameUri)) sc += 90;
+      if (wantGender === "female" && MALE_VOICE_HINTS.test(nameUri)) sc -= 60;
+      if (wantGender === "male" && FEMALE_VOICE_HINTS.test(nameUri)) sc -= 60;
+
+      if (sc > bestScore) {
+        bestScore = sc;
+        best = v;
+      }
+    }
+
+    if (best) usedUris.add(best.voiceURI);
+    // Subtle natural pitch fallback if two speakers had to share a single installed voice
+    const sharedVoice = Boolean(best && Object.values(result).some((r) => r.voice && r.voice.voiceURI === best.voiceURI));
+    result[sp.id] = {
+      voice: best,
+      lang: sp.accent || (baseLang === "de" ? "de-DE" : "en-US"),
+      pitch: sharedVoice ? (wantGender === "male" ? 0.88 : 1.1) : 1.0,
+      voiceLabel: best ? `${best.name} (${best.lang})` : sp.accent || baseLang.toUpperCase(),
+    };
+  });
+
+  return result;
+}
+
+export function playDialogueSequence(
+  turns = [],
+  speakers = [],
+  { lang = "en", rate = 1.0, startIndex = 0, onTurnStart = null, onComplete = null, onStop = null } = {}
+) {
+  stopSpeaking();
+  const myToken = ++dialogueCancelToken;
+  if (!turns.length || !("speechSynthesis" in window)) {
+    if (onComplete) onComplete();
+    return { stop: () => stopSpeaking() };
+  }
+
+  const voiceMap = pickDistinctDialogueVoices(speakers, lang);
+  let i = Math.max(0, startIndex);
+
+  const speakNext = () => {
+    if (myToken !== dialogueCancelToken) {
+      if (onStop) onStop();
+      return;
+    }
+    if (i >= turns.length) {
+      if (onComplete) onComplete();
+      return;
+    }
+    const turn = turns[i];
+    const cfg = voiceMap[turn.speaker] || Object.values(voiceMap)[0] || { voice: null, lang: lang === "de" ? "de-DE" : "en-US", pitch: 1.0 };
+    if (onTurnStart) onTurnStart(i, turn, cfg);
+
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(turn.text || "");
+    utter.lang = cfg.lang;
+    utter.rate = Math.max(0.6, Math.min(1.4, Number(rate) || 1.0));
+    utter.pitch = cfg.pitch || 1.0;
+    if (cfg.voice) utter.voice = cfg.voice;
+
+    utter.onend = () => {
+      if (myToken !== dialogueCancelToken) return;
+      i += 1;
+      setTimeout(speakNext, 260);
+    };
+    utter.onerror = () => {
+      if (myToken !== dialogueCancelToken) return;
+      i += 1;
+      setTimeout(speakNext, 180);
+    };
+    window.speechSynthesis.speak(utter);
+  };
+
+  speakNext();
+  return {
+    stop: () => {
+      dialogueCancelToken++;
+      stopSpeaking();
+      if (onStop) onStop();
+    },
+    voiceMap,
+  };
+}
+
 export function stopSpeaking() {
+  dialogueCancelToken++;
   if (currentAudio) {
     try { currentAudio.pause(); currentAudio.currentTime = 0; } catch (_) {}
     currentAudio = null;

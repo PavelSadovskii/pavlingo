@@ -2355,7 +2355,7 @@ Return STRICT JSON: {"reply":"...","reply_translation_ru":"...","feedback":{"sco
           }
         } else {
           const nv = { ...lv };
-          for (const bk of ["theory_read", "examples_seen", "quiz_passed", "writing_done", "vocab_studied"]) {
+          for (const bk of ["theory_read", "examples_seen", "reading_done", "listening_done", "quiz_passed", "writing_done", "vocab_studied"]) {
             if (rv[bk] && !nv[bk]) { nv[bk] = true; tpChanged = true; }
           }
           for (const nk of ["quiz_score", "writing_best_score"]) {
@@ -2366,6 +2366,31 @@ Return STRICT JSON: {"reply":"...","reply_translation_ru":"...","feedback":{"sco
       }
       if (tpChanged) {
         dbState.settings.textbook_progress_json = JSON.stringify(locTp);
+        merged_settings++;
+      }
+    }
+    if (remS.level_exams_json) {
+      let locEx = {};
+      let remEx = {};
+      try { locEx = JSON.parse(dbState.settings.level_exams_json || "{}") || {}; } catch (_) {}
+      try { remEx = JSON.parse(remS.level_exams_json || "{}") || {}; } catch (_) {}
+      let exChanged = false;
+      for (const [eid, rv] of Object.entries(remEx)) {
+        if (!rv || typeof rv !== "object") continue;
+        const lv = locEx[eid];
+        if (!lv || Number(rv.best_pct || 0) > Number(lv.best_pct || 0) || (rv.passed && !lv.passed)) {
+          locEx[eid] = {
+            ...(lv || {}),
+            ...rv,
+            passed: Boolean(lv?.passed || rv.passed),
+            best_pct: Math.max(Number(lv?.best_pct || 0), Number(rv.best_pct || 0)),
+            attempts: Math.max(Number(lv?.attempts || 0), Number(rv.attempts || 0)),
+          };
+          exChanged = true;
+        }
+      }
+      if (exChanged) {
+        dbState.settings.level_exams_json = JSON.stringify(locEx);
         merged_settings++;
       }
     }

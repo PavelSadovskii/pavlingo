@@ -2653,3 +2653,136 @@ input.answer-input {
     padding: 18px;
   }
 }
+
+/* ==========================================================================
+   Reading Lab, Multi-Voice Listening Lab & CEFR Level Mastery Exams
+   ========================================================================== */
+
+.tb-reading-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tb-reading-para {
+  padding: 13px 15px;
+  border-radius: 14px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-hairline);
+}
+.tb-reading-en {
+  font-size: 15.5px;
+  line-height: 1.68;
+  color: var(--text-primary);
+}
+.tb-reading-ru {
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border-hairline);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.tb-click-word {
+  cursor: pointer;
+  border-radius: 5px;
+  padding: 0 1px;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.tb-click-word:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.tb-listening-player {
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-hairline);
+}
+.tb-dialogue-script {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tb-turn-row {
+  padding: 11px 14px;
+  border-radius: 13px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-hairline);
+  border-left: 3px solid var(--accent);
+  transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+.tb-turn-row.speaker-b {
+  border-left-color: var(--purple);
+}
+.tb-turn-row.speaking {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(0, 113, 227, 0.18);
+}
+.tb-turn-text {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--text-primary);
+}
+.tb-turn-ru {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-top: 5px;
+  line-height: 1.42;
+}
+
+.tb-exams-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.tb-exam-tile {
+  appearance: none;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: inherit;
+  padding: 12px 14px;
+  border-radius: 14px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  transition: transform 0.16s var(--ease-apple), border-color 0.16s ease, background 0.16s ease;
+}
+.tb-exam-tile:hover {
+  border-color: var(--accent);
+  background: var(--bg-elevated);
+  transform: translateY(-1px);
+}
+.tb-exam-tile.passed {
+  border-color: rgba(52, 199, 89, 0.45);
+  background: var(--green-soft);
+}
+
+.exam-passage-box,
+.exam-audio-box {
+  padding: 14px 16px;
+  border-radius: 15px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-hairline);
+}
+
+@media (max-width: 820px) {
+  .tb-exams-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .tb-exams-grid {
+    grid-template-columns: 1fr;
+  }
+  .tb-reading-en {
+    font-size: 15px;
+  }
+}
