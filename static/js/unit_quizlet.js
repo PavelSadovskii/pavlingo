@@ -134,11 +134,84 @@ const MODE_LABELS = {
   flashcard: "🃏 Карточки (Flip)",
 };
 
+const IRREGULAR_VERBS_SET = new Set([
+  "be", "become", "begin", "break", "bring", "build", "buy", "catch", "choose", "come",
+  "cost", "cut", "do", "draw", "drink", "drive", "eat", "fall", "feel", "find", "fly",
+  "forget", "get", "give", "go", "grow", "have", "hear", "hold", "keep", "know", "lead",
+  "leave", "lend", "let", "lose", "make", "mean", "meet", "pay", "put", "read", "rise",
+  "run", "say", "see", "sell", "send", "set", "show", "shut", "sing", "sit", "sleep",
+  "speak", "spend", "stand", "steal", "stick", "swim", "take", "teach", "tell", "think",
+  "throw", "understand", "wake", "wear", "win", "write",
+]);
+
+const CVC_DOUBLE_VERBS = new Set([
+  "stop", "plan", "drop", "skip", "step", "fit", "submit", "commit", "admit", "permit",
+  "occur", "prefer", "refer", "control", "cancel", "travel", "equip", "regret", "transfer",
+]);
+
+function cleanVocabBase(rawTerm) {
+  return String(rawTerm || "")
+    .trim()
+    .replace(/^to\s+/i, "")
+    .replace(/\([^)]*\)/g, "")
+    .replace(/\+\s*v-?ing|\+\s*v1/gi, "")
+    .trim();
+}
+
+function inflectRegularEd(word) {
+  const w = word.toLowerCase();
+  if (!w || w.includes(" ") || IRREGULAR_VERBS_SET.has(w)) return null;
+  if (CVC_DOUBLE_VERBS.has(w)) return `${w}${w[w.length - 1]}ed`;
+  if (w.endsWith("e")) return `${w}d`;
+  if (/[^aeiou]y$/.test(w)) return `${w.slice(0, -1)}ied`;
+  return `${w}ed`;
+}
+
+function inflectIng(word) {
+  const w = word.toLowerCase();
+  if (!w || w.includes(" ")) return null;
+  if (CVC_DOUBLE_VERBS.has(w)) return `${w}${w[w.length - 1]}ing`;
+  if (w.endsWith("ie")) return `${w.slice(0, -2)}ying`;
+  if (w.endsWith("e") && !/(ee|ye|oe)$/.test(w)) return `${w.slice(0, -1)}ing`;
+  return `${w}ing`;
+}
+
+function inflectThirdOrPlural(word) {
+  const w = word.toLowerCase();
+  if (!w || w.includes(" ")) return null;
+  if (w === "have") return "has";
+  if (w === "be") return "is";
+  if (/(s|x|z|ch|sh|o)$/.test(w)) return `${w}es`;
+  if (/[^aeiou]y$/.test(w)) return `${w.slice(0, -1)}ies`;
+  return `${w}s`;
+}
+
+function applyInflection(word, kind, capitalizeFirst = false) {
+  let out = null;
+  if (kind === "ed") out = inflectRegularEd(word);
+  else if (kind === "ing") out = inflectIng(word);
+  else if (kind === "s") out = inflectThirdOrPlural(word);
+  if (!out) return null;
+  if (capitalizeFirst) return out.charAt(0).toUpperCase() + out.slice(1);
+  return out;
+}
+
+function detectInflectionKind(baseTerm, matched) {
+  const b = (baseTerm || "").toLowerCase();
+  const m = (matched || "").toLowerCase();
+  if (!b || !m || b === m) return "exact";
+  if (b.includes(" ")) return "other";
+  if (inflectRegularEd(b) === m) return "ed";
+  if (inflectIng(b) === m) return "ing";
+  if (inflectThirdOrPlural(b) === m) return "s";
+  return "other";
+}
+
 function buildContextCloze(word) {
   const ex = String(word.example_target || "").trim();
   const rawTerm = String(word.term || "").trim();
   if (!ex || !rawTerm) return null;
-  const cleanTerm = rawTerm.replace(/^to\s+/i, "").replace(/\([^)]*\)/g, "").replace(/\+\s*v-?ing|\+\s*v1/gi, "").trim();
+  const cleanTerm = cleanVocabBase(rawTerm);
   if (!cleanTerm) return null;
   const escaped = cleanTerm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   // Match exact phrase or inflected single word (e.g. cover -> covers/covered/covering)
@@ -147,14 +220,32 @@ function buildContextCloze(word) {
     : new RegExp(`\\b${escaped}(?:s|es|ed|d|ing|ies|ied)?\\b`, "i");
   const m = ex.match(rx);
   if (m) {
-    return { sentence: ex.replace(rx, "___"), answer: m[0] };
+    const answer = m[0];
+    const formKind = detectInflectionKind(cleanTerm, answer);
+    return {
+      sentence: ex.replace(rx, "___"),
+      answer,
+      baseTerm: cleanTerm,
+      isInflected: answer.toLowerCase() !== cleanTerm.toLowerCase(),
+      formKind,
+    };
   }
   // Fallback stem match (e.g. study -> studied, analyze -> analyzed)
   if (!cleanTerm.includes(" ") && cleanTerm.length >= 5) {
     const stem = cleanTerm.slice(0, -1).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const rx2 = new RegExp(`\\b${stem}[a-z]{1,4}\\b`, "i");
     const m2 = ex.match(rx2);
-    if (m2) return { sentence: ex.replace(rx2, "___"), answer: m2[0] };
+    if (m2) {
+      const answer = m2[0];
+      const formKind = detectInflectionKind(cleanTerm, answer);
+      return {
+        sentence: ex.replace(rx2, "___"),
+        answer,
+        baseTerm: cleanTerm,
+        isInflected: answer.toLowerCase() !== cleanTerm.toLowerCase(),
+        formKind,
+      };
+    }
   }
   return null;
 }
@@ -254,6 +345,59 @@ export function mountUnitQuizlet(container, opts) {
   function ensureOptions(entry) {
     if (entry.options) return entry.options;
     const isEnToRu = entry.taskType === "mc_en_ru";
+
+    if (entry.taskType === "cloze_ctx") {
+      const ctx = entry.ctxCloze || buildContextCloze(entry.word);
+      entry.ctxCloze = ctx;
+      const targetPos = String(entry.word.part_of_speech || "").toLowerCase();
+      const capFirst = Boolean(ctx?.answer && /^[A-Z]/.test(ctx.answer));
+
+      // Try to inflect all 4 options into the exact grammatical form needed in the blank
+      if (ctx && ctx.isInflected && ["ed", "ing", "s"].includes(ctx.formKind)) {
+        const inflectablePool = shuffle(
+          words.filter((w) => {
+            if (w.id === entry.word.id) return false;
+            const pos = String(w.part_of_speech || "").toLowerCase();
+            if (targetPos && pos !== targetPos) return false;
+            const base = cleanVocabBase(w.term);
+            if (!base || base.includes(" ")) return false;
+            return Boolean(applyInflection(base, ctx.formKind, capFirst));
+          })
+        );
+        if (inflectablePool.length >= 3) {
+          const picked = inflectablePool.slice(0, 3);
+          const pool = shuffle([
+            { id: entry.word.id, label: ctx.answer, isCorrect: true },
+            ...picked.map((w) => ({
+              id: w.id,
+              label: applyInflection(cleanVocabBase(w.term), ctx.formKind, capFirst),
+              isCorrect: false,
+            })),
+          ]);
+          entry.clozeUsesBaseForm = false;
+          entry.options = pool;
+          return entry.options;
+        }
+      }
+
+      // Fallback: keep dictionary forms for all 4 options (preferring same POS) and display a clear note when inflected
+      const samePos = shuffle(
+        words.filter((w) => w.id !== entry.word.id && targetPos && String(w.part_of_speech || "").toLowerCase() === targetPos)
+      );
+      const otherPos = shuffle(
+        words.filter((w) => w.id !== entry.word.id && (!targetPos || String(w.part_of_speech || "").toLowerCase() !== targetPos))
+      );
+      const others = [...samePos, ...otherPos].slice(0, 3);
+      const pool = shuffle([entry.word, ...others]);
+      entry.clozeUsesBaseForm = Boolean(ctx && ctx.isInflected);
+      entry.options = pool.map((w) => ({
+        id: w.id,
+        label: w.term,
+        isCorrect: w.id === entry.word.id,
+      }));
+      return entry.options;
+    }
+
     const others = shuffle(words.filter((w) => w.id !== entry.word.id)).slice(0, 3);
     const pool = shuffle([entry.word, ...others]);
     entry.options = pool.map((w) => ({
@@ -570,13 +714,23 @@ export function mountUnitQuizlet(container, opts) {
     let bodyHtml = "";
 
     if (entry.taskType === "cloze_ctx") {
-      const ctxCloze = buildContextCloze(w) || { sentence: `___ (${w.translation_ru})`, answer: w.term };
+      const ctxCloze = entry.ctxCloze || buildContextCloze(w) || { sentence: `___ (${w.translation_ru})`, answer: w.term, isInflected: false };
+      entry.ctxCloze = ctxCloze;
       const optsList = ensureOptions(entry);
       bodyHtml = `
         <div class="qz-prompt-block">
-          <div style="font-size:12px; font-weight:700; color:var(--text-tertiary); text-transform:uppercase; margin-bottom:6px;">Подбери нужное слово по смыслу:</div>
+          <div style="font-size:12px; font-weight:700; color:var(--text-tertiary); text-transform:uppercase; margin-bottom:6px;">
+            ${entry.clozeUsesBaseForm ? "Подбери нужное слово по смыслу (в вариантах — начальная форма):" : "Подбери нужное слово в контексте:"}
+          </div>
           <div class="qz-prompt-main" style="font-size:20px; line-height:1.4;">${escapeHtml(ctxCloze.sentence)}</div>
           ${w.example_ru ? `<div class="qz-example-sub">Перевод: ${escapeHtml(w.example_ru)}</div>` : `<div class="qz-example-sub">Подсказка: ${escapeHtml(w.translation_ru)}</div>`}
+          ${
+            entry.clozeUsesBaseForm
+              ? `<div style="margin-top:8px; padding:6px 10px; border-radius:10px; background:var(--orange-soft); font-size:12px; color:var(--text-primary); line-height:1.35;">
+                  ℹ️ Варианты указаны в <strong>начальной (словарной) форме</strong> — в предложении форма слова может отличаться (прошедшее время, <code>-s</code>, <code>-ing</code> и т.д.).
+                </div>`
+              : ""
+          }
         </div>
         <div class="qz-choice-grid">
           ${optsList
@@ -721,7 +875,11 @@ export function mountUnitQuizlet(container, opts) {
                   <button type="button" class="btn primary" id="qz-next-btn" style="flex-shrink:0;">Далее →</button>
                 </div>
                 <div style="font-size:14.5px; margin-bottom:4px;">
-                  <strong>${escapeHtml(w.term)}</strong> — ${escapeHtml(w.translation_ru)}
+                  <strong>${escapeHtml(w.term)}</strong>${
+                    entry.taskType === "cloze_ctx" && entry.ctxCloze?.isInflected
+                      ? ` <span style="font-size:12.5px; color:var(--text-secondary);">(в предложении: <strong>${escapeHtml(entry.ctxCloze.answer)}</strong>)</span>`
+                      : ""
+                  } — ${escapeHtml(w.translation_ru)}
                 </div>
                 ${w.example_target ? `<div style="font-size:12.5px; color:var(--text-secondary); margin-bottom:6px;">${escapeHtml(w.example_target)}${w.example_ru ? ` — ${escapeHtml(w.example_ru)}` : ""}</div>` : ""}
                 <div style="font-size:12.5px; color:var(--text-secondary); margin-bottom:8px;">${escapeHtml(answered.message)}</div>
